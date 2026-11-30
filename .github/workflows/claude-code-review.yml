@@ -157,32 +157,27 @@ jobs:
           REPO="${{ github.repository }}"
           PR_NUMBER="${{ env.PR_NUMBER }}"
 
-          # claude[bot] 가 작성한 인라인 댓글만 검사
-          # 정리 스텝과 같은 목록이라 페이지 처리도 같이 맞춘다.
+          # claude[bot] 가 작성한 인라인 댓글 중 삭제할 것의 id 만 jq 안에서 고른다.
+          # 본문을 셸에서 줄 단위로 읽으면 여러 줄 댓글의 둘째 줄이 id 자리에 들어가므로 본문은 셸로 꺼내지 않는다.
+          # 정리 조건 (하나라도 만족하면 삭제):
+          # 1) 본문 길이 12자 미만
+          # 2) /^test\s*\d*$/i 같은 단순 placeholder (test, test1, test 2, sample, foo 등)
+          # 3) P0~P3 등급 표시 부재 (AGENTS.md 「Code Review Rules」). 이모지와 P 사이 공백과 ** 는 느슨하게 본다.
           gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/comments?per_page=100" \
-            --jq '.[] | select(.user.login == "claude[bot]") | "\(.id)\t\(.body)"' \
-            | while IFS=$'\t' read -r comment_id body; do
-              [ -z "$comment_id" ] && continue
-
-              # 정리 조건 (하나라도 만족하면 삭제):
-              # 1) 본문 길이 12자 미만
-              # 2) /^test\s*\d*$/i 같은 단순 placeholder (test, test1, test 2, sample, foo 등)
-              # 3) 🔴 / 🟡 severity 마커 부재 (정상 review 형식 미준수)
-              len=${#body}
-              should_delete=0
-
-              if [ "$len" -lt 12 ]; then
-                should_delete=1
-              elif printf '%s' "$body" | grep -qiE '^(test|sample|placeholder|foo|bar|example)[[:space:]]*[0-9]*$'; then
-                should_delete=1
-              elif ! printf '%s' "$body" | grep -qE '🔴|🟡'; then
-                should_delete=1
-              fi
-
-              if [ "$should_delete" = "1" ]; then
-                echo "dummy 인라인 댓글 자동 삭제: id=$comment_id body=\"$body\""
-                gh api "repos/$REPO/pulls/comments/$comment_id" --method DELETE || true
-              fi
+            --jq '.[]
+              | select(.user.login == "claude[bot]")
+              | select(
+                  (.body | length) < 12
+                  or (.body | test("^(test|sample|placeholder|foo|bar|example)\\s*[0-9]*$"; "i"))
+                  or (.body | test("(🔴|🟠|🟡|🔵)\\s*(\\*\\*)?P[0-3]") | not)
+                )
+              | .id' \
+            | while read -r comment_id; do
+              case "$comment_id" in
+                ''|*[!0-9]*) continue ;;
+              esac
+              echo "dummy 인라인 댓글 자동 삭제: id=$comment_id"
+              gh api "repos/$REPO/pulls/comments/$comment_id" --method DELETE || true
             done
 
       # 작업 결과를 /review 댓글에 ✅/❌ reaction 으로 표시 (success/failure 분기, always 실행)

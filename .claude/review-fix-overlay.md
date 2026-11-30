@@ -1,7 +1,7 @@
 # fos-blog review-fix 오버레이
 
 공용 코어(`~/.claude/skills/review-fix`)에 fos-blog 고유 진단 지식을 채운다.
-검증 명령(lint/type-check/test/build)과 PR 규칙은 레포 `CLAUDE.md` 를 그대로 따르며 여기서 반복하지 않는다.
+검증 명령(lint/type-check/test/build)과 PR 규칙은 레포 `AGENTS.md` 를 그대로 따르며 여기서 반복하지 않는다.
 
 ## 머지 정책
 
