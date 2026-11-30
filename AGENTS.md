@@ -1,6 +1,6 @@
 # fos-blog 에이전트 작업 지침
 
-**갱신일:** 2026-09-07 · **저장소:** `github.com/jon890/fos-blog` · **운영 주소:** `https://blog.fosworld.co.kr`
+**갱신일:** 2026-11-30 · **저장소:** `github.com/jon890/fos-blog` · **운영 주소:** `https://blog.fosworld.co.kr`
 
 ## 이 문서의 역할
 
@@ -99,7 +99,7 @@ Codex 배지를 달지 못하는 리뷰어는 지적 첫 줄을 등급 표시로
 ### 특히 볼 것
 
 - GitHub 문서 동기화가 같은 입력을 반복해도 글을 중복으로 만들거나 잃지 않는지, `posts.path` 고유성과 `isActive` 처리를 지키는지 본다. 기준은 [콘텐츠 동기화](docs/code-architecture.md#콘텐츠-동기화)다.
-- 동기화나 DB 쓰기 뒤 페이지, RSS, 카테고리 글 수 같은 캐시가 갱신 주기 안에서 맞춰지는지 본다. 기준은 [캐시와 갱신](docs/code-architecture.md#캐시와-갱신)이다.
+- 동기화나 DB 쓰기 뒤 페이지, RSS, 카테고리 글 수 같은 캐시가 갱신 주기 안에서 맞춰지는지 본다. 기준은 [캐시와 갱신](docs/code-architecture.md#캐시와-갱신)과 [데이터 스키마](docs/data-schema.md)의 `post_count`다.
 - Markdown 렌더링 변경이 GFM, Mermaid, KaTeX, 링크 변환, HTML 정화를 깨지 않는지 본다. 기준은 [마크다운 렌더링](docs/code-architecture.md#마크다운-렌더링)이다.
 
 ## Git과 PR
