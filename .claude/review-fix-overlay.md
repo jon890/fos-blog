@@ -19,7 +19,7 @@ fos-blog 는 PR 머지 시 **Merge commit** 을 사용한다 (`git log` 에 `Mer
 | `vitest` 테스트 실패 | repository mock / Drizzle 타입 변경 영향 | 실패 테스트 파일 직접 읽고 픽스. mock 은 `vi.mock()` 패턴 일관 |
 | `Drizzle migration` 실패 (`drizzle/0NNN_*.sql`) | 생성 또는 커밋 누락 | [마이그레이션 절차](../docs/data-schema.md#스키마-변경과-마이그레이션)에 따라 생성 산출물과 적용 결과를 확인한다 |
 | `Next.js build` 실패 | env 변수 누락 (`SYNC_API_KEY` 등) / route 충돌 | `.env.example` 대비 env 변수 정합. CI secrets 등록 확인 |
-| `Claude 코드 리뷰` workflow stuck (1시간+) | claude-code-action hang (issue #1290) | `gh run cancel` 후 재실행. `claude-code-review.yml` 의 `timeout-minutes` 가 워크플로를 끊어 준다 |
+| PR 에 Codex 리뷰가 달리지 않는다 | 자동 리뷰는 GitHub Actions 가 아니라 ChatGPT Codex 연동(`chatgpt-codex-connector[bot]`)이 단다. 저장소 연동이 꺼졌거나 자동 리뷰가 실행되지 않았다 | PR 에 `@codex review` 댓글을 달아 다시 요청한다. 그래도 없으면 사용자에게 ChatGPT Codex 의 저장소 설정 확인을 요청한다 |
 | `actions/X@vN: Unable to find action` | floating tag 가 cutoff 이후 제거 / 오타 | `curl -s https://api.github.com/repos/actions/X/tags` 로 실존 확인 |
 
 표에 없는 증상은 사용자에게 로그 일부와 의심 원인을 제시하고 진행 방향을 확인한다.
