@@ -254,8 +254,8 @@ lib
 | `src/infra/db/` | Drizzle 스키마, DB 연결, Repository |
 | `src/infra/github/` | GitHub API와 콘텐츠 파일 처리 |
 | `src/lib/` | 공용 유틸리티와 마크다운 기반 기능 |
-| `src/middleware/` | 방문 기록과 요청 제한 |
-| `src/proxy.ts` | 요청 제한과 방문 기록 조합 |
+| `src/middleware/` | 방문 기록, 요청 제한, 모양이 틀린 서버 액션 요청 거절 |
+| `src/proxy.ts` | 요청 제한, 서버 액션 거절, 방문 기록 조합 |
 | `scripts/` | 마이그레이션 등 독립 실행 작업 |
 | `drizzle/` | 배포 환경에서 적용할 마이그레이션 |
 
@@ -414,6 +414,8 @@ DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 �
 ### 요청 보호
 
 - `src/proxy.ts`는 요청 제한을 먼저 적용하고 허용된 요청의 방문 기록을 비동기로 남긴다.
+- `Next-Action` 헤더가 Next 의 서버 액션 ID 모양(42자 소문자 16진수)이 아닌 POST 는 방문 기록 전에 400 으로 돌려보낸다.
+  외부 스캐너의 요청이 Next 에러 로그와 운영 알림을 만들지 않게 하려는 것이다.
 - 댓글 비밀번호는 평문으로 저장하지 않는다.
 - 외부 HTML은 마크다운 sanitize 경계를 통과해야 한다.
 
