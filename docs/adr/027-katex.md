@@ -4,6 +4,7 @@
 
 콘텐츠에 인라인·블록 LaTeX 수식이 늘어 기존 unified 변환에 수식 렌더링을 추가했다.
 remark-math와 rehype-katex를 사용하고 출력은 `html`로 정했다.
+인라인 수식도 `$$` 로 감싼다. `$` 하나를 구분자로 쓰면 한 문장에 있는 `$0.10` 같은 금액 두 개가 수식으로 바뀐다.
 플러그인 순서와 모듈 책임은 [마크다운 렌더링](../code-architecture.md#마크다운-렌더링),
 허용 속성은 [sanitize 스키마](../../src/components/markdown/sanitize-schema.ts)를 따른다.
 
