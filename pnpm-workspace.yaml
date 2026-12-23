@@ -10,3 +10,6 @@ allowBuilds:
 overrides:
   "vite@8": "8.1.7"
   "postcss-selector-parser@6": "6.1.6"
+  # rehype-katex 와 mermaid 는 katex 0.16 을 요구한다. 0.18 은 CSS 클래스 이름이 바뀌어,
+  # 수식 HTML 을 만드는 쪽과 globals.css 가 읽는 CSS 의 버전이 다르면 수식 모양이 깨진다.
+  "katex": "0.18.2"
