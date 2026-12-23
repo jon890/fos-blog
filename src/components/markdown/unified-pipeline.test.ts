@@ -69,12 +69,19 @@ describe("rehype-pretty-code output structure (regression guard for plan017)", (
 });
 
 describe("KaTeX math rendering", () => {
-  it("인라인 수식 $x^2$ 가 span.katex 으로 변환", async () => {
-    const md = "이것은 $x^2$ 수식.";
+  it("인라인 수식 $$x^2$$ 가 span.katex 으로 변환", async () => {
+    const md = "이것은 $$x^2$$ 수식.";
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
     expect(html).toContain('class="katex"');
     expect(html).toContain("x");
+  });
+
+  it("한 문장에 있는 금액 두 개의 $ 는 수식이 되지 않고 그대로 남는다", async () => {
+    const md = "cache read $0.10 대 기본 입력 $1.00 이다.";
+    const html = toHtml(await parseMarkdownToHast(md));
+    expect(html).toContain("$0.10 대 기본 입력 $1.00");
+    expect(html).not.toContain("katex");
   });
 
   it("블록 수식 $$...$$ 가 span.katex-display 으로 변환", async () => {
@@ -86,7 +93,7 @@ describe("KaTeX math rendering", () => {
   });
 
   it("invalid LaTeX 은 빨간 텍스트 fallback (throwOnError: false)", async () => {
-    const md = "$\\frac{1}$";
+    const md = "$$\\frac{1}$$";
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
     // rehype-katex 버전마다 fallback 표현이 다름: className `katex-error` 또는 inline `color:#cc0000`.
@@ -95,7 +102,7 @@ describe("KaTeX math rendering", () => {
   });
 
   it("KaTeX 출력 className 이 sanitize 통과 (katex prefix)", async () => {
-    const md = "$a + b$";
+    const md = "$$a + b$$";
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
     // sanitize 후에도 katex 클래스 유지

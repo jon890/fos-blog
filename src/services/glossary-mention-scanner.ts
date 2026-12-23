@@ -7,6 +7,7 @@ import {
   type GlossaryMatcherTerm,
 } from "@/lib/glossary-matcher";
 import { parseFrontMatter } from "@/lib/markdown";
+import { REMARK_MATH_OPTIONS } from "@/lib/markdown-math";
 
 type MarkdownNode = {
   type: string;
@@ -25,7 +26,10 @@ const EXCLUDED_SUBTREES = new Set([
   "html",
 ]);
 
-const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const markdownParser = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath, REMARK_MATH_OPTIONS);
 
 export function scanGlossaryMentions(
   markdown: string,

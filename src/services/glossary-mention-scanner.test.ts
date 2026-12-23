@@ -36,7 +36,7 @@ tags: [React]
   });
 
   it("math와 inlineMath를 제외한다", () => {
-    const markdown = "$React$\n\n$$\nReact\n$$";
+    const markdown = "$$React$$\n\n$$\nReact\n$$";
 
     expect([...scanGlossaryMentions(markdown, terms)]).toEqual([]);
   });
