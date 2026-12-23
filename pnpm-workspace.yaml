@@ -13,3 +13,5 @@ overrides:
   # rehype-katex 와 mermaid 는 katex 0.16 을 요구한다. 0.18 은 CSS 클래스 이름이 바뀌어,
   # 수식 HTML 을 만드는 쪽과 globals.css 가 읽는 CSS 의 버전이 다르면 수식 모양이 깨진다.
   "katex": "0.18.2"
+  # 보안 경고: 지원이 끝난 @esbuild-kit/core-utils 가 취약한 esbuild 0.18 을 요구해 여기서 올린다.
+  "@esbuild-kit/core-utils>esbuild": "^0.25.0"
