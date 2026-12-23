@@ -46,6 +46,9 @@ FROM node:24.22.3-alpine AS runner
 
 WORKDIR /app
 
+# Base image can lag behind Alpine security fixes, so upgrade its packages here.
+RUN apk upgrade --no-cache
+
 # The standalone server and migration bundle only need Node.js at runtime.
 RUN rm -rf /usr/local/lib/node_modules/npm \
     /usr/local/lib/node_modules/corepack \
