@@ -6,6 +6,11 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# main 에 연달아 머지하면 앞 커밋의 빌드가 늦게 끝나 latest 를 옛 버전으로 덮는다. 새 빌드가 시작되면 앞 빌드를 취소한다.
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
@@ -56,7 +61,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            GITHUB_TOKEN=${{ secrets.GH_PAT }}
             GITHUB_OWNER=jon890
             GITHUB_REPO=fos-study
           cache-from: type=gha

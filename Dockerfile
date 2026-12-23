@@ -19,13 +19,12 @@ COPY . .
 RUN mkdir -p public
 
 # Build arguments for environment variables
-ARG GITHUB_TOKEN
+# 비밀값은 여기로 넘기지 않는다. 공개 이미지의 빌드 기록에 값이 그대로 남는다. GITHUB_TOKEN 은 실행할 때만 준다.
 ARG GITHUB_OWNER=jon890
 ARG GITHUB_REPO=fos-study
 ARG NEXT_PUBLIC_SITE_URL=https://blog.fosworld.co.kr
 
 # Set environment variables for build
-ENV GITHUB_TOKEN=${GITHUB_TOKEN}
 ENV GITHUB_OWNER=${GITHUB_OWNER}
 ENV GITHUB_REPO=${GITHUB_REPO}
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
