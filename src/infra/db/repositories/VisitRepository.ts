@@ -121,17 +121,6 @@ export class VisitRepository extends BaseRepository {
     }
   }
 
-  async getPopularPostPaths(limit: number = 6): Promise<{ path: string; visitCount: number }[]> {
-    try {
-      const results = await this.db
-        .select({ pagePath: visitStats.pagePath, visitCount: visitStats.visitCount })
-        .from(visitStats)
-        .orderBy(desc(visitStats.visitCount))
-        .limit(limit);
-      return results.map(r => ({ path: r.pagePath, visitCount: r.visitCount }));
-    } catch { return []; }
-  }
-
   async getPopularPostPathsOffset(params: {
     limit: number;
     offset: number;

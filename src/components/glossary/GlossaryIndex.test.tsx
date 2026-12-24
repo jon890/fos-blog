@@ -127,13 +127,10 @@ describe("GlossaryPage source contracts", () => {
     expect(pageSource).toContain("<GlossaryIndex items={items} />");
   });
 
-  it("metadata, ISR, 구조화 warning과 빈 목록 fallback을 고정한다", () => {
+  it("metadata와 ISR 설정을 고정한다", () => {
     expect(pageSource).toContain("export const revalidate = 60");
     expect(pageSource).toContain("canonical: `${siteUrl}/glossary`");
     expect(pageSource).toContain("openGraph:");
-    expect(pageSource).toContain('let terms: GlossaryPageTerm[] = []');
-    expect(pageSource).toContain('operation: "get-glossary-page-data"');
-    expect(pageSource).toContain("log.warn(");
     expect(pageSource).toContain("mentionedPageCount");
   });
 });

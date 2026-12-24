@@ -1,9 +1,7 @@
 import { getRepositories } from "@/infra/db/repositories";
-import type { CategoryData, PostData, SeriesInfo } from "@/infra/db/types";
+import type { PostData } from "@/infra/db/types";
 import { env } from "@/env";
-import logger from "@/lib/logger";
-
-const log = logger.child({ module: "app/page" });
+import { isBuildPrerender } from "@/lib/build-prerender";
 import { CategoryList } from "@/components/CategoryList";
 import { PostCard } from "@/components/PostCard";
 import { SeriesCard } from "@/components/SeriesCard";
@@ -38,7 +36,7 @@ async function getPopularPosts(
   limit: number
 ): Promise<Array<PostData & { visitCount: number }>> {
   const { visit, post } = getRepositories();
-  const popularPaths = await visit.getPopularPostPaths(limit * 3);
+  const popularPaths = await visit.getPopularPostPathsOffset({ limit: limit * 3, offset: 0 });
   if (popularPaths.length === 0) return [];
   const paths = popularPaths.map((p) => p.path);
   const postDataList = await post.getPostsByPaths(paths);
@@ -50,32 +48,18 @@ async function getPopularPosts(
 }
 
 export default async function HomePage() {
-  let categories: CategoryData[] = [];
-  let recentPosts: PostData[] = [];
-  let popularPosts: Array<PostData & { visitCount: number }> = [];
-  let visitCounts: Record<string, number> = {};
-  let postCountTotal = 0;
-  let seriesCount = 0;
-  let seriesList: SeriesInfo[] = [];
+  if (isBuildPrerender()) return null;
 
-  try {
-    const { category, post, visit } = getRepositories();
-    [categories, recentPosts, popularPosts, postCountTotal, seriesCount, seriesList] = await Promise.all([
-      category.getCategories(),
-      post.getRecentPosts(6),
-      getPopularPosts(6),
-      post.getActivePostCount(),
-      post.countSeries(),
-      post.getAllSeries(4),
-    ]);
-
-    const postPaths = recentPosts.map((p) => p.path);
-    if (postPaths.length > 0) {
-      visitCounts = await visit.getPostVisitCounts(postPaths);
-    }
-  } catch (error) {
-    log.warn({ err: error instanceof Error ? error : new Error(String(error)) }, "Database not available");
-  }
+  const { category, post, visit } = getRepositories();
+  const [categories, recentPosts, popularPosts, postCountTotal, seriesCount, seriesList] = await Promise.all([
+    category.getCategories(),
+    post.getRecentPosts(6),
+    getPopularPosts(6),
+    post.getActivePostCount(),
+    post.countSeries(),
+    post.getAllSeries(4),
+  ]);
+  const visitCounts = await visit.getPostVisitCounts(recentPosts.map((p) => p.path));
 
   const categoryCount = categories.length;
   const subscriberCount: number | null = null;

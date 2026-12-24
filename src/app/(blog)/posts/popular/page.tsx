@@ -1,11 +1,9 @@
 import { getRepositories } from "@/infra/db/repositories";
-import logger from "@/lib/logger";
+import { isBuildPrerender } from "@/lib/build-prerender";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { PostsInfiniteList, type PostItem } from "@/components/PostsInfiniteList";
 import { BackToTopButton } from "@/components/BackToTopButton";
 import { PostsListSubHero } from "@/components/PostsListSubHero";
-
-const log = logger.child({ module: "app/posts/popular/page" });
 
 const INITIAL_LIMIT = DEFAULT_PAGE_SIZE;
 
@@ -18,39 +16,30 @@ export const metadata = {
 };
 
 export default async function PostsPopularPage() {
-  let initialItems: PostItem[] = [];
-  let initialOffset = 0;
-  let initialHasMore = false;
+  if (isBuildPrerender()) return null;
 
-  try {
-    const { post, visit } = getRepositories();
-    const [pathRows, total] = await Promise.all([
-      visit.getPopularPostPathsOffset({ limit: INITIAL_LIMIT, offset: 0 }),
-      visit.getPopularPostPathsTotal(),
-    ]);
+  const { post, visit } = getRepositories();
+  const [pathRows, total] = await Promise.all([
+    visit.getPopularPostPathsOffset({ limit: INITIAL_LIMIT, offset: 0 }),
+    visit.getPopularPostPathsTotal(),
+  ]);
 
-    const paths = pathRows.map((r) => r.path);
-    const postDataList = await post.getPostsByPaths(paths);
+  const paths = pathRows.map((r) => r.path);
+  const postDataList = await post.getPostsByPaths(paths);
 
-    const postMap = new Map(postDataList.map((p) => [p.path, p]));
-    const visitCountMap = new Map(pathRows.map((r) => [r.path, r.visitCount]));
+  const postMap = new Map(postDataList.map((p) => [p.path, p]));
+  const visitCountMap = new Map(pathRows.map((r) => [r.path, r.visitCount]));
 
-    initialItems = paths
-      .map((path) => {
-        const postData = postMap.get(path);
-        if (!postData) return null;
-        return { ...postData, visitCount: visitCountMap.get(path) ?? 0 };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null);
+  const initialItems: PostItem[] = paths
+    .map((path) => {
+      const postData = postMap.get(path);
+      if (!postData) return null;
+      return { ...postData, visitCount: visitCountMap.get(path) ?? 0 };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    initialOffset = pathRows.length;
-    initialHasMore = pathRows.length < total;
-  } catch (error) {
-    log.warn(
-      { err: error instanceof Error ? error : new Error(String(error)) },
-      "Database not available"
-    );
-  }
+  const initialOffset = pathRows.length;
+  const initialHasMore = pathRows.length < total;
 
   return (
     <div className="container mx-auto px-4 max-w-[1180px]">

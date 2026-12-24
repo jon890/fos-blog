@@ -27,4 +27,4 @@
 - 카드 시각 언어: `PostCard` grid variant 와 의도적 일치 — border / hover / 카테고리 chip / typography 토큰 동일. 별 컴포넌트로 분리한 이유는 도메인 차이 (ADR-028)
 - pagination 미구현 — 시리즈 수는 글 수보다 훨씬 적어 limit 없이 전체 fetch
 - URL 인코딩: `/series` 자체는 정적. 카드 클릭 시 `/series/<encodeURIComponent(name)>` 로 이동
-- `generateStaticParams` 없음 — 동적 렌더 (시리즈 목록 변동성)
+- 조회가 실패하면 빈 상태 메시지로 바꾸지 않는다. 처리 기준은 [캐시와 갱신](../code-architecture.md#캐시와-갱신)을 따른다

@@ -1,5 +1,4 @@
 import { getRepositories } from "@/infra/db/repositories";
-import type { CategoryData } from "@/infra/db/types";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { CategoriesSubHero } from "@/components/CategoriesSubHero";
 import { CategoryFeatured } from "@/components/CategoryFeatured";
@@ -10,9 +9,7 @@ import { formatYYYYMMDD } from "@/lib/time";
 import { Metadata } from "next";
 import { env } from "@/env";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
-import logger from "@/lib/logger";
-
-const log = logger.child({ module: "app/categories" });
+import { isBuildPrerender } from "@/lib/build-prerender";
 
 // ISR - 60초마다 페이지 재생성
 export const revalidate = 60;
@@ -42,17 +39,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
-  let categories: Array<CategoryData & { latestUpdatedAt: Date | null }> = [];
+  if (isBuildPrerender()) return null;
 
-  try {
-    const { category } = getRepositories();
-    categories = await category.getCategoriesWithLatest();
-  } catch (error) {
-    log.warn(
-      { err: error instanceof Error ? error : new Error(String(error)) },
-      "Database not available",
-    );
-  }
+  const { category } = getRepositories();
+  const categories = await category.getCategoriesWithLatest();
 
   const top3 = categories.slice(0, 3);
   const rest = categories.slice(3);

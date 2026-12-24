@@ -14,7 +14,7 @@ container max-width 2xl (`max-w-2xl mx-auto`), 카드 2개 (`border rounded-lg`)
 
 ## revalidate
 
-미설정 (Next.js 기본 정적 렌더). 콘텐츠 변경이 없는 정적 페이지.
+미설정. 본문은 바뀌지 않지만 폴더 사이드바는 DB를 읽으므로 첫 요청 때 만들고, 글을 바꾼 동기화가 캐시를 비우면 다시 만든다. 기준은 [캐시와 갱신](../code-architecture.md#캐시와-갱신)을 따른다.
 
 ## Notes
 
