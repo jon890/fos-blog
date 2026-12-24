@@ -182,8 +182,8 @@ describe("PostSyncService", () => {
 
   it.each([
     ["새 글을 추가하면", null],
-    ["기존 글을 수정하면", { id: 7, sha: "old-sha", isActive: true }],
-    ["내려간 글을 되살리면", { id: 7, sha: "sha", isActive: false }],
+    ["기존 글을 수정하면", { id: 7, path: "AI/new.md", sha: "old-sha", isActive: true }],
+    ["내려간 글을 되살리면", { id: 7, path: "AI/new.md", sha: "sha", isActive: false }],
   ])("%s 뒤 단계가 실패해도 변경을 알린다", async (_name, state) => {
     const { postRepo, githubApi } = makeMocks();
     const onPostsChanged = vi.fn();
@@ -207,6 +207,7 @@ describe("PostSyncService", () => {
     const onPostsChanged = vi.fn();
     vi.mocked(postRepo.getSyncState).mockResolvedValue({
       id: 7,
+      path: "AI/a.md",
       sha: "sha",
       isActive: true,
     });
@@ -305,6 +306,7 @@ describe("PostSyncService", () => {
     });
     vi.mocked(postRepo.getSyncState).mockResolvedValue({
       id: 7,
+      path: "AI/intro.md",
       sha: "old-sha",
       isActive: true,
     });
@@ -348,6 +350,7 @@ describe("PostSyncService", () => {
     const { postRepo, githubApi } = makeMocks();
     vi.mocked(postRepo.getSyncState).mockResolvedValue({
       id: 7,
+      path: "AI/intro.md",
       sha: "old-sha",
       isActive: true,
     });
@@ -446,6 +449,191 @@ describe("PostSyncService", () => {
       title: "새 제목",
       description: "새 요약",
     });
+  });
+});
+
+type StoredPost = {
+  id: number;
+  path: string;
+  slug: string;
+  sha: string | null;
+  isActive: boolean;
+};
+
+/** 운영 DB처럼 경로의 대소문자를 구분하지 않는 저장소. */
+function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
+  const find = (path: string) =>
+    rows.find((row) => row.path.toLowerCase() === path.toLowerCase());
+  const postRepo: ConstructorParameters<typeof PostSyncService>[0] = {
+    create: async (post) => {
+      if (find(post.path)) throw new Error(`Duplicate entry '${post.path}'`);
+      rows.push({
+        id: rows.length + 1,
+        path: post.path,
+        slug: post.slug,
+        sha: post.sha ?? null,
+        isActive: true,
+      });
+    },
+    deactive: async (path) => {
+      const row = find(path);
+      if (!row?.isActive) return false;
+      row.isActive = false;
+      return true;
+    },
+    deactivateByIds: async (ids) => {
+      const targets = rows.filter((row) => ids.includes(row.id));
+      targets.forEach((row) => (row.isActive = false));
+      return targets.length;
+    },
+    getAllForSync: async () => rows.map((row) => ({ ...row })),
+    getAllWithContent: async () => [],
+    getSyncState: async (path) => {
+      const row = find(path);
+      return row ? { ...row } : null;
+    },
+    update: async (id, values) => {
+      Object.assign(rows.find((row) => row.id === id) ?? {}, values);
+    },
+  };
+  return postRepo;
+}
+
+describe("PostSyncService 글 유실 방지", () => {
+  const renamedPost = {
+    id: 1,
+    path: "AI/intro.md",
+    slug: "AI/intro.md",
+    sha: "same-sha",
+    isActive: true,
+  };
+
+  function makeGithubApi(path: string) {
+    const { githubApi } = makeMocks();
+    vi.mocked(githubApi.getDirectoryContents).mockResolvedValue([
+      { name: "intro.md", path, sha: "same-sha", type: "file" },
+    ]);
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({
+      content: "# 소개",
+      sha: "same-sha",
+    });
+    return githubApi;
+  }
+
+  it("전체 동기화는 폴더 이름의 대소문자만 바뀐 글을 비활성화하지 않고 새 경로로 옮긴다", async () => {
+    const rows: StoredPost[] = [
+      { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
+    ];
+    const onPostsChanged = vi.fn();
+    const service = new PostSyncService(
+      makeCaseInsensitivePostRepo(rows),
+      makeGithubApi("AI/intro.md"),
+      { onPostsChanged },
+    );
+
+    const result = await service.syncAll("head-sha");
+
+    expect(rows).toMatchObject([renamedPost]);
+    expect(result.deleted).toBe(0);
+    // sha 가 같아도 주소가 바뀌었으므로 캐시를 비우도록 알린다.
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("증분 동기화는 대소문자만 바뀐 rename의 새 경로를 저장한다", async () => {
+    const rows: StoredPost[] = [
+      { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
+    ];
+
+    await new PostSyncService(
+      makeCaseInsensitivePostRepo(rows),
+      makeGithubApi("AI/intro.md"),
+    ).syncChanged(
+      [
+        {
+          status: "renamed",
+          filename: "AI/intro.md",
+          previous_filename: "ai/intro.md",
+        },
+      ],
+      "head-sha",
+    );
+
+    expect(rows).toMatchObject([renamedPost]);
+  });
+
+  it("대소문자만 바뀐 글이 추가와 삭제로 나뉘어 와도 글을 남긴다", async () => {
+    const rows: StoredPost[] = [
+      { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
+    ];
+
+    await new PostSyncService(
+      makeCaseInsensitivePostRepo(rows),
+      makeGithubApi("AI/intro.md"),
+    ).syncChanged(
+      [
+        { status: "added", filename: "AI/intro.md" },
+        { status: "removed", filename: "ai/intro.md" },
+      ],
+      "head-sha",
+    );
+
+    expect(rows).toMatchObject([renamedPost]);
+  });
+
+  it("이름을 바꾼 글의 조회가 실패하면 옛 글을 비활성화하지 않는다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    vi.mocked(githubApi.getFileContent)
+      .mockResolvedValueOnce({ content: "# A", sha: "a" })
+      .mockRejectedValueOnce(new Error("HTTP 403"));
+
+    await expect(
+      new PostSyncService(postRepo, githubApi).syncChanged(
+        ["a.md", "b.md"].map((name) => ({
+          status: "renamed" as const,
+          filename: `new/${name}`,
+          previous_filename: `old/${name}`,
+        })),
+        "head-sha",
+      ),
+    ).rejects.toThrow("HTTP 403");
+
+    expect(postRepo.deactive).not.toHaveBeenCalled();
+    expect(postRepo.create).not.toHaveBeenCalled();
+  });
+
+  it("전체 동기화는 내용이 그대로여도 비활성화돼 있던 글을 되살린다", async () => {
+    const rows: StoredPost[] = [{ ...renamedPost, isActive: false }];
+
+    const result = await new PostSyncService(
+      makeCaseInsensitivePostRepo(rows),
+      makeGithubApi("AI/intro.md"),
+    ).syncAll("head-sha");
+
+    expect(rows).toMatchObject([renamedPost]);
+    expect(result.changedPosts).toEqual([
+      { path: "AI/intro.md", operation: "upsert" },
+    ]);
+  });
+
+  it.each([
+    ["목록을 여러 줄로 쓴 categories", "categories:\n  - AI/RAG\n  - java", ["AI", "AI/RAG", "java"]],
+    ["값 하나만 쓴 categories", "categories: java", ["AI", "java"]],
+    ["값이 빈 categories", "categories:", ["AI"]],
+  ])("%s 때문에 동기화 전체가 멈추지 않는다", async (_name, line, categories) => {
+    const { postRepo, githubApi } = makeMocks();
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({
+      content: `---\ntitle: 소개\n${line}\n---\n\n본문`,
+      sha: "sha",
+    });
+
+    await new PostSyncService(postRepo, githubApi).syncChanged(
+      [{ status: "added", filename: "AI/intro.md" }],
+      "head-sha",
+    );
+
+    expect(postRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "소개", categories }),
+    );
   });
 });
 

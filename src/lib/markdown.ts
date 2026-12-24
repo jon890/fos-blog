@@ -2,8 +2,10 @@
 import GithubSlugger from "github-slugger";
 import type { Element as HastElement, ElementContent, Text } from "hast";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { REMARK_MATH_OPTIONS } from "./markdown-math";
 
 const HTML_TAG_RE = /<[^>]+>/g;
 
@@ -13,6 +15,18 @@ const HTML_TAG_RE = /<[^>]+>/g;
  * 우연히 `"true"` / `"false"` 값을 가져도 string 으로 유지 (plan048 review).
  */
 const BOOLEAN_FRONT_MATTER_KEYS = new Set(["index"]);
+
+/** 값을 하나만 쓰거나 여러 줄로 써도 항상 목록으로 읽는 키. */
+const LIST_FRONT_MATTER_KEYS = new Set(["tags", "categories"]);
+
+/** `[요약]` 처럼 대괄호로 감싼 값도 문자열로 읽는 키. 목록이 되면 문자열을 기대하는 동기화가 실패한다. */
+const STRING_FRONT_MATTER_KEYS = new Set([
+  "title",
+  "date",
+  "description",
+  "thumbnail",
+  "series",
+]);
 
 export interface FrontMatter {
   title?: string;
@@ -27,6 +41,54 @@ export interface FrontMatter {
   /** false 일 때 글 페이지에 `robots: { index: false, follow: true }` 적용 — 검색엔진 색인 제외 (plan048). parseFrontMatter 의 boolean coercion 으로 frontmatter `index: false` 가 boolean false 로 변환됨. 폴더 단위 차단은 src/infra/github/file-filter.ts. */
   index?: boolean;
   [key: string]: unknown;
+}
+
+/**
+ * 목록 필드의 값을 읽는다. `[a, b]`, 여러 줄로 나눈 대괄호, `- a` 줄, 값 하나를 모두 목록으로 읽는다.
+ * 닫히지 않은 대괄호는 뒤따르는 필드를 삼키지 않도록 빈 목록으로 본다.
+ */
+function readFrontMatterList(
+  firstValue: string,
+  lines: string[],
+  nextLine: number,
+): { items: string[]; nextLine: number } {
+  const stripComment = (text: string) => text.replace(/(^|\s)#.*$/, "").trim();
+  const clean = (item: string) => item.trim().replace(/['"]/g, "");
+
+  let value = stripComment(firstValue);
+  let index = nextLine;
+  if (!value) {
+    while (index < lines.length && !stripComment(lines[index])) index++;
+    if (index < lines.length && stripComment(lines[index]).startsWith("[")) {
+      value = stripComment(lines[index++]);
+    }
+  }
+
+  if (value.startsWith("[")) {
+    let end = index;
+    while (
+      !value.endsWith("]") &&
+      end < lines.length &&
+      !/^[\w-]+:/.test(lines[end])
+    ) {
+      value += ` ${stripComment(lines[end++])}`;
+      value = value.trimEnd();
+    }
+    if (!value.endsWith("]")) return { items: [], nextLine };
+    const items = value.slice(1, -1).split(",").map(clean).filter(Boolean);
+    return { items, nextLine: end };
+  }
+  if (value) return { items: [clean(value)], nextLine };
+
+  const items: string[] = [];
+  for (; index < lines.length; index++) {
+    const text = stripComment(lines[index]);
+    if (!text) continue;
+    const item = /^-\s+(.+)$/.exec(text);
+    if (!item) break;
+    items.push(clean(item[1]));
+  }
+  return { items, nextLine: index };
 }
 
 // Parse frontmatter from markdown content
@@ -46,11 +108,19 @@ export function parseFrontMatter(content: string): {
 
   // Simple YAML-like parsing
   const lines = frontMatterStr.split("\n");
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const colonIndex = line.indexOf(":");
     if (colonIndex > 0) {
       const key = line.slice(0, colonIndex).trim();
       let value = line.slice(colonIndex + 1).trim();
+
+      if (LIST_FRONT_MATTER_KEYS.has(key)) {
+        const list = readFrontMatterList(value, lines, i + 1);
+        frontMatter[key] = list.items;
+        i = list.nextLine - 1;
+        continue;
+      }
 
       // Remove quotes if present
       if (
@@ -61,7 +131,11 @@ export function parseFrontMatter(content: string): {
       }
 
       // Handle arrays (simple case)
-      if (value.startsWith("[") && value.endsWith("]")) {
+      if (
+        !STRING_FRONT_MATTER_KEYS.has(key) &&
+        value.startsWith("[") &&
+        value.endsWith("]")
+      ) {
         const arrayContent = value.slice(1, -1);
         frontMatter[key] = arrayContent
           .split(",")
@@ -251,21 +325,68 @@ export function stripLeadingH1(content: string): string {
   return lines.slice(i).join("\n");
 }
 
+type HeadingSourceNode = {
+  type: string;
+  depth?: number;
+  value?: string;
+  identifier?: string;
+  children?: HeadingSourceNode[];
+};
+
+const headingParser = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath, REMARK_MATH_OPTIONS);
+
+/** 화면에 글자로 나오는 부분만 모은다. 링크 주소와 HTML 태그는 뺀다. */
+function headingText(
+  node: HeadingSourceNode,
+  footnoteText: (identifier: string) => string,
+): string {
+  if (node.type === "html") return "";
+  if (node.type === "footnoteReference") {
+    return footnoteText(node.identifier ?? "");
+  }
+  return (
+    node.value ??
+    (node.children ?? [])
+      .map((child) => headingText(child, footnoteText))
+      .join("")
+  );
+}
+
+/**
+ * 본문 렌더링과 같은 파서로 제목을 찾아 rehype-slug 가 붙이는 id 와 같은 slug 를 만든다.
+ * 인용문이나 목록 안의 제목은 목차에 넣지 않지만, 같은 제목의 번호가 본문과 어긋나지 않게 slug 는 센다.
+ */
 export function generateTableOfContents(content: string): TocItem[] {
-  const headingRegex = /^(#{1,6})\s+(.+)$/gm;
   const toc: TocItem[] = [];
   const slugger = new GithubSlugger();
-  let match;
 
-  while ((match = headingRegex.exec(content)) !== null) {
-    const level = match[1].length;
-    const text = match[2];
-    // github-slugger를 사용하여 rehype-slug와 동일한 slug 생성
-    const slug = slugger.slug(text);
+  // 본문은 각주를 처음 나온 순서로 번호 매기고, 제목 안의 번호는 id 에 포함된다.
+  const footnoteNumbers = new Map<string, number>();
+  const footnoteNumber = (identifier: string): string => {
+    const number = footnoteNumbers.get(identifier) ?? footnoteNumbers.size + 1;
+    footnoteNumbers.set(identifier, number);
+    return String(number);
+  };
 
-    toc.push({ level, text, slug });
-  }
+  const visit = (node: HeadingSourceNode, isTopLevel: boolean): void => {
+    // 각주 설명은 본문 끝에 렌더링된다.
+    if (node.type === "footnoteDefinition") return;
+    if (node.type === "footnoteReference") footnoteNumber(node.identifier ?? "");
+    if (node.type === "heading" && node.depth !== undefined) {
+      const slug = slugger.slug(headingText(node, footnoteNumber));
+      if (isTopLevel) {
+        toc.push({ level: node.depth, text: headingText(node, () => ""), slug });
+      }
+      return;
+    }
+    node.children?.forEach((child) => visit(child, false));
+  };
 
+  const root: HeadingSourceNode = headingParser.parse(content);
+  root.children?.forEach((node) => visit(node, true));
   return toc;
 }
 

@@ -196,11 +196,19 @@ export class PostRepository extends BaseRepository {
   }
 
   /** 동기화가 저장된 글과 GitHub 파일을 비교할 값. 비활성 글도 돌려준다. */
-  async getSyncState(
-    path: string,
-  ): Promise<{ id: number; sha: string | null; isActive: boolean } | null> {
+  async getSyncState(path: string): Promise<{
+    id: number;
+    path: string;
+    sha: string | null;
+    isActive: boolean;
+  } | null> {
     const rows = await this.db
-      .select({ id: posts.id, sha: posts.sha, isActive: posts.isActive })
+      .select({
+        id: posts.id,
+        path: posts.path,
+        sha: posts.sha,
+        isActive: posts.isActive,
+      })
       .from(posts)
       .where(eq(posts.path, path))
       .limit(1);
