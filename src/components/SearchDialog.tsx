@@ -37,11 +37,12 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     resultRefs.current = resultRefs.current.slice(0, results.length);
   }, [results]);
 
-  const performSearch = useCallback(async (searchQuery: string) => {
+  const performSearch = useCallback(async (searchQuery: string, signal: AbortSignal) => {
     if (!searchQuery.trim()) {
       setResults([]);
       setSelectedIndex(-1);
       setSearchError(null);
+      setIsLoading(false);
       return;
     }
 
@@ -49,31 +50,39 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     setSearchError(null);
     try {
       const response = await fetch(
-        `/api/search?q=${encodeURIComponent(searchQuery)}&limit=10`
+        `/api/search?q=${encodeURIComponent(searchQuery)}&limit=10`,
+        { signal }
       );
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
       const data = await response.json();
+      if (signal.aborted) return;
       const newResults = data.results || [];
       setResults(newResults);
       setSelectedIndex(newResults.length > 0 ? 0 : -1);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Search failed:", error);
       setResults([]);
       setSelectedIndex(-1);
       setSearchError("검색 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
     } finally {
-      setIsLoading(false);
+      // 취소된 요청 뒤에는 다음 검색이 이어지므로 로딩 표시를 건드리지 않는다.
+      if (!signal.aborted) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      performSearch(query);
+      performSearch(query, controller.signal);
     }, SEARCH_DEBOUNCE_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, performSearch]);
 
   // ESC 닫기
