@@ -32,10 +32,15 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [isArticle]);
 
-  // Cmd/Ctrl + K 단축키로 검색 열기
+  // Cmd/Ctrl + K 단축키로 검색 열기. Caps Lock 이면 K, 한글 입력이면 ㅏ 로 온다.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        ["k", "K", "ㅏ"].includes(e.key)
+      ) {
         e.preventDefault();
         setSearchOpen(true);
       }
