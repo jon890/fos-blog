@@ -72,4 +72,11 @@ describe("MarkdownRenderer 컴포넌트 매핑", () => {
       'href="mailto:me@example.md"',
     );
   });
+
+  it("변환용 node 객체를 HTML 속성으로 내보내지 않는다", async () => {
+    const html = await renderMarkdown(
+      "# 가\n\n## 나\n\n### 다\n\n#### 라\n\n문단 `코드` [링크](/a)\n\n- 목록\n\n1. 번호\n\n> 인용\n\n> [!TIP]\n> 팁\n\n---\n\n| 표 |\n|---|\n| 칸 |",
+    );
+    expect(html).not.toContain("[object Object]");
+  });
 });

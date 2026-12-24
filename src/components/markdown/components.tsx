@@ -99,6 +99,7 @@ export function createMarkdownComponents(
   basePath: string,
   glossaryById: ReadonlyMap<string, MatchableGlossaryTerm> = new Map(),
 ): Partial<Components> {
+  // passNode 로 받은 node 를 태그에 넘기면 본문 구조 전체가 페이지 데이터에 겹쳐 실린다. 쓰지 않는 곳에서도 꺼내 버린다.
   return {
     // --------------------------------------------------
     // figure — rehype-pretty-code 가 wrap 한 figure 처리
@@ -169,7 +170,7 @@ export function createMarkdownComponents(
     // --------------------------------------------------
     // code — inline code (bypassInlineCode:true 로 pretty-code 미처리)
     // --------------------------------------------------
-    code: ({ className, children, ...props }) => {
+    code: ({ node: _node, className, children, ...props }) => {
       return (
         <code className={className} {...props}>
           {children}
@@ -199,7 +200,7 @@ export function createMarkdownComponents(
     // --------------------------------------------------
     // Headings
     // --------------------------------------------------
-    h1: ({ children, ...props }) => (
+    h1: ({ node: _node, children, ...props }) => (
       <h1
         className="text-2xl md:text-4xl font-bold mt-8 mb-4 pb-2 border-b border-gray-200 dark:border-gray-800"
         {...props}
@@ -207,42 +208,42 @@ export function createMarkdownComponents(
         {children}
       </h1>
     ),
-    h2: ({ children, ...props }) => (
+    h2: ({ node: _node, children, ...props }) => (
       <h2 className="text-xl md:text-3xl font-bold mt-8 mb-4" {...props}>
         {children}
       </h2>
     ),
-    h3: ({ children, ...props }) => (
+    h3: ({ node: _node, children, ...props }) => (
       <h3 className="text-lg md:text-2xl font-bold mt-6 mb-3" {...props}>
         {children}
       </h3>
     ),
-    h4: ({ children, ...props }) => (
+    h4: ({ node: _node, children, ...props }) => (
       <h4 className="text-base md:text-xl font-bold mt-4 mb-2" {...props}>
         {children}
       </h4>
     ),
-    p: ({ children, ...props }) => (
+    p: ({ node: _node, children, ...props }) => (
       <p className="my-4 leading-7" {...props}>
         {children}
       </p>
     ),
-    ul: ({ children, ...props }) => (
+    ul: ({ node: _node, children, ...props }) => (
       <ul className="my-4 ml-6 list-disc space-y-2" {...props}>
         {children}
       </ul>
     ),
-    ol: ({ children, ...props }) => (
+    ol: ({ node: _node, children, ...props }) => (
       <ol className="my-4 ml-6 list-decimal space-y-2" {...props}>
         {children}
       </ol>
     ),
-    li: ({ children, ...props }) => (
+    li: ({ node: _node, children, ...props }) => (
       <li className="leading-7" {...props}>
         {children}
       </li>
     ),
-    a: ({ children, href, ...props }) => {
+    a: ({ node: _node, children, href, ...props }) => {
       const isExternal = /^https?:\/\//i.test(href ?? "");
       const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(href ?? "");
       const isAnchor = href?.startsWith("#");
@@ -266,7 +267,7 @@ export function createMarkdownComponents(
         </a>
       );
     },
-    blockquote: ({ children, ...props }) => {
+    blockquote: ({ node: _node, children, ...props }) => {
       // callout(GitHub alert)은 globals.css 의 .callout 규칙이 스타일을 소유한다.
       if ("data-callout" in props) {
         return <blockquote {...props}>{children}</blockquote>;
@@ -280,7 +281,7 @@ export function createMarkdownComponents(
         </blockquote>
       );
     },
-    table: ({ children, ...props }) => (
+    table: ({ node: _node, children, ...props }) => (
       <div className="prose-table-wrapper my-4 -mx-4 overflow-x-auto md:mx-0">
         <table
           className="min-w-[32rem] mx-4 border border-gray-200 dark:border-gray-800 rounded-lg md:mx-0 md:min-w-full"
@@ -290,12 +291,12 @@ export function createMarkdownComponents(
         </table>
       </div>
     ),
-    thead: ({ children, ...props }) => (
+    thead: ({ node: _node, children, ...props }) => (
       <thead className="bg-gray-50 dark:bg-gray-900" {...props}>
         {children}
       </thead>
     ),
-    th: ({ children, ...props }) => (
+    th: ({ node: _node, children, ...props }) => (
       <th
         className="px-4 py-2 text-left font-semibold border-b border-gray-200 dark:border-gray-800"
         {...props}
@@ -303,7 +304,7 @@ export function createMarkdownComponents(
         {children}
       </th>
     ),
-    td: ({ children, ...props }) => (
+    td: ({ node: _node, children, ...props }) => (
       <td
         className="px-4 py-2 border-b border-gray-200 dark:border-gray-800"
         {...props}
@@ -315,7 +316,7 @@ export function createMarkdownComponents(
       if (typeof src !== "string" || !src) return null;
       return <LightboxImage src={src} alt={alt || ""} />;
     },
-    hr: ({ ...props }) => (
+    hr: ({ node: _node, ...props }) => (
       <hr className="my-8 border-gray-200 dark:border-gray-800" {...props} />
     ),
   };
