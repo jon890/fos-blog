@@ -28,7 +28,7 @@
 | 2 | 그림 도구: 그리기 함수, 장면, 글 그림 컴포넌트 | `src/components/hall/` | 없음 |
 | 3 | 요약만 바뀐 글의 날짜 유지 | `PostSyncService` | 없음 |
 | 4 | 홈 | `(blog)/page.tsx`, 홈에서만 쓰는 컴포넌트 | 1, 2 |
-| 5 | 글 목록, 주제, 시리즈, 태그, 검색 | `posts/latest`, `posts/popular`, `categories`, `category`, `series`, `tag`, `SearchDialog` | 1, 2 |
+| 5 | 글 목록, 주제, 시리즈, 태그, 검색 | `posts/latest`, `posts/popular`, `categories`, `category`, `series`, `tag`, `SearchDialog`, 옆 메뉴(`FolderSidebar`) 제거 | 1, 2 |
 | 6 | 글 화면: 제목, 본문, 목차, 댓글, 저자, 언어 탭 | `posts/[...slug]`, `components/markdown/`, `comments/` | 1, 2 |
 | 7 | 소개, 연락처, 개인정보처리방침, 용어 사전, 404, 오류와 로딩 | 해당 화면 | 1 |
 | 8 | 공유 이미지 | `opengraph-image`, `api/og/` | 1, 2 |
