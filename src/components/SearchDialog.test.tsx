@@ -45,6 +45,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
@@ -110,6 +111,26 @@ describe("SearchDialog", () => {
     expect(screen.getByText("검색 결과가 없습니다.")).toBeTruthy();
 
     type("react 훅");
+    expect(screen.queryByText("검색 결과가 없습니다.")).toBeNull();
+  });
+
+  it("검색에 실패한 뒤 앞서 찾은 검색어로 돌아가도 찾는 동안 결과가 없다고 안내하지 않는다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(createResponse("react 글"))
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockImplementationOnce(() => new Promise(() => {})),
+    );
+    render(<SearchDialog isOpen onClose={vi.fn()} />);
+
+    await search("react");
+    await search("react 훅");
+    expect(screen.getByText(/검색 중 오류가 발생했습니다/)).toBeTruthy();
+    await search("react");
+
     expect(screen.queryByText("검색 결과가 없습니다.")).toBeNull();
   });
 

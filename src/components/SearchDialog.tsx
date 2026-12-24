@@ -72,6 +72,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
       if (signal.aborted) return;
       console.error("Search failed:", error);
       setResults([]);
+      setSearchedQuery(null);
       setSelectedIndex(-1);
       setSearchError("검색 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
     } finally {
