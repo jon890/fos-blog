@@ -5,7 +5,7 @@
 자료 API 경로와 저장 흐름은 유지하며 인증은 공통 관리자 세션을 사용한다.
 GitHub 본인 계정과 Better Auth 도입이 승인되었고 서비스 Bearer 계약은 코디네이터가 확인했다.
 이 문서는 career-os와 fos-blog가 공유하는 HTTP 계약의 단일 소스다.
-저장 제약은 [데이터 스키마](../data-schema.md#학습자료-저장-계약)에 둔다.
+저장 제약은 [학습자료 설계](../features/study-library/design.md#실패와-일관성)에 둔다.
 
 ## 책임과 호출 흐름
 
@@ -61,8 +61,8 @@ sequenceDiagram
 
 사용자는 블로그 공통 관리자 로그인 후 공부 메뉴를 이용하는 방식을 선택했다.
 Cloudflare Access와 그 전제의 `jose` 도입안은 폐기한다.
-GitHub OAuth와 Better Auth를 채택한다. 설정과 검증 근거는 [관리자 인증 설정](../code-architecture.md#관리자-인증-허용-계정-판정)을 따른다.
-관리자 경로와 세션 흐름은 [관리자 흐름](../flow.md#관리자-로그인과-세션)을 따른다.
+GitHub OAuth와 Better Auth를 채택한다. 설정과 검증 근거는 [관리자 인증 설정](../features/admin-auth/design.md#허용-계정-판정)을 따른다.
+관리자 경로와 세션 흐름은 [관리자 흐름](../features/admin-auth/design.md#로그인과-세션-흐름)을 따른다.
 
 | 주체 | 허용 |
 | --- | --- |
@@ -75,7 +75,7 @@ Better Auth의 `user.validateUserInfo`는 사용자 생성과 재로그인 시 n
 변경 가능한 사용자명이나 검증되지 않은 이메일, 클라이언트가 보낸 `ownerId`로 권한을 부여하지 않는다.
 허용 계정 한 명을 논리 소유자 `owner`에 연결하며 일반 회원가입과 계정 추가 UI는 제공하지 않는다.
 브라우저 쿠키는 HttpOnly, Secure, SameSite=Lax를 사용하고 세션 토큰을 localStorage에 보관하지 않는다.
-세션 테이블은 [인증 저장 계약](../data-schema.md#관리자-인증-저장-계약), endpoint는 아래 공통 관리자 인증 API 절을 따른다.
+세션 테이블은 [인증 저장 계약](../features/admin-auth/design.md#저장-계약), endpoint는 아래 공통 관리자 인증 API 절을 따른다.
 
 서비스는 `Authorization: Bearer <STUDY_SERVICE_TOKEN>`을 사용한다.
 토큰은 최소 32바이트 난수로 생성한 서버 비밀값이며 `SYNC_API_KEY`와 별개로 발급한다.

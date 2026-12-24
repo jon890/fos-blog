@@ -14,5 +14,5 @@
 **Why**: 잘못된 방문 기록을 차단하고 middleware의 책임을 분리한다.
 middleware는 이미 Node Runtime에서 `crypto`와 `getDb`를 직접 사용하므로 DB 조회가 가능하다.
 `getPostId` 추가 쿼리는 `waitUntil` 내부에서 실행해 응답 전에 기다리지 않는다.
-오류는 [구조화 로그](../code-architecture.md#로깅과-오류)로 기록한다.
+오류는 [구조화 로그](../development-rules.md#로깅과-오류)로 기록한다.
 존재하지 않는 글도 통과하는 정규식 허용 목록만 사용하는 대안은 기각했다.

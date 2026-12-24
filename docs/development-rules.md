@@ -1,0 +1,93 @@
+# 개발 규칙
+
+코드를 쓰거나 리뷰할 때 여러 기능이 함께 지키는 규칙을 모은다.
+폴더와 의존 방향은 [코드 아키텍처](./code-architecture.md), 스키마를 바꾸는 절차는 [데이터 스키마](./data-schema.md#스키마-변경과-마이그레이션)를 따른다.
+
+## 코드 작성과 테스트
+
+TypeScript strict와 `@/*` 경로 별칭을 유지한다.
+컴파일 설정은 [tsconfig.json](../tsconfig.json), lint 규칙과 적용 파일은 [eslint.config.mjs](../eslint.config.mjs)를 따른다.
+
+설정 변경도 리뷰 대상으로 삼으며, 현재 검사가 통과했다는 이유만으로 규칙 유지가 보장되지는 않는다.
+
+의존성을 변경할 때 `package.json`과 `pnpm-lock.yaml`은 같은 커밋에 둔다.
+스키마 변경은 [마이그레이션 절차](./data-schema.md#스키마-변경과-마이그레이션)를 따른다.
+
+컴포넌트는 이름 있는 export를 기본으로 한다.
+Next.js가 default export를 요구하는 페이지와 레이아웃 등은 프레임워크 계약을 따른다.
+파일과 컴포넌트의 이름은 [이름 규칙](./code-architecture.md#이름-규칙)에 있다.
+
+화면에 날짜를 보일 때는 [date-utils](../src/lib/date-utils.ts)의 `formatDate`와 `DISPLAY_TIME_ZONE`을 써서 한국 시간으로 맞춘다.
+`getFullYear()`처럼 실행 환경의 시간대를 따르는 함수로 날짜를 만들지 않는다.
+구조화 데이터, sitemap, RSS처럼 검색 엔진과 구독 도구가 읽는 시각은 UTC를 유지한다.
+
+Tailwind 탐색 범위는 [globals.css](../src/app/globals.css)의 `@source`가 정한다.
+이미 등록된 패턴 밖에 Tailwind class를 추가할 때 탐색 경로를 등록한다.
+
+테스트는 대상 코드와 가까운 `*.test.ts` 또는 `*.test.tsx`에 둔다.
+실행 설정은 [vitest.config.ts](../vitest.config.ts)를 따른다.
+DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 기본 Node 환경과 격리한다.
+
+실제 MySQL을 쓰는 테스트의 조건은 [관리자 인증 설계](./features/admin-auth/design.md#검증-전략)에 있다.
+
+## 로깅과 오류
+
+- 서버 코드는 `@/lib/logger`의 자식 로거를 사용한다.
+  오류 로그에는 `component`, `operation`, 관련 도메인 값과 `err`를 남긴다.
+- 알 수 없는 오류는 `error instanceof Error ? error : new Error(String(error))`로 정규화해 기록한다.
+- 클라이언트 컴포넌트는 서버 전용 pino와 `@/lib/logger`를 import하지 않는다.
+  실패는 UI로 알리고 catch 블록의 개발 진단에는 `console.error`만 사용한다.
+- 본문 조회 실패와 관련 글 같은 보조 기능 실패를 구분한다.
+
+학습자료와 관리자 인증은 개인 정보를 다루므로 로그에 남길 수 있는 값이 더 좁다.
+기준은 [학습자료 설계](./features/study-library/design.md#실패와-일관성)를 따른다.
+
+## 요청 보호
+
+- `src/proxy.ts`는 요청 제한을 먼저 적용하고 허용된 요청의 방문 기록을 비동기로 남긴다.
+- `Next-Action` 헤더가 Next의 서버 액션 ID 모양(42자 소문자 16진수)이 아닌 POST는 방문 기록 전에 400으로 돌려보낸다.
+  외부 스캐너의 요청이 Next 에러 로그와 운영 알림을 만들지 않게 하려는 것이다.
+- `src/proxy.ts`는 `/api` 요청에 실행되지 않는다. 인증이 필요한 API는 Route Handler가 직접 확인한다.
+- 댓글 비밀번호는 평문으로 저장하지 않는다.
+- 외부 HTML은 마크다운 sanitize 경계를 통과해야 한다.
+
+## 캐시와 갱신
+
+갱신 주기는 다음 값과 규칙을 따른다.
+
+- 페이지, RSS, 공유 이미지는 각 파일의 `revalidate` 값을 사용한다.
+- 이미지는 DB 없이 빌드하므로 빌드가 미리 그린 화면에는 글이 없다.
+  `pnpm build`가 끝에서 [drop-build-prerender](../scripts/drop-build-prerender.ts)로 그 화면을 모두 지우고, 서버가 첫 요청 때 화면을 만들어 캐시한다.
+  DB를 읽는 화면은 [isBuildPrerender](../src/lib/build-prerender.ts)로 빌드 중인지 확인해 조회를 건너뛴다.
+- sitemap은 DB 없는 이미지 빌드에서 만들지 않고 요청 때 만들어 60초 동안 캐시한다.
+  다시 만들 때 조회가 실패하면 이전 결과를 계속 내보내고, 캐시가 없으면 500으로 응답한다.
+- 운영 배포에 Vercel 전용 기능을 전제하지 않는다.
+
+조회가 실패했을 때는 다음과 같이 응답한다.
+
+- 화면에 필요한 조회가 실패하면 빈 값으로 바꾸지 않고 오류를 던진다. 폴더 사이드바도 같다.
+  캐시가 있으면 이전 화면을 계속 보여주고, 없으면 500으로 응답한다.
+  실제로 글이나 용어가 없을 때만 빈 상태 안내를 표시한다.
+- 없는 글, 카테고리, 시리즈, 태그는 404로 응답한다.
+  조회 실패는 404로 바꾸지 않고 위와 같이 오류를 던진다.
+  색인 정책과 이유는 [ADR-039](./adr/039-missing-vs-lookup-failure-indexing.md)에 있다.
+- 글과 카테고리별 공유 이미지(`/api/og/posts`, `/api/og/category`)는 요청마다 만든다.
+  조회가 실패하면 대체 이미지 대신 503과 `Cache-Control: no-store`로 응답한다.
+  메신저는 200으로 받은 이미지를 캐시 머리말과 무관하게 자체 보관할 수 있기 때문이다.
+  글이나 카테고리가 실제로 없을 때만 200 대체 이미지를 보낸다.
+
+글이 바뀐 뒤에는 다음 규칙으로 캐시를 맞춘다.
+
+- 동기화가 글을 추가, 수정, 비활성화하면 `/api/sync`가 전체 페이지와 sitemap의 캐시를 비운다.
+  글은 사이드바와 목록, 관련 글에도 나오기 때문이다.
+  글을 바꾼 뒤 동기화가 실패해도 비우고, 바꾼 글이 없으면 비우지 않는다.
+- 조회수, 파생 필드 보정, 폴더 README처럼 글 변경이 없는 갱신은 해당 경로의 갱신 주기 안에서 반영한다.
+
+## 변경 규칙
+
+- 새 페이지를 추가하면 대응하는 `docs/pages/*.md`를 함께 만든다.
+- 새 페이지와 Route Handler도 [직접 조회와 서비스 위임](./code-architecture.md#직접-조회와-서비스-위임)의 기준을 따른다.
+- 스키마 변경은 Drizzle 마이그레이션을 함께 커밋한다.
+  필드의 뜻은 스키마 정의의 주석에 적고, 정의 파일이 늘거나 줄면 `docs/data-schema.md`의 목차를 맞춘다.
+- 코드만 보고 알 수 없는 장기 결정은 ADR에 이유와 기각한 대안을 남긴다.
+- 구현 함수와 응답 필드의 상세 목록을 공통 문서에 복사하지 않는다.
