@@ -448,6 +448,27 @@ describe("PostSyncService 글 유실 방지", () => {
     expect(rows).toMatchObject([renamedPost]);
   });
 
+  it("이름을 바꾼 글의 조회가 실패하면 옛 글을 비활성화하지 않는다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    vi.mocked(githubApi.getFileContent)
+      .mockResolvedValueOnce({ content: "# A", sha: "a" })
+      .mockRejectedValueOnce(new Error("HTTP 403"));
+
+    await expect(
+      new PostSyncService(postRepo, githubApi).syncChanged(
+        ["a.md", "b.md"].map((name) => ({
+          status: "renamed" as const,
+          filename: `new/${name}`,
+          previous_filename: `old/${name}`,
+        })),
+        "head-sha",
+      ),
+    ).rejects.toThrow("HTTP 403");
+
+    expect(postRepo.deactive).not.toHaveBeenCalled();
+    expect(postRepo.create).not.toHaveBeenCalled();
+  });
+
   it("전체 동기화는 내용이 그대로여도 비활성화돼 있던 글을 되살린다", async () => {
     const rows: StoredPost[] = [{ ...renamedPost, isActive: false }];
 

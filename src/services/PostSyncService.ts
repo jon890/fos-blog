@@ -55,6 +55,11 @@ type DerivedFieldRefreshResult = {
   descriptions: { updated: number; skipped: number };
 };
 
+type PostSource = {
+  fileData: { content: string; sha: string };
+  commitDates: { createdAt: Date; updatedAt: Date } | null;
+};
+
 type UpsertResult = {
   outcome: "added" | "updated" | "skipped";
   /** 기존 행을 갱신했을 때만 있다. */
@@ -189,6 +194,7 @@ export class PostSyncService {
 
       const { outcome, postId } = await this.upsert(
         file.path,
+        await this.fetchSource(file.path),
         repositoryFolderPaths,
         existing?.id,
       );
@@ -253,6 +259,14 @@ export class PostSyncService {
       ? await this.githubApi.getRepositoryFolderPaths(headSha)
       : null;
 
+    // 조회를 모두 마친 뒤 DB 를 바꾼다. 중간에 조회가 실패하면 이름을 바꾼 글이
+    // 옛 경로만 비활성화된 채 다음 동기화까지 사라진다.
+    const sources = new Map<string, PostSource | null>();
+    for (const file of changedFiles) {
+      if (file.status === "removed" || !shouldSyncFile(file.filename)) continue;
+      sources.set(file.filename, await this.fetchSource(file.filename));
+    }
+
     // 비활성화를 모두 끝낸 뒤 저장한다. 대소문자만 다른 두 경로는 DB 에서 같은 행이라,
     // 저장한 뒤에 옛 경로를 비활성화하면 방금 저장한 글이 사라진다.
     for (const file of changedFiles) {
@@ -281,10 +295,12 @@ export class PostSyncService {
     }
 
     for (const file of changedFiles) {
-      if (file.status === "removed" || !shouldSyncFile(file.filename)) continue;
+      const source = sources.get(file.filename);
+      if (source === undefined) continue;
 
       const { outcome } = await this.upsert(
         file.filename,
+        source,
         repositoryFolderPaths,
       );
       if (outcome === "added") added++;
@@ -351,16 +367,23 @@ export class PostSyncService {
     return { total: allPosts.length, titles, descriptions };
   }
 
-  private async upsert(
-    filePath: string,
-    repositoryFolderPaths: ReadonlySet<string> | null,
-    knownPostId?: number,
-  ): Promise<UpsertResult> {
+  /** 파일이 없으면 null 이다. */
+  private async fetchSource(filePath: string): Promise<PostSource | null> {
     const [fileData, commitDates] = await Promise.all([
       this.githubApi.getFileContent(filePath),
       this.githubApi.getFileCommitDates(filePath),
     ]);
-    if (!fileData) return { outcome: "skipped" };
+    return fileData && { fileData, commitDates };
+  }
+
+  private async upsert(
+    filePath: string,
+    source: PostSource | null,
+    repositoryFolderPaths: ReadonlySet<string> | null,
+    knownPostId?: number,
+  ): Promise<UpsertResult> {
+    if (!source) return { outcome: "skipped" };
+    const { fileData, commitDates } = source;
 
     const {
       category,
