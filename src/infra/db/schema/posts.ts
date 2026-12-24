@@ -2,6 +2,7 @@ import {
   mysqlTable,
   varchar,
   text,
+  mediumtext,
   int,
   timestamp,
   index,
@@ -25,7 +26,7 @@ export const posts = mysqlTable(
     tags: json("tags").$type<string[]>().notNull().default([]),
     series: varchar("series", { length: 255 }),
     seriesOrder: int("series_order"),
-    content: text("content"),
+    content: mediumtext("content"), // text 는 64KB 가 한계라 긴 글을 저장하지 못한다
     description: text("description"),
     thumbnailUrl: varchar("thumbnail_url", { length: 2048 }),
     sha: varchar("sha", { length: 64 }), // GitHub file SHA for change detection
@@ -41,6 +42,8 @@ export const posts = mysqlTable(
       sql`${table.id} DESC`,
     ),
     index("series_idx").on(table.series),
+    // 검색용 FULLTEXT 인덱스 posts_search_ft_idx (title, content, description) 는 Drizzle 이 표현하지 못해
+    // drizzle/ 의 커스텀 마이그레이션으로 만든다. docs/data-schema.md 의 "posts 검색 인덱스" 참고.
   ],
 );
 

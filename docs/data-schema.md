@@ -8,7 +8,7 @@ DB 스키마를 바꿀 때는 다음 순서를 따른다.
 1. 스키마 소스를 수정하고 `pnpm db:generate`로 `drizzle/` 산출물을 생성한다.
 2. 생성 SQL과 metadata를 직접 편집하지 않고, 데이터 삭제와 파괴적 변경 여부를 검토한다.
 3. 스키마와 생성된 마이그레이션을 같은 커밋에 포함한다.
-4. 격리된 로컬 MySQL에서 `pnpm db:migrate` 또는 `pnpm db:migrate:runtime`으로 적용을 검증한다.
+4. 격리된 로컬 MySQL에서 운영과 같은 실행기인 `pnpm db:migrate:runtime`으로 적용을 검증한다.
 
 운영 DB에 `pnpm db:push`를 사용하지 않는다.
 이 명령은 버려도 되는 로컬 실험에만 허용하며, 커밋 전에 마이그레이션으로 바꾸거나 실험 변경을 되돌린다.
@@ -157,7 +157,7 @@ session 로그아웃은 해당 session 행 삭제로 철회한다. verification 
 | `series` | varchar(255) | NULL | frontmatter series 이름 (plan033, ADR-025) |
 | `series_order` | int | NULL | frontmatter seriesOrder. series 있는데 seriesOrder 누락 시 둘 다 NULL 로 두고 log.warn 후 drop (plan033, ADR-025) |
 | `thumbnail_url` | varchar(2048) | NULL | frontmatter `thumbnail` 상대 경로를 동기화 시점에 변환한 GitHub raw 절대 URL. 누락·무효 값은 NULL (plan056, ADR-033) |
-| `content` | text | | 마크다운 원문 |
+| `content` | mediumtext | | 마크다운 원문. `text` 의 한계인 64KB 를 넘는 글도 저장한다 |
 | `description` | text | | 발췌 설명. frontmatter `description`이 있으면 그 값, 없으면 본문 산문 블록에서 추출한 평문 200자. 마크다운 마커는 제거하고 링크가 있는 첫머리 인용문은 제외한다 (plan058, ADR-034) |
 | `sha` | varchar(64) | | GitHub file SHA (변경 감지용) |
 | `is_active` | boolean | NOT NULL DEFAULT true | soft delete 플래그 |
@@ -169,6 +169,7 @@ session 로그아웃은 해당 session 행 삭제로 철회한다. verification 
 - `slug_idx` on `(slug)`
 - `series_idx` on `(series)` — 시리즈 글 조회 (plan033, ADR-025)
 - `posts_updated_at_id_idx` on `(updated_at DESC, id DESC)` — 최신글 cursor 페이징 (ADR-002)
+- `posts_search_ft_idx` FULLTEXT on `(title, content, description)` WITH PARSER ngram — 글 검색. [검색 인덱스](#posts-검색-인덱스) 참고
 
 Notes:
 - `path` = unique key (slug 이 아닌 path 기준 업서트)
@@ -184,6 +185,21 @@ Notes:
 [GitHub 조회](../src/infra/github/api.ts)는 최대 100개 커밋 중 가장 오래된 날짜를 사용하므로 전체 이력의 최초 날짜를 보장하지 않는다.
 커밋 날짜를 얻지 못하면 DB 기본값으로 생성 시각을 저장한다.
 기존 글 갱신은 `created_at`을 유지하며 `updated_at`을 갱신한다.
+
+#### posts 검색 인덱스
+
+`PostRepository.searchPosts`는 `posts_search_ft_idx`로 글을 찾는다.
+Drizzle 스키마로 표현하지 못하는 인덱스라 커스텀 마이그레이션 `0014_posts_search_fulltext_index`가 만든다.
+`MATCH`의 컬럼과 인덱스의 컬럼은 같아야 하므로 함께 바꾼다.
+
+- 띄어쓰기로 낱말을 나누는 기본 파서는 조사가 붙은 한국어를 찾지 못해 두 글자 단위의 `ngram` 파서를 쓴다.
+- 한 글자 낱말이나 글자와 숫자가 아닌 기호가 든 검색어(`락`, `N+1`, `I/O`)는 인덱스가 놓치므로 LIKE로 찾는다.
+- 인덱스가 없어 질의가 실패해도 LIKE로 찾는다. 두 방식 모두 검색어의 모든 낱말이 든 글을 찾는다.
+- 인덱스는 `innodb_ft_enable_stopword = OFF`인 세션에서 만든다. 켜고 만들면 `java`, `api`처럼 a나 i가 든 검색이 오류 없이 0건이 된다.
+- `posts`에 컬럼을 추가하거나 형식을 바꾸면 테이블과 인덱스를 다시 만들며, 그 세션의 불용어 설정을 새로 적용한다.
+  [마이그레이션 실행기](../scripts/migrate.ts)는 이 설정을 끄고 실행한다.
+- 다른 도구로 `posts`를 바꾸거나 덤프를 복원하거나 `OPTIMIZE TABLE posts`를 실행할 때는 같은 세션에서 먼저 끈다.
+  켠 채 실행했으면 인덱스를 지우고 끈 세션에서 다시 만든다.
 
 ---
 

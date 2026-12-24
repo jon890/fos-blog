@@ -63,6 +63,9 @@ async function main() {
   const db = drizzle(conn);
 
   try {
+    // posts 테이블을 다시 만드는 변경(컬럼 추가 등)은 검색 인덱스도 이 세션의 불용어 설정으로 다시 만든다.
+    // 켜져 있으면 java, api 같은 검색이 오류 없이 0건이 되므로 모든 마이그레이션에서 끈다.
+    await conn.query("SET SESSION innodb_ft_enable_stopword = OFF");
     console.log("[migrate] applying migrations");
     await migrate(db, { migrationsFolder: "./drizzle" });
     console.log("[migrate] migrations applied");

@@ -12,6 +12,14 @@ function escapeLikePattern(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
 }
 
+/**
+ * ngram 인덱스는 두 글자 단위라 한 글자 낱말을 놓치고, BOOLEAN MODE 는 `+` 같은 기호를 연산자나 구분자로 읽는다.
+ * 이런 검색어는 오류 없이 빈 결과가 되므로(`N+1`, `I/O`, `락`) 글자와 숫자로 된 두 글자 이상 낱말만 인덱스로 찾는다.
+ */
+function canUseFulltextSearch(words: string[]): boolean {
+  return words.every((word) => /^[\p{L}\p{N}]{2,}$/u.test(word));
+}
+
 export function tagIntersectionSize(a: string[], b: string[]): number {
   if (a.length === 0 || b.length === 0) return 0;
   const set = new Set(a.map((t) => t.toLowerCase()));
@@ -301,15 +309,14 @@ export class PostRepository extends BaseRepository {
     }
 
     const searchQuery = query.trim();
-    const useFulltextSearch = (env.USE_FULLTEXT_SEARCH ?? "true") !== "false";
+    const words = searchQuery.split(/\s+/);
+    const useFulltextSearch =
+      (env.USE_FULLTEXT_SEARCH ?? "true") !== "false" && canUseFulltextSearch(words);
 
     // FULLTEXT 검색 시도 (MySQL MATCH AGAINST)
     if (useFulltextSearch) {
       try {
-        const fulltextQuery = searchQuery
-          .split(/\s+/)
-          .map((word) => `+${word}*`)
-          .join(" ");
+        const fulltextQuery = words.map((word) => `+${word}*`).join(" ");
 
         const result = await this.db
           .select({
@@ -349,8 +356,15 @@ export class PostRepository extends BaseRepository {
       }
     }
 
-    // Fallback: LIKE 검색
-    const searchTerm = `%${searchQuery}%`;
+    // LIKE 검색. 인덱스 검색과 같이 모든 낱말이 든 글을 찾는다.
+    const wordConditions = words.map((word) => {
+      const searchTerm = `%${word}%`;
+      return or(
+        like(posts.title, searchTerm),
+        like(posts.content, searchTerm),
+        like(posts.description, searchTerm),
+      );
+    });
 
     const result = await this.db
       .select({
@@ -365,14 +379,7 @@ export class PostRepository extends BaseRepository {
       })
       .from(posts)
       .where(
-        and(
-          eq(posts.isActive, true),
-          or(
-            like(posts.title, searchTerm),
-            like(posts.content, searchTerm),
-            like(posts.description, searchTerm),
-          ),
-        ),
+        and(eq(posts.isActive, true), ...wordConditions),
       )
       .orderBy(desc(posts.updatedAt))
       .limit(limit);
