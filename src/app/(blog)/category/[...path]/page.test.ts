@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getFolderContents: vi.fn(),
   getCrossCategoryPosts: vi.fn(),
-  getAllPostPaths: vi.fn(),
+  getAllPostsForList: vi.fn(),
 }));
 
 vi.mock("react", async (importOriginal) => ({
@@ -16,7 +16,7 @@ vi.mock("@/infra/db/repositories", () => ({
     folder: { getFolderContents: mocks.getFolderContents },
     post: {
       getCrossCategoryPosts: mocks.getCrossCategoryPosts,
-      getAllPostPaths: mocks.getAllPostPaths,
+      getAllPostsForList: mocks.getAllPostsForList,
     },
   })),
 }));
@@ -42,14 +42,6 @@ vi.mock("@/services", () => ({
 
 vi.mock("@/components/MarkdownRenderer", () => ({ MarkdownRenderer: vi.fn() }));
 vi.mock("@/components/JsonLd", () => ({ BreadcrumbJsonLd: vi.fn() }));
-vi.mock("@/components/Breadcrumb", () => ({ Breadcrumb: vi.fn() }));
-vi.mock("@/components/CategoryDetailSubHero", () => ({
-  CategoryDetailSubHero: vi.fn(),
-}));
-vi.mock("@/components/CategoriesSection", () => ({ CategoriesSection: vi.fn() }));
-vi.mock("@/components/SubfolderCard", () => ({ SubfolderCard: vi.fn() }));
-vi.mock("@/components/PostCard", () => ({ PostCard: vi.fn() }));
-vi.mock("@/components/ReadmeFrame", () => ({ ReadmeFrame: vi.fn() }));
 
 import FolderPage, { generateMetadata } from "./page";
 
@@ -76,7 +68,7 @@ describe("category generateMetadata", () => {
       readme: null,
     });
     mocks.getCrossCategoryPosts.mockResolvedValue([]);
-    mocks.getAllPostPaths.mockResolvedValue([]);
+    mocks.getAllPostsForList.mockResolvedValue([]);
   });
 
   it("내용이 전혀 없으면 기존 noindex·nofollow를 유지한다", async () => {
@@ -128,6 +120,15 @@ describe("카테고리 페이지의 없는 폴더와 조회 실패", () => {
     vi.clearAllMocks();
     mocks.getFolderContents.mockResolvedValue(emptyFolder);
     mocks.getCrossCategoryPosts.mockResolvedValue([]);
+    mocks.getAllPostsForList.mockResolvedValue([]);
+  });
+
+  // 목록이 빈 채로 캐시되면 살아 있는 주제가 글 0편으로 보인다.
+  it("목록 조회가 실패하면 글 0편으로 보이지 않고 오류를 던진다", async () => {
+    mocks.getFolderContents.mockResolvedValue({ ...emptyFolder, posts: [directPost] });
+    mocks.getAllPostsForList.mockRejectedValue(new Error("db down"));
+
+    await expect(FolderPage({ params })).rejects.toThrow("db down");
   });
 
   it("폴더와 글이 모두 없으면 404 로 응답한다", async () => {

@@ -3,7 +3,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { Search, X, FileText, Loader2 } from "lucide-react";
+import { Search, X, Loader2 } from "lucide-react";
+
+import { getTopic } from "@/lib/category-meta";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -18,6 +20,12 @@ interface SearchResult {
 interface SearchDialogProps {
   isOpen: boolean;
   onClose: () => void;
+}
+
+/** 글이 속한 주제의 이름. 서로 다른 폴더가 같은 주제면 한 번만 보인다. */
+function topicNames({ category, categories }: SearchResult): string[] {
+  const folders = categories?.length ? categories : [category];
+  return [...new Set(folders.map((folder) => getTopic(folder).name))];
 }
 
 export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
@@ -197,23 +205,20 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   const isPending = hasQuery && searchedQuery !== query;
   const showSkeleton = isPending && results.length === 0 && !searchError;
 
-  // 머리글의 backdrop-filter 안에서는 fixed 가 머리글을 기준으로 잡히므로 body 바로 아래에 그린다.
+  // 머리글이 색 바탕 위에 겹칠 때도 화면 전체를 덮도록 body 바로 아래에 그린다.
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh]">
-      {/* Backdrop — bg-black/50 고정. --color-bg-overlay 는 elevated surface 토큰이라 라이트 모드에서 불투명 연회색이 되어 scrim 으로 부적합 */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-[100] flex items-start justify-center px-[var(--pad)] pt-[10vh]">
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
 
-      {/* Dialog */}
       <div
         ref={dialogRef}
-        className="relative w-full max-w-2xl mx-4 bg-[var(--color-bg-elevated)] rounded-[12px] shadow-[var(--shadow-modal)] border border-[var(--color-border-subtle)] overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label="글 찾기"
+        className="relative flex max-h-[80vh] w-full max-w-[720px] flex-col border border-line bg-bg text-ink"
       >
-        {/* Search Input */}
-        <div className="flex items-center gap-3 p-4 border-b border-[var(--color-border-subtle)]">
-          <Search className="w-5 h-5 text-[var(--color-fg-faint)]" />
+        <div className="mx-6 flex h-[68px] shrink-0 items-center gap-3 border-b-2 border-ink focus-within:border-link phone:mx-4 phone:h-[60px]">
+          <Search aria-hidden className="size-[19px] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -222,53 +227,45 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
               setQuery(e.target.value);
               setSelectedIndex(-1);
             }}
+            aria-label="찾을 낱말"
             placeholder="게시글 검색..."
-            className="flex-1 bg-transparent text-lg outline-none placeholder:text-[var(--color-fg-faint)] text-[var(--color-fg-primary)]"
+            className="h-full min-w-0 flex-1 bg-transparent text-[19px] outline-none placeholder:text-mut"
           />
-          {isLoading && (
-            <Loader2 className="w-5 h-5 text-[var(--color-fg-faint)] animate-spin" />
-          )}
+          {isLoading && <Loader2 aria-hidden className="size-5 shrink-0 animate-spin text-mut" />}
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-[var(--color-bg-subtle)] transition-colors"
+            aria-label="닫기"
+            className="-mr-2.5 flex size-11 shrink-0 items-center justify-center text-mut hover:text-ink"
           >
-            <X className="w-5 h-5 text-[var(--color-fg-faint)]" />
+            <X aria-hidden className="size-5" />
           </button>
         </div>
 
-        {/* Results */}
-        <div className="max-h-[60vh] overflow-y-auto">
-          {/* Skeleton */}
+        <div className="overflow-y-auto">
           {showSkeleton && (
-            <ul className="py-2">
+            <ul className="px-6 py-2 phone:px-4">
               {[0, 1, 2].map((i) => (
-                <li key={i} className="px-4 py-3">
-                  <div className="bg-[var(--color-bg-subtle)] animate-pulse h-12 rounded" />
+                <li key={i} className="space-y-2.5 border-b border-line py-4 last:border-b-0">
+                  <div className="h-5 w-2/3 bg-soft" />
+                  <div className="h-4 w-full bg-soft" />
                 </li>
               ))}
             </ul>
           )}
 
-          {/* 검색 에러 */}
-          {searchError && !isLoading && (
-            <div className="p-8 text-center text-[var(--color-fg-muted)]">
-              {searchError}
-            </div>
-          )}
+          {searchError && !isLoading && <p className="px-6 py-10 phone:px-4">{searchError}</p>}
 
-          {/* 빈 결과 */}
           {!searchError && hasQuery && results.length === 0 && !isPending && (
-            <div className="p-8 text-center text-[var(--color-fg-muted)]">
-              검색 결과가 없습니다.
-            </div>
+            <p className="px-6 py-10 text-mut phone:px-4">검색 결과가 없습니다.</p>
           )}
 
-          {/* 결과 목록 */}
           {results.length > 0 && (
             <ul className="py-2">
               {results.map((result, idx) => (
-                <li key={result.path}>
+                <li key={result.path} className="mx-6 border-b border-line last:border-b-0 phone:mx-4">
                   <button
+                    type="button"
                     ref={(el) => {
                       resultRefs.current[idx] = el;
                     }}
@@ -276,49 +273,31 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onFocus={() => setSelectedIndex(idx)}
                     data-selected={idx === selectedIndex}
-                    className={`w-full px-4 py-3 flex items-start gap-3 transition-colors text-left ${
-                      idx === selectedIndex
-                        ? "bg-[var(--color-bg-subtle)]"
-                        : "hover:bg-[var(--color-bg-subtle)]"
-                    }`}
+                    // 고른 줄은 옅은 면과 왼쪽 선으로 함께 표시한다. 면만으로는 바탕과 구분하기 어렵다.
+                    className="-mx-6 block w-[calc(100%+48px)] border-l-4 border-transparent py-3.5 pr-6 pl-5 text-left -outline-offset-3 data-[selected=true]:border-amber data-[selected=true]:bg-soft phone:-mx-4 phone:w-[calc(100%+32px)] phone:pr-4 phone:pl-3"
                   >
-                    <FileText className="w-5 h-5 text-[var(--color-fg-faint)] mt-0.5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-[var(--color-fg-primary)] truncate">
-                        {result.title}
-                      </div>
-                      <div className="text-sm text-[var(--color-fg-muted)] flex items-center gap-2">
-                        {(result.categories?.length ? result.categories : [result.category]).map((cat) => (
-                          <span key={cat} className="px-1.5 py-0.5 bg-[var(--color-bg-subtle)] text-[var(--color-fg-secondary)] rounded text-xs">
-                            {cat}
-                          </span>
-                        ))}
-                        {result.description && (
-                          <span className="truncate">{result.description}</span>
-                        )}
-                      </div>
-                    </div>
+                    <span className="block font-serif text-[18px] leading-[1.5] font-bold tracking-[-0.022em]">
+                      {result.title}
+                    </span>
+                    <span className="mt-1 flex gap-3.5 text-[15px] leading-[1.6] text-mut">
+                      <b className="shrink-0 font-semibold text-ink">{topicNames(result).join(", ")}</b>
+                      {result.description && <span className="truncate">{result.description}</span>}
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
 
-          {/* 빈 쿼리 안내 */}
           {!hasQuery && (
-            <div className="p-8 text-center text-[var(--color-fg-muted)]">
-              <p className="text-sm">제목, 내용, 설명에서 검색합니다.</p>
-              <p className="text-xs mt-2">
-                <kbd className="px-2 py-1 bg-[var(--color-bg-subtle)] text-[var(--color-fg-secondary)] border border-[var(--color-border-subtle)] rounded text-xs">
-                  ESC
-                </kbd>{" "}
-                로 닫기
-              </p>
-            </div>
+            <p className="px-6 py-10 text-mut phone:px-4">
+              제목, 내용, 요약에서 찾습니다. <kbd className="border border-line px-1.5 py-0.5 text-[14px]">ESC</kbd> 를
+              누르면 닫힙니다.
+            </p>
           )}
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

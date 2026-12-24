@@ -4,7 +4,8 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { PAGES } from "@/lib/site";
 import { PostsInfiniteList, type PostItem } from "@/components/PostsInfiniteList";
 import { BackToTopButton } from "@/components/BackToTopButton";
-import { PostsListSubHero } from "@/components/PostsListSubHero";
+import { ListHeading } from "@/components/lists/ListHeading";
+import { Wrap } from "@/components/ui/wrap";
 
 const INITIAL_LIMIT = DEFAULT_PAGE_SIZE;
 
@@ -43,17 +44,16 @@ export default async function PostsPopularPage() {
   const initialHasMore = pathRows.length < total;
 
   return (
-    <div className="container mx-auto px-4 max-w-[1180px]">
-      <PostsListSubHero eyebrow="INDEX · POPULAR" title="인기 글" meta="방문수 순" accent="popular" />
-
+    <Wrap className="pt-16 phone:pt-10">
+      <header className="mb-10">
+        <ListHeading title={PAGES.popular.title} description={PAGES.popular.description} />
+      </header>
       <PostsInfiniteList
-        mode="popular"
         initialItems={initialItems}
         initialOffset={initialOffset}
         initialHasMore={initialHasMore}
       />
-
       <BackToTopButton variant="floating" />
-    </div>
+    </Wrap>
   );
 }
