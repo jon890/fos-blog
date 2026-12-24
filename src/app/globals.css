@@ -130,9 +130,9 @@
   --color-gray-100: #e9eeef;
   --color-gray-200: #d3dadd;
   --color-gray-300: #b9c3c9;
-  --color-gray-400: #9ba8b4;
-  --color-gray-500: #55616c;
-  --color-gray-600: #55616c;
+  --color-gray-400: var(--color-mut);
+  --color-gray-500: var(--color-mut);
+  --color-gray-600: var(--color-mut);
   --color-gray-700: #2a3541;
   --color-gray-800: #1a232d;
   --color-gray-900: #11161b;
@@ -151,8 +151,9 @@
   --shadow-popover: 0 0 0 1px var(--color-line);
   --shadow-modal: 0 0 0 1px var(--color-line);
 
-  /* getCategoryColor 가 주제 색을 섞는 비율 */
-  --topic-ink: 100%;
+  /* getCategoryColor 가 주제 색에 섞는 색과 비율. 작은 글자로도 읽히게 한다 */
+  --topic-ink: 88%;
+  --topic-mix: black;
 
   /* 빛 번짐을 쓰던 자리는 비운다 */
   --mesh-stop-01: transparent;
@@ -162,9 +163,8 @@
   --mesh-stop-05: transparent;
   --mesh-stop-06: transparent;
 }
-.dark { --topic-ink: 45%; }
-.hero-mesh { display: none; }
-.hero-caret { display: none; }
+.dark { --topic-ink: 45%; --topic-mix: white; }
+.hero-mesh, .hero-caret, .hero-grid, [class*="blur-[40px]"] { display: none; }
 /* === 옛 이름 연결 끝 === */
 
 :root {

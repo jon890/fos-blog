@@ -205,5 +205,5 @@ export function getCategoryHue(raw: string): number {
 
 /** 글자에 쓰는 주제 색. 어두운 테마에서는 globals.css 의 --topic-ink 비율만큼 밝혀 읽히게 한다. */
 export function getCategoryColor(raw: string): string {
-  return `color-mix(in oklab, ${getTopic(raw).color} var(--topic-ink), white)`;
+  return `color-mix(in oklab, ${getTopic(raw).color} var(--topic-ink), var(--topic-mix))`;
 }
