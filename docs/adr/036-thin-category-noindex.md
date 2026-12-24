@@ -32,3 +32,4 @@
 - **적용 범위**: `sitemap.xml`의 카테고리 항목과 `/category/[...path]`의 메타데이터에 적용한다.
   글과 정적 페이지는 대상이 아니다.
   내용이 전혀 없는 카테고리에 이미 적용 중인 `index: false, follow: false`는 그대로 둔다.
+  없는 대상과 조회 실패의 색인 정책은 [ADR-039](./039-missing-vs-lookup-failure-indexing.md)를 따른다.
