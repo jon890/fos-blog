@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: "연락처",
-  description: "FOS Study 블로그 운영자에게 연락하는 방법을 안내합니다.",
+  title: PAGES.contact.title,
+  description: PAGES.contact.description,
   alternates: {
     canonical: `${siteUrl}/contact`,
   },
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "연락처 | FOS Study",
-    description: "FOS Study 블로그 운영자에게 연락하는 방법을 안내합니다.",
+    title: shareTitle(PAGES.contact.title),
+    description: PAGES.contact.description,
     url: `${siteUrl}/contact`,
     type: "website",
   },

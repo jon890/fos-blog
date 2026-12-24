@@ -69,7 +69,8 @@ frontmatter `categories` 는 `AI` 같은 최상위 폴더뿐 아니라 `AI/RAG` 
 
 ## SEO
 
-- `generateMetadata()`: title=currentFolder, description, canonical, og type=website
+- `generateMetadata()`: canonical, og type=website
+- title과 description: 주제의 첫 화면이면 [category-meta.ts](../../src/lib/category-meta.ts)의 주제 이름과 설명을 쓴다. 하위 폴더와 표에 없는 폴더는 폴더 이름을 쓴다.
 - 내용이 전혀 없는 카테고리: `robots: { index: false, follow: false }`
 - 내용이 있지만 얇은 카테고리: `robots: { index: false, follow: true }`
   - `README` 길이가 800바이트 미만이고 직속 글이 5개 미만일 때 적용한다.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { env } from "@/env";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
+import { AUTHOR, SITE } from "@/lib/site";
 import { Header } from "@/components/Header";
 import { SidebarProvider } from "@/components/SidebarContext";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -12,11 +13,10 @@ const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "FOS Study - 개발 학습 블로그",
-    template: "%s | FOS Study",
+    default: SITE.title,
+    template: `%s | ${SITE.name}`,
   },
-  description:
-    "개발 공부 기록을 정리하는 블로그입니다. AI, 알고리즘, 아키텍처, 데이터베이스, DevOps, Java, JavaScript, React 등 다양한 주제를 다룹니다.",
+  description: SITE.description,
   keywords: [
     "개발",
     "프로그래밍",
@@ -33,9 +33,9 @@ export const metadata: Metadata = {
     "DevOps",
     "데이터베이스",
   ],
-  authors: [{ name: "jon890", url: "https://github.com/jon890" }],
-  creator: "jon890",
-  publisher: "FOS Study",
+  authors: [{ name: AUTHOR.name, url: AUTHOR.url }],
+  creator: AUTHOR.name,
+  publisher: SITE.name,
   formatDetection: {
     email: false,
     address: false,
@@ -45,22 +45,22 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
     url: siteUrl,
-    siteName: "FOS Study",
-    title: "FOS Study - 개발 학습 블로그",
-    description: "개발 공부 기록을 정리하는 블로그입니다.",
+    siteName: SITE.name,
+    title: SITE.title,
+    description: SITE.description,
     images: [
       {
         url: `${siteUrl}/og-default.png`,
         width: OG_WIDTH,
         height: OG_HEIGHT,
-        alt: "FOS Study — 개발 학습 블로그",
+        alt: SITE.title,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "FOS Study - 개발 학습 블로그",
-    description: "개발 공부 기록을 정리하는 블로그입니다.",
+    title: SITE.title,
+    description: SITE.description,
     images: [`${siteUrl}/og-default.png`],
   },
   robots: {
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: siteUrl,
     types: {
-      "application/rss+xml": [{ url: "/rss.xml", title: "FOS Study RSS" }],
+      "application/rss+xml": [{ url: "/rss.xml", title: `${SITE.name} RSS` }],
     },
   },
 };
@@ -100,7 +100,7 @@ export default function BlogLayout({ children }: Readonly<{ children: React.Reac
         />
       )}
       <SidebarProvider>
-        <div className="min-h-screen bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+        <div className="site relative min-h-screen">
           <Header />
           <FolderSidebarWrapper />
           <main>{children}</main>

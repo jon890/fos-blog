@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 import { getDisplayYear } from "@/lib/date-utils";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { fetchGitHubProfile } from "@/services/GitHubProfileService";
@@ -15,8 +16,8 @@ export const revalidate = 3600;
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: "소개",
-  description: "FOS Study 블로그와 운영자를 소개합니다.",
+  title: PAGES.about.title,
+  description: PAGES.about.description,
   alternates: {
     canonical: `${siteUrl}/about`,
   },
@@ -25,8 +26,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "소개 | FOS Study",
-    description: "FOS Study 블로그와 운영자를 소개합니다.",
+    title: shareTitle(PAGES.about.title),
+    description: PAGES.about.description,
     url: `${siteUrl}/about`,
     type: "website",
   },

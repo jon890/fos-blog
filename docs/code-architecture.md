@@ -15,6 +15,7 @@ fos-blog는 GitHub의 마크다운을 MySQL로 동기화해 Next.js App Router�
 | `src/app/admin/` | 로그인, 장애 안내, `(protected)/` 아래의 관리자 화면 | 공개 장식, 광고, 방문 통계 |
 | `src/app/api/` | HTTP 입력 검증, 인증, 응답 변환 | 도메인 흐름과 트랜잭션 |
 | `src/components/` | 다시 쓰는 UI와 클라이언트 상호작용 | DB 연결, Repository 생성, 서버 로거 |
+| `src/components/ui/` | 여러 화면이 쓰는 공통 조각. 목록은 [디자인 문서](./design.md#4-공통-조각)에 있다 | 한 화면에서만 쓰는 모양 |
 | `src/services/` | 동기화, 용어집, RSS, 통계, 학습자료 같은 도메인 흐름 | HTTP 형식, 화면 |
 | `src/infra/db/` | DB 연결, 스키마, Repository | 화면과 HTTP 규칙 |
 | `src/infra/github/` | GitHub API 호출과 콘텐츠 파일 처리 | 글 저장 순서 결정 |
@@ -28,10 +29,11 @@ fos-blog는 GitHub의 마크다운을 MySQL로 동기화해 Next.js App Router�
 ## 새 파일을 둘 자리
 
 1. 한 화면에서만 쓰는 스타일과 테스트는 그 화면의 폴더에 둔다.
-2. 다시 쓰는 UI는 `src/components/`에 둔다. 기능별 폴더가 있으면 그 안에 둔다.
+2. 다시 쓰는 UI는 `src/components/`에 둔다. 두 화면 이상이 쓰는 모양은 `ui/`에 둔다. 기능별 폴더가 있으면 그 안에 둔다.
 3. 여러 Repository를 조합하거나 외부 시스템을 바꾸는 흐름은 `src/services/`에 둔다.
 4. SQL과 트랜잭션은 `src/infra/db/repositories/`, 테이블 정의는 `src/infra/db/schema/`에 둔다.
 5. 브라우저와 서버가 함께 쓰는 타입과 검증은 `src/lib/`에 둔다.
+   주제 정보는 `category-meta.ts`, 사이트 문구는 `site.ts`가 원본이다.
 6. 새 추상화나 의존성을 더하기 전에 기존 Repository, 서비스, 유틸리티를 먼저 확인한다.
 
 새 공개 페이지는 `src/app/(blog)/`에 두고 `docs/pages/`의 문서를 함께 만든다.

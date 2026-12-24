@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
+import type { CSSProperties } from "react";
+import { preload } from "react-dom";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { env } from "@/env";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { PRELOAD_FONTS } from "./fonts/preload";
 
 // 공개 metadata는 (blog)에서만 적용한다. 미등록 관리자 경로의 루트 404도 색인하지 않는다.
 export const metadata: Metadata = {
@@ -20,46 +21,23 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  for (const href of PRELOAD_FONTS) {
+    preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
+
   return (
     <html lang="ko" suppressHydrationWarning>
-      <head>
-        {/* 하이드레이션 전에 테마 적용 - 깜빡임 및 불일치 방지 */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var theme = localStorage.getItem('theme');
-                  if (theme === 'light' || theme === 'dark') {
-                    document.documentElement.classList.add(theme);
-                  } else {
-                    document.documentElement.classList.add('dark');
-                  }
-                } catch (e) {
-                  document.documentElement.classList.add('dark');
-                }
-              })();
-            `,
-          }}
-        />
-      </head>
-      <body className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
-          {children}
-        </ThemeProvider>
+      <body suppressHydrationWarning>
+        <ThemeProvider>{children}</ThemeProvider>
         <Toaster
           position="bottom-center"
           theme="system"
+          style={{ "--border-radius": "0" } as CSSProperties}
           toastOptions={{
             classNames: {
-              toast: "bg-[var(--color-bg-elevated)] text-[var(--color-fg-primary)] border border-[var(--color-border-subtle)]",
-              success: "text-[var(--color-brand-400)]",
-              error: "text-red-400",
+              toast: "bg-bg! text-ink! border! border-line!",
+              success: "text-link!",
+              error: "text-red!",
             },
           }}
         />

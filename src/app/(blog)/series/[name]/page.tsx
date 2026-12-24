@@ -6,6 +6,7 @@ import { PostsListSubHero } from "@/components/PostsListSubHero";
 import { PostCard } from "@/components/PostCard";
 import logger from "@/lib/logger";
 import { decodePathSegment } from "@/lib/path-utils";
+import { getSeriesDescription } from "@/lib/site";
 
 const log = logger.child({ module: "app/series/[name]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -41,13 +42,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     );
   }
 
+  const description = getSeriesDescription(series) ?? `${series} 시리즈 글 모음`;
+
   return {
     title: `시리즈: ${series}`,
-    description: `${series} 시리즈 글 모음`,
+    description,
     alternates: { canonical: url },
     openGraph: {
       title: `시리즈: ${series}`,
-      description: `${series} 시리즈 글 모음`,
+      description,
       url,
       type: "website",
     },

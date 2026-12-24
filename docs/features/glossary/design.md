@@ -36,7 +36,7 @@
   │
   └─ 일반 텍스트와 제외 영역은 변환하지 않음
 
-[SiteFooter Glossary] → [/glossary]
+[SiteFooter 용어 사전] → [/glossary]
   │
   ├─ 용어·전체 이름·별칭·요약 검색
   ├─ 가나다·알파벳순 용어 항목 탐색

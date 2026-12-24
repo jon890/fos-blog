@@ -48,7 +48,7 @@
 
 ## SEO
 
-- `export const metadata` (정적): title="카테고리", canonical=`/categories`, og type=website
+- `export const metadata` (정적): title과 description은 [site.ts](../../src/lib/site.ts)의 `PAGES.topics`, canonical=`/categories`, og type=website
 - JSON-LD 없음
 
 ---

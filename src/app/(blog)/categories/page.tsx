@@ -8,6 +8,7 @@ import { parseDate } from "@/lib/date-utils";
 import { formatYYYYMMDD } from "@/lib/time";
 import { Metadata } from "next";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
 import { isBuildPrerender } from "@/lib/build-prerender";
 
@@ -17,14 +18,14 @@ export const revalidate = 60;
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: "카테고리",
-  description: "모든 카테고리 목록을 확인하세요.",
+  title: PAGES.topics.title,
+  description: PAGES.topics.description,
   alternates: {
     canonical: `${siteUrl}/categories`,
   },
   openGraph: {
-    title: "카테고리 | FOS Study",
-    description: "모든 카테고리 목록을 확인하세요.",
+    title: shareTitle(PAGES.topics.title),
+    description: PAGES.topics.description,
     url: `${siteUrl}/categories`,
     type: "website",
     // 특수 metadata 파일은 루트 categories에 두어 기존 공개 이미지 URL을 유지한다.
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
       width: OG_WIDTH,
       height: OG_HEIGHT,
       type: "image/png",
-      alt: "카테고리 | FOS Study",
+      alt: shareTitle(PAGES.topics.title),
     }],
   },
 };

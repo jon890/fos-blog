@@ -56,7 +56,7 @@ DB 조회가 실패하면 빈 상태로 렌더링하지 않는다. 처리 기준
 ## Discovery
 
 - 본문 툴팁의 "용어집에서 보기"
-- `SiteFooter`의 `Glossary` 링크
+- 꼬리(`SiteFooter`)의 "용어 사전" 링크
 - sitemap의 정적 `/glossary` 항목
 - Header에는 추가하지 않는다.
 

@@ -17,6 +17,8 @@ import { Metadata } from "next";
 import { env } from "@/env";
 import logger from "@/lib/logger";
 import { isCategoryIndexable } from "@/lib/category-index-policy";
+import { getTopic, topicKeyOf } from "@/lib/category-meta";
+import { shareTitle } from "@/lib/site";
 import { parseFrontMatter, stripLeadingH1 } from "@/lib/markdown";
 import { createGlossaryService } from "@/services";
 
@@ -90,19 +92,24 @@ export async function generateMetadata({
   )
     .map(encodeURIComponent)
     .join("/")}`;
-  const description = `${pathSegments.join(" > ")} 폴더의 모든 글을 확인하세요.`;
+  // 주제의 첫 화면만 주제 이름과 설명을 쓴다. 하위 폴더와 "그 밖의 글" 에 묶인 폴더는 폴더 이름으로 보인다.
+  const topic =
+    pathSegments.length === 1 && topicKeyOf(currentFolder) !== "etc" ? getTopic(currentFolder) : null;
+  const title = topic?.name ?? currentFolder;
+  const description =
+    topic?.description ?? `${pathSegments.join(" > ")} 폴더의 모든 글을 확인하세요.`;
   const indexable = isCategoryIndexable({
     readmeLength: new TextEncoder().encode(readme ?? "").byteLength,
     directPostCount: posts.length,
   });
 
   return {
-    title: currentFolder,
+    title,
     description,
     ...(!indexable && { robots: { index: false, follow: true } }),
     alternates: { canonical: canonicalUrl },
     openGraph: {
-      title: `${currentFolder} | FOS Study`,
+      title: shareTitle(title),
       description,
       url: canonicalUrl,
       type: "website",
@@ -111,7 +118,7 @@ export async function generateMetadata({
           url: `${siteUrl}/api/og/category/${pathSegments.map(encodeURIComponent).join("/")}`,
           width: 1200,
           height: 630,
-          alt: `${currentFolder} | FOS Study`,
+          alt: shareTitle(title),
         },
       ],
     },
