@@ -20,12 +20,12 @@
 
 ## 콘텐츠 & UX
 
-- [ADR-001](./001-infinite-scroll-page.md) — 무한 스크롤 페이지 (SSR 첫 페이지와 클라이언트 fetch 하이브리드)
+- [ADR-001](./001-infinite-scroll-page.md) — 인기 글의 무한 스크롤 (SSR 첫 페이지와 클라이언트 fetch 하이브리드)
 - [ADR-024](./024-rss-feed.md) — RSS feed (RSS 2.0, pubDate=createdAt)
 
 ## 데이터 & API
 
-- [ADR-002](./002-pagination.md) — 페이지네이션 (최신=cursor, 인기=offset+pagePath)
+- [ADR-002](./002-pagination.md) — 페이지네이션 (최신 글 API=cursor, 인기=offset+pagePath)
 - [ADR-004](./004-infinite-scroll-api-route.md) — 무한 스크롤 데이터 fetch = API Route
 - [ADR-023](./023-tag-system.md) — 태그 시스템 (posts.tags JSON, JSON_CONTAINS)
 - [ADR-025](./025-series-system.md) — 시리즈 메타데이터, 순서 정책, 목록 경로
@@ -33,11 +33,11 @@
 
 ## OG 이미지 & 공유
 
-- [ADR-007](./007-og-image-hybrid.md) — 동적 OG와 정적 대체 이미지의 기본 정책. ADR-033이 글 전용 썸네일 우선을 확장
-- [ADR-008](./008-og-font-pretendard.md) — Pretendard subset WOFF 로컬 번들 (UI/OG 통일)
+- [ADR-007](./007-og-image-hybrid.md) — 글마다 다른 공유 이미지를 요청 때 그리는 기본 정책. ADR-033이 글 전용 썸네일 우선을 확장
+- [ADR-008](./008-og-font-pretendard.md) — 공유 이미지의 한글 글꼴을 로컬 WOFF로 제공. 글꼴은 ADR-040에서 바뀜
 - [ADR-009](./009-og-nodejs-runtime.md) — `ImageResponse` 런타임 = Node.js
 - [ADR-011](./011-og-catchall-api-route.md) — catch-all OG 이미지 = API Route 우회
-- [ADR-033](./033-post-thumbnail-fallback.md) — ADR-007을 확장하는 글 전용 썸네일 우선과 카테고리별 생성 이미지
+- [ADR-033](./033-post-thumbnail-fallback.md) — ADR-007을 확장하는 글 전용 썸네일 우선과 대체 그림
 
 ## 도메인 & SEO 검색 노출
 

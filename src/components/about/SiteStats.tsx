@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { formatDate } from "@/lib/date-utils";
+import { PostDate } from "@/components/ui/post-date";
 
 interface SiteStatsProps {
   postCount: number;
@@ -23,15 +23,13 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 export function SiteStats({ postCount, categoryCount, lastSyncAt }: SiteStatsProps) {
   if (postCount === 0) return <p className="text-mut">아직 올라온 글이 없습니다.</p>;
 
-  const lastEditedOn = formatDate(lastSyncAt).replaceAll(".", "-");
-
   return (
     <dl className="flex flex-wrap gap-x-16 gap-y-6">
       <Stat label="지금까지 쓴 글">{postCount.toLocaleString("ko")}편</Stat>
       <Stat label="글을 나눈 폴더">{categoryCount.toLocaleString("ko")}개</Stat>
-      {lastEditedOn && (
+      {lastSyncAt && (
         <Stat label="마지막으로 글을 고친 날">
-          <time dateTime={lastEditedOn}>{lastEditedOn}</time>
+          <PostDate value={lastSyncAt} />
         </Stat>
       )}
     </dl>

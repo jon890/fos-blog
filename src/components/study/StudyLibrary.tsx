@@ -202,14 +202,14 @@ export function StudyLibrary() {
     <section aria-labelledby="study-library-title" className="space-y-6">
       <div>
         <h1 id="study-library-title" className="text-3xl font-semibold">학습자료</h1>
-        <p className="mt-2 text-sm text-[var(--color-fg-secondary)]">수집한 자료를 검색하고 개인 학습 상태를 기록합니다.</p>
+        <p className="mt-2 text-sm text-mut">수집한 자료를 검색하고 개인 학습 상태를 기록합니다.</p>
       </div>
       <StudyFilters value={filters} sources={sources} onApply={applyFilters} />
-      {isLoading && <p role="status" className="rounded-lg border border-dashed border-[var(--color-border-default)] p-6 text-center text-[var(--color-fg-secondary)]">학습자료를 불러오고 있습니다.</p>}
-      {loadFailure === "unauthenticated" && <div role="alert" className="rounded-lg border border-[var(--color-warning)] p-4">로그인이 만료되었습니다. <a className="underline" href="/admin/login">다시 로그인</a>한 뒤 자료를 확인해 주세요.</div>}
-      {loadFailure === "failed" && <div role="alert" className="rounded-lg border border-[var(--color-warning)] p-4"><p>학습자료를 조회하지 못했습니다.</p><button type="button" className="mt-2 underline" onClick={() => void loadMaterials(filters, null, false)}>다시 시도</button></div>}
-      {!isLoading && loadFailure === null && (materials.length > 0 ? <MaterialList materials={materials} onSaveState={saveState} /> : <p role="status" className="rounded-lg border border-dashed border-[var(--color-border-default)] p-6 text-center text-[var(--color-fg-secondary)]">{emptyMessage}</p>)}
-      {!isLoading && loadFailure === null && nextCursor && <div className="space-y-2"><button type="button" disabled={isLoadingMore} className="rounded-lg border border-[var(--color-border-default)] px-4 py-2 disabled:opacity-60" onClick={() => void loadMaterials(filters, nextCursor, true)}>{isLoadingMore ? "더 불러오는 중…" : moreFailure ? "더 보기 다시 시도" : "더 보기"}</button>{moreFailure && <p role="status" className="text-sm text-[var(--color-fg-secondary)]">추가 자료를 조회하지 못했습니다. 같은 위치에서 다시 시도할 수 있습니다.</p>}</div>}
+      {isLoading && <p role="status" className="border border-dashed border-line p-6 text-center text-mut">학습자료를 불러오고 있습니다.</p>}
+      {loadFailure === "unauthenticated" && <div role="alert" className="border border-amber p-4">로그인이 만료되었습니다. <a className="underline" href="/admin/login">다시 로그인</a>한 뒤 자료를 확인해 주세요.</div>}
+      {loadFailure === "failed" && <div role="alert" className="border border-amber p-4"><p>학습자료를 조회하지 못했습니다.</p><button type="button" className="mt-2 underline" onClick={() => void loadMaterials(filters, null, false)}>다시 시도</button></div>}
+      {!isLoading && loadFailure === null && (materials.length > 0 ? <MaterialList materials={materials} onSaveState={saveState} /> : <p role="status" className="border border-dashed border-line p-6 text-center text-mut">{emptyMessage}</p>)}
+      {!isLoading && loadFailure === null && nextCursor && <div className="space-y-2"><button type="button" disabled={isLoadingMore} className="border border-line px-4 py-2 disabled:opacity-60" onClick={() => void loadMaterials(filters, nextCursor, true)}>{isLoadingMore ? "더 불러오는 중…" : moreFailure ? "더 보기 다시 시도" : "더 보기"}</button>{moreFailure && <p role="status" className="text-sm text-mut">추가 자료를 조회하지 못했습니다. 같은 위치에서 다시 시도할 수 있습니다.</p>}</div>}
     </section>
   );
 }

@@ -84,7 +84,8 @@ lib: 위의 모든 계층이 쓰는 공용 기능
 다음 파일과 폴더는 정해진 자리에서 옮기지 않는다.
 
 - `src/app/categories/opengraph-image.tsx`: `(blog)` route group 안으로 옮기면 Next.js가 공개 URL에 해시를 붙인다.
-- `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`, `src/app/components/FolderSidebarWrapper.tsx`: 루트와 공개 레이아웃이 함께 쓰므로 원래 자리에 둔다.
+- `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`: 루트와 공개 화면이 함께 쓰므로 원래 자리에 둔다.
+- `src/app/og-default.png/`, `src/app/api/og/thumbnails/`: 이미 공유된 예전 이미지 주소를 새 공유 이미지로 보낸다. 지우면 그 주소가 404가 된다.
 - sitemap, robots, RSS, 아이콘과 `src/app/api/`: 경로가 공개 URL을 정하므로 임의로 옮기지 않는다.
 - `src/app/admin/login/`: `(protected)` 안에 두면 로그인하지 않은 사용자의 리디렉션이 반복된다.
 

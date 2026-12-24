@@ -227,11 +227,10 @@ export function HeroArt({
       >
         {target && (
           <>
-            {/* 바탕이 두 테마에서 모두 흰색이라 글자색도 바뀌지 않아야 한다. ink 와 mut 는 테마마다 달라 쓰지 않는다. */}
-            <span className="block font-serif text-[15.5px] leading-[1.42] font-bold tracking-[-0.022em] text-[#11161b] min-[900px]:text-[17px]">
+            <span className="block font-serif text-[15.5px] leading-[1.42] font-bold tracking-[-0.022em] text-label-ink min-[900px]:text-[17px]">
               {target.kind === "post" ? target.post.title : target.topic.label}
             </span>
-            <small className="mt-[3px] block text-sm text-[#55616c]">{captionOf(target, topics)}</small>
+            <small className="mt-[3px] block text-sm text-label-mut">{captionOf(target, topics)}</small>
           </>
         )}
       </Link>

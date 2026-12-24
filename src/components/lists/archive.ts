@@ -1,5 +1,9 @@
 import { TOPICS, topicKeyOf, type TopicKey } from "@/lib/category-meta";
 import { formatDate } from "@/lib/date-utils";
+import { folderHref, postHref } from "@/lib/path-utils";
+
+// 서비스와 본문 링크도 같은 주소를 만들어야 해서 구현은 lib 에 둔다.
+export { folderHref, postHref };
 
 /** 글 목록 한 줄. 목록은 모든 글을 브라우저로 보내므로 필요한 값만 담는다. */
 export interface ArchivePost {
@@ -35,25 +39,13 @@ export function toArchivePost(post: { path: string; title: string; createdAt: Da
   return { path: post.path, title: post.title, date: formatDate(post.createdAt).replaceAll(".", "-") };
 }
 
-function encodePath(path: string): string {
-  return path.split("/").map(encodeURIComponent).join("/");
-}
-
-export function postHref(path: string): string {
-  return `/posts/${encodePath(path)}`;
-}
-
-export function folderHref(folderPath: string): string {
-  return `/category/${encodePath(folderPath)}`;
-}
-
 /** 표에 없는 폴더를 모아 둔 자리. 주제 목록 화면이 이 id 로 구역을 만든다. */
 export const ETC_SECTION_ID = "etc";
 export const ETC_HREF = `/categories#${ETC_SECTION_ID}`;
 
-/** 주제의 첫 화면. canonical 과 같은 소문자 주소를 쓰고, 화면이 따로 없는 "그 밖의 글" 은 주제 목록의 그 자리로 보낸다. */
+/** 주제의 첫 화면. 화면이 따로 없는 "그 밖의 글" 은 주제 목록의 그 자리로 보낸다. */
 export function topicHref(key: TopicKey): string {
-  return key === "etc" ? ETC_HREF : folderHref(key.toLowerCase());
+  return key === "etc" ? ETC_HREF : folderHref(key);
 }
 
 /**
@@ -73,7 +65,7 @@ function byCount(a: FolderLink, b: FolderLink): number {
   return b.count - a.count || a.name.localeCompare(b.name, "ko");
 }
 
-/** 대소문자만 다른 이름은 하나로 본다. 화면과 주소에는 먼저 나온 표기를 쓴다. */
+/** 대소문자만 다른 이름은 하나로 본다. 화면에는 먼저 나온 표기를 쓴다. */
 function uniqueNames(names: string[]): string[] {
   const unique = new Map<string, string>();
   for (const name of names) {
@@ -116,6 +108,17 @@ export function listTopics(posts: CategorizedPost[]): TopicLink[] {
   if (etcPaths.size === 0) return topics;
   const { name, color } = TOPICS.etc;
   return [...topics, { key: "etc", name, color, href: topicHref("etc"), count: etcPaths.size }];
+}
+
+/**
+ * 폴더의 원래 표기. 주소는 소문자라 화면에 보일 이름을 글 경로에서 찾는다.
+ * 다른 폴더의 글이 분류로만 적은 폴더는 그 표기를 쓰고, 글이 없는 폴더는 받은 값을 그대로 돌려준다.
+ */
+export function originalFolderPath(posts: FolderedPost[], folderPath: string): string {
+  const folder = folderPath.toLowerCase();
+  const inside = posts.find(({ path }) => path.toLowerCase().startsWith(`${folder}/`));
+  if (inside) return inside.path.split("/").slice(0, folderPath.split("/").length).join("/");
+  return posts.flatMap(({ categories }) => categories).find((name) => name.toLowerCase() === folder) ?? folderPath;
 }
 
 /** 바로 아래 폴더 */

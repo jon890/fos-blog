@@ -90,7 +90,8 @@ export function Mermaid({ chart }: MermaidProps) {
           startOnLoad: false,
           theme: "base",
           themeVariables: { ...themeVariables, darkMode: resolvedTheme === "dark" },
-          themeCSS: "rect { rx: 0; ry: 0; }",
+          // 상태 다이어그램의 상자는 mermaid 의 더 좁은 규칙이 둥글게 그린다.
+          themeCSS: "rect { rx: 0 !important; ry: 0 !important; }",
           securityLevel: "loose",
           // 끄지 않으면 문법 오류가 날 때 mermaid 가 오류 그림을 body 끝에 남긴다.
           suppressErrorRendering: true,

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MissingPage } from "@/app/missing-page";
+
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
 }));
@@ -79,12 +81,10 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
     vi.clearAllMocks();
   });
 
-  it("글이 없으면 404 로 응답한다", async () => {
+  it("글이 없으면 404 로 응답하는 없는 주소 화면을 보인다", async () => {
     mocks.getPost.mockResolvedValue(null);
 
-    await expect(PostPage(params(["없는글.md"]))).rejects.toMatchObject({
-      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
-    });
+    await expect(PostPage(params(["없는글.md"]))).resolves.toMatchObject({ type: MissingPage });
   });
 
   // 404 로 바꾸면 살아 있는 글이 404 로 캐시되어 DB 가 복구된 뒤에도 남는다.

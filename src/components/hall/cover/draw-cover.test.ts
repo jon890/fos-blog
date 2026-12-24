@@ -83,15 +83,14 @@ describe("글이 놓인 자리 피하기", () => {
     return { width, height, keepClear, topInset: 72 };
   }
 
-  it("600px 부터 1440px 까지 어느 폭에서도 그림이 제목에 닿지 않는다", () => {
+  // 장면마다 나눠 느린 컴퓨터에서도 하나하나가 시간 제한 안에 끝난다.
+  it.each(SCENE_NAMES)("%s: 600px 부터 1440px 까지 어느 폭에서도 그림이 제목에 닿지 않는다", (topicScene) => {
     for (let width = 600; width <= 1440; width += 40) {
       const frame = headerFrame(width);
-      for (const topicScene of SCENE_NAMES) {
-        const art = artOf(record(subject({ topicScene }), frame));
-        expect(art.length, `${topicScene} ${width}px 에 그림이 있다`).toBeGreaterThan(5);
-        for (const rect of frame.keepClear) {
-          expect(coversRect(art, rect), `${topicScene} ${width}px`).toBe(false);
-        }
+      const art = artOf(record(subject({ topicScene }), frame));
+      expect(art.length, `${width}px 에 그림이 있다`).toBeGreaterThan(5);
+      for (const rect of frame.keepClear) {
+        expect(coversRect(art, rect), `${width}px`).toBe(false);
       }
     }
   });

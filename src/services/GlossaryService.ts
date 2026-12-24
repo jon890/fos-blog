@@ -5,6 +5,7 @@ import {
   type GlossaryMentionProjection,
   type MatchableGlossaryTerm,
 } from "@/infra/db/repositories/GlossaryRepository";
+import { folderHref, postHref } from "@/lib/path-utils";
 
 type GlossaryRepo = Pick<
   GlossaryRepository,
@@ -57,12 +58,7 @@ export function createGlossaryService(): GlossaryService {
 }
 
 function createMentionUrl(mention: GlossaryMentionProjection): string {
-  const sourcePath =
-    mention.pageType === "category-readme"
-      ? mention.pagePath.split("/").slice(0, -1).join("/")
-      : mention.pagePath;
-  const encodedPath = sourcePath.split("/").map(encodeURIComponent).join("/");
   return mention.pageType === "post"
-    ? `/posts/${encodedPath}`
-    : `/category/${encodedPath}`;
+    ? postHref(mention.pagePath)
+    : folderHref(mention.pagePath.split("/").slice(0, -1).join("/"));
 }

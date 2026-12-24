@@ -112,7 +112,7 @@ describe("resolveMarkdownLink", () => {
     it("README → 다른 폴더 README 인덱스 링크 (README → README 케이스)", () => {
       expect(
         resolveMarkdownLink("../RAG/README.md", "AI/agent/multi-turn-memory-healthcare-agent.md")
-      ).toBe("/category/AI/RAG");
+      ).toBe("/category/ai/rag");
     });
 
     it("같은 디렉토리 ./README.md → 자기 폴더 카테고리", () => {
@@ -149,6 +149,16 @@ describe("resolveMarkdownLink", () => {
       expect(
         resolveMarkdownLink("./mysql/README", "database/README.md")
       ).toBe("/category/database/mysql");
+    });
+  });
+
+  describe("주소로 바꾸기", () => {
+    it.each([
+      ["./동시성 100%.md", "/posts/java/%EB%8F%99%EC%8B%9C%EC%84%B1%20100%25.md"],
+      ["./%EB%8F%99%EC%8B%9C%EC%84%B1.md", "/posts/java/%EB%8F%99%EC%8B%9C%EC%84%B1.md"],
+      ["../%EC%84%A4%EA%B3%84/README.md", "/category/%EC%84%A4%EA%B3%84"],
+    ])("%s 처럼 한글이나 기호가 든 링크를 한 번만 인코딩한다", (href, url) => {
+      expect(resolveMarkdownLink(href, "java/a.md")).toBe(url);
     });
   });
 

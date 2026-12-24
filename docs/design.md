@@ -49,9 +49,11 @@ Tailwind 에서는 `bg-field`, `text-mut`, `border-line` 처럼 쓴다.
 
 주제 색은 두 테마가 같고 흰 글자를 올리는 바탕으로 쓴다. 새 주제를 추가할 때는 흰 글자와의 명암비를 4.5:1 이상으로 맞춘다. 테스트가 이 값을 확인한다.
 
-### 옛 이름
+시안과 색이 다른 주제는 이 명암비 때문이다. 시안의 색이 흰 글자와 4.5:1 에 못 미치면 조금 어둡게 하고, 이유를 표의 주석에 적는다.
 
-`globals.css` 의 "옛 이름 연결" 구역은 아직 옛 배치인 화면이 새 색으로 보이게 한다. `--color-bg-base`, `--color-brand-*`, `gray-*` 같은 이름이 여기에 있다. 새 코드에서는 쓰지 않는다. 새 디자인의 마지막 PR 에서 구역 전체를 지운다.
+### 기본 조각이 쓰는 이름
+
+`primary`, `muted`, `destructive` 같은 이름은 `ui/` 의 단추, 입력칸, 확인 창이 쓴다. `globals.css` 가 위의 색에 연결한다. 화면에서는 위의 표에 있는 이름을 쓴다.
 
 ## 3. 글자
 
@@ -69,7 +71,7 @@ Tailwind 에서는 `bg-field`, `text-mut`, `border-line` 처럼 쓴다.
 
 파일은 직접 고치지 않고 [build-web-fonts.py](../scripts/build-web-fonts.py)로 다시 만든다. 준비물과 명령은 그 파일의 머리글에 있다.
 
-공유 이미지의 글꼴은 따로 관리한다([ADR-008](adr/008-og-font-pretendard.md)).
+공유 이미지도 같은 글꼴을 쓰지만 파일이 따로 있다. 화면 글꼴을 다시 만들면 [공유 이미지](features/blog-hall/design.md#공유-이미지)의 글꼴도 다시 만든다.
 
 ## 4. 공통 조각
 
@@ -106,7 +108,13 @@ Tailwind 에서는 `bg-field`, `text-mut`, `border-line` 처럼 쓴다.
 
 ### 코드 블록
 
-코드 블록은 `CodeCard` 가 그린다. 색칠과 줄 번호의 기준은 [ADR-019](adr/019-code-highlight.md)에 있다.
+코드 블록은 `CodeCard` 가 그린다. 색칠의 기준은 [ADR-019](adr/019-code-highlight.md)에, 글 본문의 표와 코드, 인용의 모양은 [본문 모양](features/markdown-rendering/design.md#본문-모양)에 있다.
+
+### 없는 주소와 오류
+
+없는 주소의 화면은 `src/app/not-found.tsx` 하나다. 글이나 폴더가 없을 때는 화면이 `notFound()` 를 직접 부르지 않고 [MissingPage](../src/app/missing-page.tsx)를 돌려준다. 직접 부르면 Next 가 빈 문서를 보내, 자바스크립트를 끈 방문자에게 아무것도 보이지 않는다.
+
+오류 화면은 `error-screen.tsx` 가 그린다. `loading.tsx` 는 만들지 않는다. 불러오는 화면을 먼저 보내면 자바스크립트를 끈 방문자에게 본문이 보이지 않고, 없는 주소도 200 으로 응답한다.
 
 ## 5. 배치
 
@@ -117,7 +125,7 @@ Tailwind 에서는 `bg-field`, `text-mut`, `border-line` 처럼 쓴다.
 
 굵은 선(2px `ink`)은 달 제목과 옆 단의 제목 아래에, 가는 선(1px `line`)은 목록의 줄 사이에 쓴다.
 
-움직임은 `--duration-*` 와 `--ease-out` 을 쓴다. 기기에서 움직임 줄이기를 켜면 `globals.css` 가 전환과 애니메이션을 멈춘다.
+기기에서 움직임 줄이기를 켜면 `globals.css` 가 전환과 애니메이션을 멈춘다.
 
 ## 6. 깊이
 

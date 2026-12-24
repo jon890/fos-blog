@@ -1,5 +1,6 @@
 import type { PostData } from "@/infra/db/types";
 import { getTopic } from "@/lib/category-meta";
+import { postHref } from "./lists/archive";
 import { PostArt } from "./lists/PostArt";
 import { PostMeta } from "./ui/post-meta";
 import { PostRow } from "./ui/post-row";
@@ -21,7 +22,7 @@ export function RelatedPosts({ category, posts }: RelatedPostsProps) {
       {posts.map((post) => (
         <PostRow
           key={post.path}
-          href={`/posts/${post.slug.split("/").map(encodeURIComponent).join("/")}`}
+          href={postHref(post.slug)}
           title={post.title}
           description={post.description}
           art={<PostArt path={post.path} title={post.title} thumbnailUrl={post.thumbnailUrl} />}

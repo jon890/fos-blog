@@ -6,11 +6,17 @@ import {
 } from "@/lib/path-utils";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
-import { listSubfolders, listTopics, postsInFolder, toArchivePost } from "@/components/lists/archive";
+import {
+  listSubfolders,
+  listTopics,
+  originalFolderPath,
+  postsInFolder,
+  toArchivePost,
+} from "@/components/lists/archive";
 import { FolderParents, SubfolderNav } from "@/components/lists/FolderNav";
 import { ListHeading } from "@/components/lists/ListHeading";
 import { PostArchive } from "@/components/lists/PostArchive";
-import { notFound } from "next/navigation";
+import { MissingPage } from "@/app/missing-page";
 import { Metadata } from "next";
 import { env } from "@/env";
 import logger from "@/lib/logger";
@@ -53,6 +59,8 @@ const getCachedFolderPage = cache(async (folderPath: string) => {
   return { posts, readme, exists: hasOwnContent || hasCrossPosts };
 });
 
+const getCachedPosts = cache(() => getRepositories().post.getAllPostsForList());
+
 /** 주제의 첫 화면이면 주제 정보, 하위 폴더와 "그 밖의 글" 에 묶인 폴더면 null 이다. null 이면 화면이 폴더 이름을 쓴다. */
 function topicOfFirstScreen(pathSegments: string[]): Topic | null {
   const [folder] = pathSegments;
@@ -64,14 +72,13 @@ export async function generateMetadata({
 }: FolderPageProps): Promise<Metadata> {
   const resolvedParams = await params;
   const pathSegments = resolvedParams.path.map(decodePathSegment);
-  const currentFolder = pathSegments[pathSegments.length - 1];
   const folderPath = pathSegments.join("/");
 
   const { posts, readme, exists } = await getCachedFolderPage(folderPath);
 
   if (!exists) {
     return {
-      title: "카테고리를 찾을 수 없습니다 | FOS Study",
+      title: "카테고리를 찾을 수 없습니다",
       robots: { index: false, follow: false },
     };
   }
@@ -82,9 +89,10 @@ export async function generateMetadata({
     .map(encodeURIComponent)
     .join("/")}`;
   const topic = topicOfFirstScreen(pathSegments);
-  const title = topic?.name ?? currentFolder;
+  const folderNames = originalFolderPath(await getCachedPosts(), folderPath).split("/");
+  const title = topic?.name ?? folderNames[folderNames.length - 1];
   const description =
-    topic?.description ?? `${pathSegments.join(" > ")} 폴더의 모든 글을 확인하세요.`;
+    topic?.description ?? `${folderNames.join(" > ")} 폴더의 모든 글을 확인하세요.`;
   const indexable = isCategoryIndexable({
     readmeLength: new TextEncoder().encode(readme ?? "").byteLength,
     directPostCount: posts.length,
@@ -102,7 +110,7 @@ export async function generateMetadata({
       type: "website",
       images: [
         {
-          url: `${siteUrl}/api/og/category/${pathSegments.map(encodeURIComponent).join("/")}`,
+          url: `${siteUrl}/api/og/category/${folderNames.map(encodeURIComponent).join("/")}`,
           width: 1200,
           height: 630,
           alt: shareTitle(title),
@@ -121,14 +129,15 @@ export default async function FolderPage({ params }: FolderPageProps) {
   const resolvedParams = await params;
   const pathSegments = resolvedParams.path.map(decodePathSegment);
   const folderPath = pathSegments.join("/");
-  const currentFolder = pathSegments[pathSegments.length - 1];
 
   const { readme, exists } = await getCachedFolderPage(folderPath);
   if (!exists) {
-    notFound();
+    return <MissingPage />;
   }
 
-  const allPosts = await getRepositories().post.getAllPostsForList();
+  const allPosts = await getCachedPosts();
+  const originalPath = originalFolderPath(allPosts, folderPath);
+  const folderNames = originalPath.split("/");
   const folderPosts = postsInFolder(allPosts, folderPath).map(toArchivePost);
   const subfolders = listSubfolders(allPosts, folderPath);
   const topic = topicOfFirstScreen(pathSegments);
@@ -166,9 +175,9 @@ export default async function FolderPage({ params }: FolderPageProps) {
         key={folderPath}
         heading={
           <ListHeading
-            title={topic?.name ?? currentFolder}
+            title={topic?.name ?? folderNames[folderNames.length - 1]}
             description={topic?.description ?? `글 ${folderPosts.length}편`}
-            parents={topic ? undefined : <FolderParents pathSegments={pathSegments} />}
+            parents={topic ? undefined : <FolderParents pathSegments={folderNames} />}
           />
         }
         posts={folderPosts}
@@ -183,7 +192,8 @@ export default async function FolderPage({ params }: FolderPageProps) {
               <section aria-label="소개 글" className="mb-14 max-w-[720px]">
                 <MarkdownRenderer
                   content={stripLeadingH1(parseFrontMatter(readme).content)}
-                  basePath={`${folderPath}/README`}
+                  // 소개 글의 상대 링크가 원래 표기의 글 주소를 가리키게 한다.
+                  basePath={`${originalPath}/README`}
                   glossaryTerms={glossaryTerms}
                 />
               </section>

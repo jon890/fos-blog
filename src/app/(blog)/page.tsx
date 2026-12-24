@@ -81,7 +81,7 @@ export default async function HomePage() {
       <WebsiteJsonLd
         url={siteUrl}
         name="FOS Study"
-        description="개발 공부 기록을 정리하는 블로그입니다. AI, 알고리즘, 아키텍처, 데이터베이스, DevOps 등 다양한 주제를 다룹니다."
+        description={SITE.description}
       />
       <HomeHero
         posts={toHeroPosts(postsByVisits)}

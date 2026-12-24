@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { listEtcFolders, listSubfolders, listTopics, postHref, postsInFolder, toArchivePost, topicHref } from "./archive";
+import {
+  listEtcFolders,
+  listSubfolders,
+  listTopics,
+  originalFolderPath,
+  postHref,
+  postsInFolder,
+  toArchivePost,
+  topicHref,
+} from "./archive";
 
 function post(path: string, categories: string[] = []) {
   const category = path.split("/")[0];
@@ -73,7 +82,7 @@ describe("주제", () => {
   it("묶인 폴더마다 자기 화면의 주소와 글 수를 갖는다", () => {
     expect(listEtcFolders(posts)).toEqual([
       { name: "linux", href: "/category/linux", count: 2 },
-      { name: "AIOps", href: "/category/AIOps", count: 1 },
+      { name: "AIOps", href: "/category/aiops", count: 1 },
       { name: "network", href: "/category/network", count: 1 },
     ]);
   });
@@ -86,15 +95,30 @@ describe("주제", () => {
 describe("하위 폴더", () => {
   it("바로 아래 폴더만 고르고, 글 수가 그 폴더 화면의 글 수와 같다", () => {
     expect(listSubfolders(posts, "ai")).toEqual([
-      { name: "RAG", href: "/category/AI/RAG", count: pathsOf("AI/RAG").length },
+      { name: "RAG", href: "/category/ai/rag", count: pathsOf("AI/RAG").length },
     ]);
     expect(listSubfolders(posts, "AI/RAG").map(({ name }) => name)).toEqual(["eval"]);
   });
 
   it("주소에 쓸 수 없는 글자가 든 폴더 이름을 인코딩한다", () => {
     expect(listSubfolders([post("java/C# 비교/a.md")], "java")[0].href).toBe(
-      `/category/java/${encodeURIComponent("C# 비교")}`,
+      `/category/java/${encodeURIComponent("c# 비교")}`,
     );
+  });
+});
+
+describe("폴더의 원래 표기", () => {
+  it("주소가 소문자여도 글 경로에 적힌 표기를 돌려준다", () => {
+    expect(originalFolderPath(posts, "ai/rag/eval")).toBe("AI/RAG/eval");
+    expect(originalFolderPath(posts, "aiops")).toBe("AIOps");
+  });
+
+  it("폴더에 글이 없고 다른 글이 분류로만 적었으면 그 표기를 돌려준다", () => {
+    expect(originalFolderPath([post("java/a.md", ["Study/RAG"])], "study/rag")).toBe("Study/RAG");
+  });
+
+  it("글이 없는 폴더는 받은 값을 그대로 돌려준다", () => {
+    expect(originalFolderPath(posts, "empty/folder")).toBe("empty/folder");
   });
 });
 

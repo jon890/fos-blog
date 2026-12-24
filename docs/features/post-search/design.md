@@ -14,7 +14,13 @@
 
 ## 책임과 경계
 
-`PostRepository.searchPosts`가 검색 방식을 고르고 `/api/search`는 결과를 전달한다.
+검색 방식은 `PostRepository`가 고른다. 진입점은 둘이고 찾는 규칙은 같다.
+
+| 진입점 | 쓰는 곳 | 돌려주는 것 |
+| --- | --- | --- |
+| `/api/search` | 머리의 검색 창 | 순서대로 고른 글의 일부 |
+| `/api/search/paths` | [달별 글 목록](../post-list-browsing/design.md#달별-글-목록)의 입력칸 | 맞는 글 모두의 경로 |
+
 개인 학습자료는 이 검색에 넣지 않는다.
 
 ## 인터페이스와 데이터

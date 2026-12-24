@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { MissingPage } from "@/app/missing-page";
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
 import { postHref } from "@/components/lists/archive";
@@ -65,7 +65,7 @@ export default async function SeriesPage({ params }: Props) {
   const series = decodePathSegment(name);
   const { post } = getRepositories();
   const seriesPosts = await post.getPostsBySeries(series);
-  if (seriesPosts.length === 0) notFound();
+  if (seriesPosts.length === 0) return <MissingPage />;
 
   return (
     <Wrap className="pt-16 phone:pt-10">

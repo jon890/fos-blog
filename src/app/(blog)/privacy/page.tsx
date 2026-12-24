@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
 };
 
-/** 시안의 글 본문 모양. 글 화면의 prose 는 h2 앞에 번호를 붙여 본문의 번호와 겹치므로 쓰지 않는다. */
+/** 본문 모양. 마크다운이 아니라 직접 쓴 HTML 이라 markdown.css 를 쓰지 않는다. */
 const BODY = [
   "mt-12 max-w-[720px] text-[18px] leading-[1.88] phone:mt-9 phone:text-[17px]",
   "[&_h2]:mt-[2.1em] [&_h2]:mb-3 [&_h2]:text-[26px] [&_h2]:leading-[1.42] phone:[&_h2]:text-[23px]",

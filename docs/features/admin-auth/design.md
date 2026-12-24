@@ -39,7 +39,7 @@
 
 ### 공개 레이아웃 분리
 
-공개 화면은 `(blog)` route group에서 광고 스크립트와 공개 Header, Sidebar, Footer를 렌더링한다.
+공개 화면은 `(blog)` route group에서 광고 스크립트와 공개 머리와 꼬리를 렌더링한다.
 루트에는 html과 body, 공통 글꼴, 테마, Toaster만 둔다.
 
 관리자 페이지는 `admin/(protected)/layout.tsx`에서 공통 인증과 제목, 로그아웃을 조합한다.

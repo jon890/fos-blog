@@ -9,6 +9,19 @@ export function decodePathSegment(segment: string): string {
   }
 }
 
+function encodePath(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+export function postHref(path: string): string {
+  return `/posts/${encodePath(path)}`;
+}
+
+/** 폴더 화면의 주소. canonical 과 같은 소문자다. */
+export function folderHref(folderPath: string): string {
+  return `/category/${encodePath(folderPath.toLowerCase())}`;
+}
+
 export function seriesHref(name: string): string {
   return `/series/${encodeURIComponent(name)}`;
 }

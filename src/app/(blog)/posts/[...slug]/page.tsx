@@ -19,7 +19,7 @@ import { ArticleFooter } from "@/components/ArticleFooter";
 import { RelatedPosts } from "@/components/RelatedPosts";
 import { LightboxProvider } from "@/components/lightbox/LightboxProvider";
 import { Wrap } from "@/components/ui/wrap";
-import { notFound } from "next/navigation";
+import { MissingPage } from "@/app/missing-page";
 import { Metadata } from "next";
 import { env } from "@/env";
 import { createGlossaryService } from "@/services";
@@ -35,7 +35,7 @@ export const revalidate = 60;
 
 const RELATED_POST_COUNT = 3;
 
-// 글이 없을 때의 메타데이터. 상태 코드는 본문의 notFound() 가 404 로 정한다.
+// 글이 없을 때의 메타데이터. 상태 코드는 본문의 MissingPage 가 404 로 정한다.
 const NOT_FOUND_METADATA: Metadata = {
   title: "글을 찾을 수 없습니다",
   robots: { index: false, follow: false },
@@ -128,7 +128,7 @@ export default async function PostPage({ params }: PostPageProps) {
   const data = await postRepo.getPost(slug);
 
   if (!data) {
-    notFound();
+    return <MissingPage />;
   }
 
   const { content, post: postData } = data;

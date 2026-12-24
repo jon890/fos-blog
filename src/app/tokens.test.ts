@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TOPICS } from "@/lib/category-meta";
@@ -50,6 +50,9 @@ describe("색 토큰의 명암비", () => {
       // 단추에 마우스를 올리면 흰 바탕에 field 색 글자가 된다
       ["field", "on-field"],
       ["code-ink", "code"],
+      // 첫 화면 그림의 이름표
+      ["label-ink", "on-field"],
+      ["label-mut", "on-field"],
     ];
     const failed = pairs.filter(([text, ground]) => contrast(token[text], token[ground]) < AA);
     expect(failed).toEqual([]);
@@ -94,6 +97,20 @@ describe("모양 토큰", () => {
     const values = [...css.matchAll(/--radius[a-z0-9-]*:\s*([^;]+);/g)].map(([, value]) => value);
     expect(values.length).toBeGreaterThan(0);
     expect(new Set(values)).toEqual(new Set(["0"]));
+  });
+
+  it("쓰는 화면이 모두 선언된 색 이름을 쓴다", () => {
+    const declared = new Set([...css.matchAll(/--color-([a-z0-9-]+):/g)].map(([, name]) => name));
+    const root = path.join(process.cwd(), "src");
+    const used = readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => /\.(tsx?|css)$/.test(file) && !/\.test\.tsx?$/.test(file))
+      .flatMap((file) =>
+        [...readFileSync(path.join(root, file), "utf8").matchAll(/var\(--color-([a-z0-9-]+)/g)].map(
+          ([, name]) => `${name} (${file})`,
+        ),
+      );
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((use) => !declared.has(use.split(" ")[0]))).toEqual([]);
   });
 
   it("그라데이션과 번짐을 쓰지 않는다", () => {

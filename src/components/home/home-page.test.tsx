@@ -30,6 +30,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), notFou
 import FolderPage from "@/app/(blog)/category/[...path]/page";
 import CategoriesPage from "@/app/(blog)/categories/page";
 import HomePage from "@/app/(blog)/page";
+import { SITE } from "@/lib/site";
 
 const createPosts = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
@@ -65,6 +66,12 @@ describe("홈", () => {
     mocks.posts = createPosts(20);
     mocks.visits = [];
     mocks.series = [];
+  });
+
+  it("구조화 데이터의 설명이 사이트 설명과 같다", async () => {
+    const html = await renderHome();
+    const [, json] = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/) ?? [];
+    expect(JSON.parse(json)).toMatchObject({ "@type": "WebSite", description: SITE.description });
   });
 
   it("자바스크립트 없이도 새로 쓴 글 여덟 편과 주제로 가는 링크가 있다", async () => {

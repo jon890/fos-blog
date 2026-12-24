@@ -1,20 +1,16 @@
-# 용어집 Page PRD
+# 용어 사전 페이지
 
 **Route:** `/glossary`
 
-**File:** `src/app/(blog)/glossary/page.tsx`
-
-**Status:** 구현 완료
-**Related:** plan054, [ADR-032](../adr/032-glossary-sync-and-mentions.md)
+**진입점:** [용어 사전 페이지](../../src/app/(blog)/glossary/page.tsx)
+**관련 결정:** [ADR-032](../adr/032-glossary-sync-and-mentions.md)
 
 ---
 
 ## Purpose
 
 블로그에서 사용하는 전문 용어의 설명과 실제 언급 페이지를 한곳에서 탐색한다.
-본문 툴팁의 상세 확인 경로이면서 Footer에서 직접 접근할 수 있는 보조 페이지다.
-
-plan054에서 이 페이지와 본문 툴팁 진입 경로를 구현했다.
+본문 툴팁의 상세 확인 경로이면서 꼬리에서 직접 접근할 수 있는 보조 페이지다.
 
 ## Data
 
@@ -24,9 +20,8 @@ DB 조회가 실패하면 빈 상태로 렌더링하지 않는다. 처리 기준
 
 ## Layout
 
-- 상단 hero
-  - `field notes · glossary` eyebrow
-  - 용어 수와 언급 페이지 수
+- 제목 구역
+  - 용어 수와 언급된 곳의 수
   - 용어·전체 이름·별칭·요약 검색 입력
 - 가나다·알파벳 색인
   - 현재 결과에 존재하는 초성 또는 영문 첫 글자만 표시
@@ -42,7 +37,7 @@ DB 조회가 실패하면 빈 상태로 렌더링하지 않는다. 처리 기준
 
 - 검색은 이미 서버 렌더링된 항목을 client island에서 필터링한다.
 - 검색 대상은 `term`, `fullName`, `aliases`, `summary`다.
-- 언급 페이지는 `post`와 `category-readme` 표시를 구분한다.
+- 언급된 곳이 글인지 폴더의 소개 글인지 구분해 보인다.
 - URL hash 진입 시 해당 용어 항목으로 이동하고 focus 가능한 heading을 제공한다.
 - 결과가 없으면 검색어를 유지한 채 결과 없음 안내를 표시한다.
 
