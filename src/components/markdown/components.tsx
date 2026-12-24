@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Components } from "hast-util-to-jsx-runtime";
 import type { Element as HastElement, ElementContent } from "hast";
+import { Children } from "react";
 import type { MatchableGlossaryTerm } from "@/infra/db/repositories/GlossaryRepository";
 
 // 시그니처는 baseline 부분형 그대로 유지 (hast ElementContent 강제 시 9개 test fixture 가
@@ -16,6 +17,7 @@ type HastChild = {
 };
 import { LightboxImage } from "@/components/lightbox/LightboxImage";
 import { CodeCard } from "../CodeCard";
+import { CodeTabs } from "../CodeTabs";
 import { Mermaid } from "../Mermaid";
 import { GlossaryTooltip } from "../glossary/GlossaryTooltip";
 import { resolveMarkdownLink } from "@/lib/resolve-markdown-link";
@@ -124,25 +126,33 @@ export function createMarkdownComponents(
       const title = hastNode.children.find(isCodeTitle);
       const filename = title && extractRawText(title);
       const rawCode = extractCodeText(hastNode);
-      const variant: "code" | "diff" | "terminal" =
-        language === "diff"
-          ? "diff"
-          : language === "bash" ||
-              language === "sh" ||
-              language === "shell" ||
-              language === "zsh"
-            ? "terminal"
-            : "code";
 
       return (
         <CodeCard
           filename={filename}
           language={language}
           rawCode={rawCode}
-          variant={variant}
         >
           {children}
         </CodeCard>
+      );
+    },
+
+    // --------------------------------------------------
+    // div — rehypeGroupCodeTabs 가 sanitize 뒤에 만든 언어 탭 묶음
+    // --------------------------------------------------
+    div: ({ children, node, ...props }) => {
+      const group = node as HastElement | undefined;
+      if (!group?.properties.dataCodeTabs) return <div {...props}>{children}</div>;
+
+      const panels = Children.toArray(children);
+      return (
+        <CodeTabs
+          tabs={group.children.map((block, index) => ({
+            name: (block.type === "element" && block.data?.codeTab) || "",
+            panel: panels[index],
+          }))}
+        />
       );
     },
 
@@ -197,52 +207,6 @@ export function createMarkdownComponents(
       );
     },
 
-    // --------------------------------------------------
-    // Headings
-    // --------------------------------------------------
-    h1: ({ node: _node, children, ...props }) => (
-      <h1
-        className="text-2xl md:text-4xl font-bold mt-8 mb-4 pb-2 border-b border-gray-200 dark:border-gray-800"
-        {...props}
-      >
-        {children}
-      </h1>
-    ),
-    h2: ({ node: _node, children, ...props }) => (
-      <h2 className="text-xl md:text-3xl font-bold mt-8 mb-4" {...props}>
-        {children}
-      </h2>
-    ),
-    h3: ({ node: _node, children, ...props }) => (
-      <h3 className="text-lg md:text-2xl font-bold mt-6 mb-3" {...props}>
-        {children}
-      </h3>
-    ),
-    h4: ({ node: _node, children, ...props }) => (
-      <h4 className="text-base md:text-xl font-bold mt-4 mb-2" {...props}>
-        {children}
-      </h4>
-    ),
-    p: ({ node: _node, children, ...props }) => (
-      <p className="my-4 leading-7" {...props}>
-        {children}
-      </p>
-    ),
-    ul: ({ node: _node, children, ...props }) => (
-      <ul className="my-4 ml-6 list-disc space-y-2" {...props}>
-        {children}
-      </ul>
-    ),
-    ol: ({ node: _node, children, ...props }) => (
-      <ol className="my-4 ml-6 list-decimal space-y-2" {...props}>
-        {children}
-      </ol>
-    ),
-    li: ({ node: _node, children, ...props }) => (
-      <li className="leading-7" {...props}>
-        {children}
-      </li>
-    ),
     a: ({ node: _node, children, href, ...props }) => {
       const isExternal = /^https?:\/\//i.test(href ?? "");
       const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(href ?? "");
@@ -258,7 +222,6 @@ export function createMarkdownComponents(
       return (
         <a
           href={resolvedHref}
-          className="text-blue-600 dark:text-blue-400 hover:underline"
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
           {...props}
@@ -267,57 +230,15 @@ export function createMarkdownComponents(
         </a>
       );
     },
-    blockquote: ({ node: _node, children, ...props }) => {
-      // callout(GitHub alert)은 globals.css 의 .callout 규칙이 스타일을 소유한다.
-      if ("data-callout" in props) {
-        return <blockquote {...props}>{children}</blockquote>;
-      }
-      return (
-        <blockquote
-          className="my-4 pl-4 border-l-4 border-blue-500 bg-gray-50 dark:bg-gray-900 py-2 italic"
-          {...props}
-        >
-          {children}
-        </blockquote>
-      );
-    },
+    // 넓은 표는 이 상자 안에서만 옆으로 움직인다. 키보드로도 움직이도록 포커스를 받는다.
     table: ({ node: _node, children, ...props }) => (
-      <div className="prose-table-wrapper my-4 -mx-4 overflow-x-auto md:mx-0">
-        <table
-          className="min-w-[32rem] mx-4 border border-gray-200 dark:border-gray-800 rounded-lg md:mx-0 md:min-w-full"
-          {...props}
-        >
-          {children}
-        </table>
+      <div className="table-scroll" role="group" aria-label="표" tabIndex={0}>
+        <table {...props}>{children}</table>
       </div>
-    ),
-    thead: ({ node: _node, children, ...props }) => (
-      <thead className="bg-gray-50 dark:bg-gray-900" {...props}>
-        {children}
-      </thead>
-    ),
-    th: ({ node: _node, children, ...props }) => (
-      <th
-        className="px-4 py-2 text-left font-semibold border-b border-gray-200 dark:border-gray-800"
-        {...props}
-      >
-        {children}
-      </th>
-    ),
-    td: ({ node: _node, children, ...props }) => (
-      <td
-        className="px-4 py-2 border-b border-gray-200 dark:border-gray-800"
-        {...props}
-      >
-        {children}
-      </td>
     ),
     img: ({ src, alt }) => {
       if (typeof src !== "string" || !src) return null;
       return <LightboxImage src={src} alt={alt || ""} />;
     },
-    hr: ({ node: _node, ...props }) => (
-      <hr className="my-8 border-gray-200 dark:border-gray-800" {...props} />
-    ),
   };
 }
