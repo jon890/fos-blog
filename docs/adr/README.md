@@ -1,22 +1,24 @@
 # ADR Index: 기술 결정 기록
 
-이 문서는 **코드/설정/git log로 자명하지 않은 기술 결정**만 기록한다.
-자명한 사항(파일 위치, 함수명, 단순 구현 선택)은 제외.
-AI 에이전트가 설계 철학을 빠르게 추론하기 위한 컨텍스트.
+여기에는 **기술이나 구조를 고른 기록**만 둔다. 고른 이유와 기각한 대안을 적는다.
+코드, 설정, git log로 알 수 있는 사항(파일 위치, 함수명, 단순 구현 선택)은 적지 않는다.
+기능 규칙은 `docs/features/`, 화면 규칙은 `docs/pages/`, 개발 규칙은 [개발 규칙](../development-rules.md)에 적는다.
 
 **운영 규칙**: ADR 1개는 파일 1개(`docs/adr/NNN-slug.md`)와 이 INDEX 의 링크 한 줄로 이뤄진다.
 새 ADR 은 `docs/adr/NNN-slug.md` 를 만들고 아래 적절한 분류에 링크를 추가한다.
-결번(012 등)은 재사용하지 않는다(결번 보존).
+결번은 재사용하지 않는다.
+
+**지운 기록**: 기술 선택이 아닌 아래 기록은 필요한 규칙을 책임 문서로 옮기고 지웠다.
+원문은 커밋 `1860a3907b3206d9908d6f95cd98c14a7edcfcf8`의 `docs/adr/`에서 볼 수 있다.
+
+- 지운 번호: 003, 005, 010, 013, 014, 022, 028, 034, 035, 036
+- 그 전부터 비어 있던 번호: 006, 012
 
 ---
 
 ## 콘텐츠 & UX
 
 - [ADR-001](./001-infinite-scroll-page.md) — 무한 스크롤 페이지 (SSR 첫 페이지와 클라이언트 fetch 하이브리드)
-- [ADR-003](./003-home-entry-ux.md) — 홈 진입 UX (섹션 하단 CTA 버튼, 카테고리 링크와 차별화)
-- [ADR-005](./005-list-page-noindex.md) — 리스트 페이지 `noindex` (`/posts/latest|popular`)
-- [ADR-010](./010-strip-leading-h1.md) — Markdown 본문 선두 H1 제거 (`stripLeadingH1`)
-- [ADR-022](./022-about-page.md) — About 페이지 co-located CSS 와 2단계 avatar
 - [ADR-024](./024-rss-feed.md) — RSS feed (RSS 2.0, pubDate=createdAt)
 
 ## 데이터 & API
@@ -37,10 +39,6 @@ AI 에이전트가 설계 철학을 빠르게 추론하기 위한 컨텍스트.
 
 ## 도메인 & SEO 검색 노출
 
-- [ADR-013](./013-main-domain.md) — 메인 도메인 단일화 (`blog.fosworld.co.kr`, `/ads.txt` 만 예외)
-- [ADR-014](./014-adsense-approval.md) — AdSense 승인 요건 (privacy/about/contact, GitHub 프로필 fetch)
-- [ADR-035](./035-category-url-canonical.md) — 카테고리 URL 소문자 정규화와 canonical 고정 (plan059)
-- [ADR-036](./036-thin-category-noindex.md) — 내용이 얇은 카테고리 페이지를 색인에서 제외 (plan060)
 - [ADR-039](./039-missing-vs-lookup-failure-indexing.md) — 없는 대상만 색인에서 제외하고 조회 실패에는 색인 여부를 단언하지 않음
 
 ## 보안 & 안정성
@@ -62,11 +60,6 @@ AI 에이전트가 설계 철학을 빠르게 추론하기 위한 컨텍스트.
 - [ADR-026](./026-markdown-sanitize.md) — 원시 HTML을 HAST 단계에서 정제하고 필요한 속성만 허용
 - [ADR-027](./027-katex.md) — KaTeX 수식 렌더링 도입 (remark-math, rehype-katex output:"html", plan044)
 - [ADR-032](./032-glossary-sync-and-mentions.md) — 콘텐츠 용어집 동기화, 언급 페이지 사전 계산, sanitize 이후 요청별 HAST 변환 (plan054)
-- [ADR-034](./034-description-extraction.md) — 글 요약은 산문 블록만 모으고 링크가 있는 첫머리 인용문과 이동 링크 줄은 제외 (plan058)
-
-## 컴포넌트 분리
-
-- [ADR-028](./028-series-card.md) — 시리즈 인덱스 카드는 PostCard variant 가 아닌 별도 SeriesCard 컴포넌트 (plan047)
 
 ## 메타 / 문서 구조
 

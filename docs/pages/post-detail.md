@@ -12,7 +12,7 @@ URL 세그먼트를 복원해 글을 조회하며 `revalidate = 60`을 사용한
 
 본문에는 제목과 요약, 작성 시각, 읽기 시간, 조회수와 시리즈 정보를 표시한다.
 마크다운 변환과 글 요약 규칙은 [마크다운 렌더링](../features/markdown-rendering/design.md)와
-[요약 결정](../adr/034-description-extraction.md)을 따른다.
+[글 요약 텍스트](../features/content-sync/design.md#글-요약-텍스트)를 따른다.
 화면에 제목이 중복되지 않도록 본문의 선두 H1을 제거한다.
 
 ## 읽기와 탐색

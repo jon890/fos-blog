@@ -1,4 +1,10 @@
-/* fos-blog /about — profile-as-spec layout */
+/*
+ * fos-blog /about — profile-as-spec layout
+ *
+ * 이 페이지는 Tailwind 대신 CSS 파일을 쓴다. ::before 와 ::after 로 그리는 가는 선, ab-pulse 키프레임처럼
+ * 유틸리티 클래스로 표현하기 어려운 장식이 많고, 이 페이지에서만 써서 globals.css 에 넣지 않는다.
+ * 클래스는 ab- 로 시작해 다른 화면과 겹치지 않게 한다.
+ */
 
 .ab-shell {
   background: var(--color-bg-base);
