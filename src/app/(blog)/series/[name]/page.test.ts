@@ -55,3 +55,25 @@ describe("시리즈 페이지 generateMetadata", () => {
     expect(metadata.robots).toBeUndefined();
   });
 });
+
+describe("시리즈 페이지 generateStaticParams", () => {
+  // 이 선언이 없으면 요청마다 스트리밍해 loading 화면이 200 을 먼저 보낸다.
+  it("ISR 로 동작하도록 빈 경로 목록을 선언해 없는 시리즈가 404 로 나가게 한다", async () => {
+    const page = await import("./page");
+
+    expect(page).toHaveProperty("generateStaticParams");
+    expect(page.generateStaticParams()).toEqual([]);
+  });
+});
+
+describe("시리즈 이름에 % 가 있을 때", () => {
+  // ISR 에서는 메타데이터에서 난 URIError 가 페이지 전체를 500 으로 만든다.
+  it("디코딩할 수 없는 이름은 그대로 써서 조회한다", async () => {
+    mocks.getPostsBySeries.mockResolvedValue([]);
+
+    const { generateMetadata } = await import("./page");
+    await generateMetadata(params("100%"));
+
+    expect(mocks.getPostsBySeries).toHaveBeenCalledWith("100%");
+  });
+});

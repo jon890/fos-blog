@@ -4,9 +4,10 @@ import { resolveThumbnailUrl, rewriteImagePaths } from "@/infra/github/image-rew
 import { syncGitHubToDatabase } from "./sync-github";
 
 const syncMock = vi.hoisted(() => vi.fn());
+const createSyncServiceMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/services", () => ({
-  createSyncService: () => ({ sync: syncMock }),
+  createSyncService: createSyncServiceMock.mockReturnValue({ sync: syncMock }),
 }));
 
 describe("syncGitHubToDatabase", () => {
@@ -36,6 +37,15 @@ describe("syncGitHubToDatabase", () => {
 
     await expect(first).rejects.toThrow("앞 동기화 실패");
     await expect(second).resolves.toEqual({ commitSha: "head-sha" });
+  });
+
+  it("글이 바뀌었음을 알리는 콜백을 동기화 서비스에 넘긴다", async () => {
+    const options = { onPostsChanged: vi.fn() };
+    syncMock.mockReset().mockResolvedValue({ commitSha: "head-sha" });
+
+    await syncGitHubToDatabase(options);
+
+    expect(createSyncServiceMock).toHaveBeenLastCalledWith(options);
   });
 });
 

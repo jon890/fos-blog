@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getRepositories } from "@/infra/db/repositories";
 import {
   computeFolderPaths,
+  decodePathSegment,
   normalizeCategoryPathSegments,
 } from "@/lib/path-utils";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
@@ -32,43 +33,36 @@ interface FolderPageProps {
   }>;
 }
 
-type FolderContents = Awaited<
-  ReturnType<ReturnType<typeof getRepositories>["folder"]["getFolderContents"]>
->;
-
 type CrossCategoryPosts = Awaited<
   ReturnType<ReturnType<typeof getRepositories>["post"]["getCrossCategoryPosts"]>
 >;
 
-const getCachedFolderContents = cache(
-  async (folderPath: string): Promise<FolderContents> => {
-    try {
-      const { folder } = getRepositories();
-      return await folder.getFolderContents(folderPath);
-    } catch (error) {
-      log.warn(
-        { err: error instanceof Error ? error : new Error(String(error)) },
-        "Database not available",
-      );
-      return { folders: [], posts: [], readme: null };
-    }
-  },
-);
+// 조회 실패를 빈 폴더로 바꾸지 않고 던진다. 바꾸면 살아 있는 카테고리가 404 로 캐시된다.
+const getCachedFolderPage = cache(async (folderPath: string) => {
+  const { folder, post } = getRepositories();
+  const { folders, posts, readme } = await folder.getFolderContents(folderPath);
+  const hasOwnContent = folders.length > 0 || posts.length > 0 || Boolean(readme);
 
-const getCachedCrossCategoryPosts = cache(
-  async (folderPath: string): Promise<CrossCategoryPosts> => {
-    try {
-      const { post } = getRepositories();
-      return await post.getCrossCategoryPosts(folderPath);
-    } catch (error) {
-      log.warn(
-        { err: error instanceof Error ? error : new Error(String(error)) },
-        "getCrossCategoryPosts 실패 — cross-post 없이 렌더",
-      );
-      return [];
-    }
-  },
-);
+  let crossPosts: CrossCategoryPosts = [];
+  try {
+    crossPosts = await post.getCrossCategoryPosts(folderPath);
+  } catch (error) {
+    // 폴더 자체의 내용이 없으면 교차 글만 있는 카테고리인지 없는 카테고리인지 알 수 없다.
+    if (!hasOwnContent) throw error;
+    log.warn(
+      { err: error instanceof Error ? error : new Error(String(error)) },
+      "getCrossCategoryPosts 실패 — cross-post 없이 렌더",
+    );
+  }
+
+  return {
+    folders,
+    posts,
+    readme,
+    mergedPosts: mergePostsByPath(posts, crossPosts),
+    exists: hasOwnContent || crossPosts.length > 0,
+  };
+});
 
 function mergePostsByPath(posts: CrossCategoryPosts, crossPosts: CrossCategoryPosts): CrossCategoryPosts {
   const seen = new Set(posts.map((p) => p.path));
@@ -79,15 +73,13 @@ export async function generateMetadata({
   params,
 }: FolderPageProps): Promise<Metadata> {
   const resolvedParams = await params;
-  const pathSegments = resolvedParams.path.map(decodeURIComponent);
+  const pathSegments = resolvedParams.path.map(decodePathSegment);
   const currentFolder = pathSegments[pathSegments.length - 1];
   const folderPath = pathSegments.join("/");
 
-  const { folders, posts, readme } = await getCachedFolderContents(folderPath);
-  const crossPosts = await getCachedCrossCategoryPosts(folderPath);
-  const mergedPosts = mergePostsByPath(posts, crossPosts);
+  const { posts, readme, exists } = await getCachedFolderPage(folderPath);
 
-  if (folders.length === 0 && mergedPosts.length === 0 && !readme) {
+  if (!exists) {
     return {
       title: "카테고리를 찾을 수 없습니다 | FOS Study",
       robots: { index: false, follow: false },
@@ -139,14 +131,17 @@ export async function generateStaticParams() {
 
 export default async function FolderPage({ params }: FolderPageProps) {
   const resolvedParams = await params;
-  const pathSegments = resolvedParams.path.map(decodeURIComponent);
+  const pathSegments = resolvedParams.path.map(decodePathSegment);
   const folderPath = pathSegments.join("/");
   const category = pathSegments[0];
   const currentFolder = pathSegments[pathSegments.length - 1];
 
-  const { folders, posts, readme } = await getCachedFolderContents(folderPath);
-  const crossPosts = await getCachedCrossCategoryPosts(folderPath);
-  const mergedPosts = mergePostsByPath(posts, crossPosts);
+  const { folders, readme, mergedPosts, exists } =
+    await getCachedFolderPage(folderPath);
+  if (!exists) {
+    notFound();
+  }
+
   let glossaryTerms: Awaited<
     ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>
   > = [];
@@ -159,10 +154,6 @@ export default async function FolderPage({ params }: FolderPageProps) {
         "Glossary 조회 실패 — README를 tooltip 없이 렌더",
       );
     }
-  }
-
-  if (folders.length === 0 && mergedPosts.length === 0 && !readme) {
-    notFound();
   }
 
   const breadcrumbJsonLdItems = [

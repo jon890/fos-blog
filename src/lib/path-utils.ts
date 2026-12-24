@@ -1,3 +1,14 @@
+/**
+ * URL 세그먼트를 복원한다. `100%` 처럼 디코딩할 수 없는 값은 그대로 돌려준다.
+ */
+export function decodePathSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export function seriesHref(name: string): string {
   return `/series/${encodeURIComponent(name)}`;
 }

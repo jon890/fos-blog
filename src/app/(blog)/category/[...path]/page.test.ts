@@ -40,7 +40,6 @@ vi.mock("@/services", () => ({
   createGlossaryService: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/components/MarkdownRenderer", () => ({ MarkdownRenderer: vi.fn() }));
 vi.mock("@/components/JsonLd", () => ({ BreadcrumbJsonLd: vi.fn() }));
 vi.mock("@/components/Breadcrumb", () => ({ Breadcrumb: vi.fn() }));
@@ -52,7 +51,7 @@ vi.mock("@/components/SubfolderCard", () => ({ SubfolderCard: vi.fn() }));
 vi.mock("@/components/PostCard", () => ({ PostCard: vi.fn() }));
 vi.mock("@/components/ReadmeFrame", () => ({ ReadmeFrame: vi.fn() }));
 
-import { generateMetadata } from "./page";
+import FolderPage, { generateMetadata } from "./page";
 
 const directPost = {
   title: "글",
@@ -119,5 +118,45 @@ describe("category generateMetadata", () => {
     const metadata = await generateMetadata({ params });
 
     expect(metadata.robots).toBeUndefined();
+  });
+});
+
+describe("카테고리 페이지의 없는 폴더와 조회 실패", () => {
+  const emptyFolder = { folders: [], posts: [], readme: null };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getFolderContents.mockResolvedValue(emptyFolder);
+    mocks.getCrossCategoryPosts.mockResolvedValue([]);
+  });
+
+  it("폴더와 글이 모두 없으면 404 로 응답한다", async () => {
+    await expect(FolderPage({ params })).rejects.toMatchObject({
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+    });
+  });
+
+  // 빈 폴더로 바꾸면 살아 있는 카테고리가 404 와 noindex 로 캐시된다.
+  it("폴더 조회가 실패하면 404 로 바꾸지 않고 오류를 그대로 던진다", async () => {
+    mocks.getFolderContents.mockRejectedValue(new Error("db down"));
+
+    await expect(FolderPage({ params })).rejects.toThrow("db down");
+    await expect(generateMetadata({ params })).rejects.toThrow("db down");
+  });
+
+  it("폴더가 비었는데 교차 글 조회가 실패하면 404 로 단정하지 않는다", async () => {
+    mocks.getCrossCategoryPosts.mockRejectedValue(new Error("db down"));
+
+    await expect(FolderPage({ params })).rejects.toThrow("db down");
+  });
+
+  it("폴더에 글이 있으면 교차 글 조회가 실패해도 페이지를 보여준다", async () => {
+    mocks.getFolderContents.mockResolvedValue({
+      ...emptyFolder,
+      posts: [directPost],
+    });
+    mocks.getCrossCategoryPosts.mockRejectedValue(new Error("db down"));
+
+    await expect(FolderPage({ params })).resolves.toBeTruthy();
   });
 });

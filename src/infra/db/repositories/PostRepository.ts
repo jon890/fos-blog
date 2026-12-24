@@ -195,6 +195,26 @@ export class PostRepository extends BaseRepository {
     return exists[0].id;
   }
 
+  /** 동기화가 저장된 글과 GitHub 파일을 비교할 값. 비활성 글도 돌려준다. */
+  async getSyncState(path: string): Promise<{
+    id: number;
+    path: string;
+    sha: string | null;
+    isActive: boolean;
+  } | null> {
+    const rows = await this.db
+      .select({
+        id: posts.id,
+        path: posts.path,
+        sha: posts.sha,
+        isActive: posts.isActive,
+      })
+      .from(posts)
+      .where(eq(posts.path, path))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
   async getPost(
     slug: string,
   ): Promise<{ content: string; post: PostData } | null> {
@@ -363,11 +383,12 @@ export class PostRepository extends BaseRepository {
     }));
   }
 
+  /** 활성 글을 내렸으면 true. 글이 없거나 이미 내려가 있으면 false. */
   async deactive(filePath: string): Promise<boolean> {
     const result = await this.db
       .update(posts)
       .set({ isActive: false })
-      .where(eq(posts.path, filePath));
+      .where(and(eq(posts.path, filePath), eq(posts.isActive, true)));
 
     const success = Boolean(result[0].affectedRows === 1);
     return success;

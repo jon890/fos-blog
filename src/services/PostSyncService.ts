@@ -31,13 +31,18 @@ type PostRepo = Pick<
   | "deactivateByIds"
   | "getAllForSync"
   | "getAllWithContent"
-  | "getPostId"
+  | "getSyncState"
   | "update"
 >;
 
 export type SyncedPageChange = {
   path: string;
   operation: "upsert" | "delete";
+};
+
+export type PostSyncOptions = {
+  /** 글을 추가, 수정, 비활성화한 직후 부른다. 같은 내용을 다시 저장하면 부르지 않는다. 뒤 단계가 실패해도 호출한 쪽이 변경을 알 수 있다. */
+  onPostsChanged?: () => void;
 };
 
 export type PostSyncResult = {
@@ -53,6 +58,13 @@ type DerivedFieldRefreshResult = {
   total: number;
   titles: { updated: number; skipped: number };
   descriptions: { updated: number; skipped: number };
+};
+
+type PostSyncState = {
+  id: number;
+  path: string;
+  sha: string | null;
+  isActive: boolean;
 };
 
 type PostSource = {
@@ -165,6 +177,7 @@ export class PostSyncService {
   constructor(
     private postRepo: PostRepo,
     private githubApi: GithubApi,
+    private options: PostSyncOptions = {},
   ) {}
 
   async syncAll(headSha: string): Promise<PostSyncResult> {
@@ -196,7 +209,7 @@ export class PostSyncService {
         file.path,
         await this.fetchSource(file.path),
         repositoryFolderPaths,
-        existing?.id,
+        existing,
       );
       if (postId !== undefined) updatedPostIds.add(postId);
       if (outcome === "added") added++;
@@ -220,6 +233,7 @@ export class PostSyncService {
       postsToDeactivate.map((post) => post.id),
     );
     if (deleted > 0) {
+      this.options.onPostsChanged?.();
       changedPosts.push(
         ...postsToDeactivate.map((post) => ({
           path: post.path,
@@ -273,8 +287,10 @@ export class PostSyncService {
       if (file.status === "removed") {
         if (await this.postRepo.deactive(file.filename)) {
           deleted++;
-          changedPosts.push({ path: file.filename, operation: "delete" });
+          this.options.onPostsChanged?.();
         }
+        // 앞 동기화가 글만 내리고 실패했을 수 있어, 이미 내려간 글도 역참조 정리 대상에 넣는다.
+        changedPosts.push({ path: file.filename, operation: "delete" });
         log.info({ filename: file.filename }, `삭제: ${file.filename}`);
         continue;
       }
@@ -282,11 +298,12 @@ export class PostSyncService {
       if (file.status === "renamed" && file.previous_filename) {
         if (await this.postRepo.deactive(file.previous_filename)) {
           deleted++;
-          changedPosts.push({
-            path: file.previous_filename,
-            operation: "delete",
-          });
+          this.options.onPostsChanged?.();
         }
+        changedPosts.push({
+          path: file.previous_filename,
+          operation: "delete",
+        });
         log.info(
           { filename: file.previous_filename },
           `이름 변경(삭제): ${file.previous_filename}`,
@@ -380,7 +397,7 @@ export class PostSyncService {
     filePath: string,
     source: PostSource | null,
     repositoryFolderPaths: ReadonlySet<string> | null,
-    knownPostId?: number,
+    knownPost?: PostSyncState,
   ): Promise<UpsertResult> {
     if (!source) return { outcome: "skipped" };
     const { fileData, commitDates } = source;
@@ -405,10 +422,10 @@ export class PostSyncService {
     );
     const categories = mergeCategories(category, frontMatter.categories);
 
-    const existingPostId = knownPostId ?? await this.postRepo.getPostId(filePath);
+    const existing = knownPost ?? await this.postRepo.getSyncState(filePath);
 
-    if (existingPostId != null) {
-      await this.postRepo.update(existingPostId, {
+    if (existing) {
+      await this.postRepo.update(existing.id, {
         title,
         path: filePath,
         slug: filePath,
@@ -426,7 +443,16 @@ export class PostSyncService {
         isActive: true,
         updatedAt: commitDates?.updatedAt ?? new Date(),
       });
-      return { outcome: "updated", postId: existingPostId };
+      // 앞 동기화가 뒤 단계에서 실패하면 이미 저장한 글을 다시 저장한다.
+      // 대소문자만 바뀐 글은 sha 가 같아도 경로가 다르다.
+      if (
+        !existing.isActive ||
+        existing.sha !== fileData.sha ||
+        existing.path !== filePath
+      ) {
+        this.options.onPostsChanged?.();
+      }
+      return { outcome: "updated", postId: existing.id };
     } else {
       await this.postRepo.create({
         title,
@@ -448,6 +474,7 @@ export class PostSyncService {
           updatedAt: commitDates.updatedAt,
         }),
       });
+      this.options.onPostsChanged?.();
       return { outcome: "added" };
     }
   }

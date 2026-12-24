@@ -23,7 +23,7 @@ function makeMocks() {
     deactivateByIds: vi.fn().mockResolvedValue(0),
     getAllForSync: vi.fn().mockResolvedValue([]),
     getAllWithContent: vi.fn().mockResolvedValue([]),
-    getPostId: vi.fn().mockResolvedValue(null),
+    getSyncState: vi.fn().mockResolvedValue(null),
     update: vi.fn().mockResolvedValue(undefined),
   };
   const githubApi: ConstructorParameters<typeof PostSyncService>[1] = {
@@ -128,6 +128,120 @@ describe("PostSyncService", () => {
     ]);
   });
 
+  it("증분 동기화에서 글을 내리면 뒤 단계가 실패해도 변경을 알린다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.deactive).mockResolvedValue(true);
+    vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
+
+    const sync = new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "removed", filename: "AI/gone.md" }], "head-sha");
+
+    await expect(sync).rejects.toThrow("실패");
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("전체 동기화에서 사라진 글을 내리면 뒤 단계가 실패해도 변경을 알린다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.getAllForSync).mockResolvedValue([
+      { id: 2, path: "AI/gone.md", sha: "old-sha", isActive: true },
+    ]);
+    vi.mocked(postRepo.deactivateByIds).mockResolvedValue(1);
+    vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
+
+    const sync = new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncAll("head-sha");
+
+    await expect(sync).rejects.toThrow("실패");
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("이름이 바뀐 글의 이전 경로를 내릴 때도 변경을 알린다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.deactive).mockResolvedValue(true);
+
+    await new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged(
+      [
+        {
+          status: "renamed",
+          filename: "AI/new.md",
+          previous_filename: "AI/old.md",
+        },
+      ],
+      "head-sha",
+    );
+
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["새 글을 추가하면", null],
+    ["기존 글을 수정하면", { id: 7, path: "AI/new.md", sha: "old-sha", isActive: true }],
+    ["내려간 글을 되살리면", { id: 7, path: "AI/new.md", sha: "sha", isActive: false }],
+  ])("%s 뒤 단계가 실패해도 변경을 알린다", async (_name, state) => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.getSyncState).mockResolvedValue(state);
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({
+      content: "# 제목",
+      sha: "sha",
+    });
+    vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
+
+    const sync = new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "added", filename: "AI/new.md" }], "head-sha");
+
+    await expect(sync).rejects.toThrow("실패");
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("이미 저장한 글을 다시 처리하면 변경은 알리지 않고 역참조 정리 대상에는 남긴다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.getSyncState).mockResolvedValue({
+      id: 7,
+      path: "AI/a.md",
+      sha: "sha",
+      isActive: true,
+    });
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({
+      content: "# 제목",
+      sha: "sha",
+    });
+
+    const result = await new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "modified", filename: "AI/a.md" }], "head-sha");
+
+    expect(result.changedPosts).toEqual([
+      { path: "AI/a.md", operation: "upsert" },
+    ]);
+    expect(onPostsChanged).not.toHaveBeenCalled();
+  });
+
+  it("이미 내려간 글을 다시 처리하면 변경은 알리지 않고 역참조 정리 대상에는 남긴다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+
+    const result = await new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "removed", filename: "AI/gone.md" }], "head-sha");
+
+    expect(result.deleted).toBe(0);
+    expect(result.changedPosts).toEqual([
+      { path: "AI/gone.md", operation: "delete" },
+    ]);
+
+    expect(onPostsChanged).not.toHaveBeenCalled();
+  });
+
   it("syncChanged는 README removed 이벤트도 기존 동작대로 비활성화한다", async () => {
     const { postRepo, githubApi } = makeMocks();
     vi.mocked(postRepo.deactive).mockResolvedValue(true);
@@ -190,7 +304,12 @@ describe("PostSyncService", () => {
       content: "---\ncategories: [study/RAG]\n---\n# 제목",
       sha: "sha",
     });
-    vi.mocked(postRepo.getPostId).mockResolvedValue(7);
+    vi.mocked(postRepo.getSyncState).mockResolvedValue({
+      id: 7,
+      path: "AI/intro.md",
+      sha: "old-sha",
+      isActive: true,
+    });
 
     await new PostSyncService(postRepo, githubApi).syncChanged(
       [{ status: "modified", filename: "AI/intro.md" }],
@@ -229,7 +348,12 @@ describe("PostSyncService", () => {
 
   it("유효하지 않은 thumbnail은 null로 기존 글에 저장하고 upsert는 계속한다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    vi.mocked(postRepo.getPostId).mockResolvedValue(7);
+    vi.mocked(postRepo.getSyncState).mockResolvedValue({
+      id: 7,
+      path: "AI/intro.md",
+      sha: "old-sha",
+      isActive: true,
+    });
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "---\nthumbnail: https://example.com/cover.png\n---\n# 제목",
       sha: "sha",
@@ -353,8 +477,9 @@ function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
     },
     deactive: async (path) => {
       const row = find(path);
-      if (row) row.isActive = false;
-      return row !== undefined;
+      if (!row?.isActive) return false;
+      row.isActive = false;
+      return true;
     },
     deactivateByIds: async (ids) => {
       const targets = rows.filter((row) => ids.includes(row.id));
@@ -363,7 +488,10 @@ function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
     },
     getAllForSync: async () => rows.map((row) => ({ ...row })),
     getAllWithContent: async () => [],
-    getPostId: async (path) => find(path)?.id ?? null,
+    getSyncState: async (path) => {
+      const row = find(path);
+      return row ? { ...row } : null;
+    },
     update: async (id, values) => {
       Object.assign(rows.find((row) => row.id === id) ?? {}, values);
     },
@@ -396,15 +524,19 @@ describe("PostSyncService 글 유실 방지", () => {
     const rows: StoredPost[] = [
       { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
     ];
+    const onPostsChanged = vi.fn();
     const service = new PostSyncService(
       makeCaseInsensitivePostRepo(rows),
       makeGithubApi("AI/intro.md"),
+      { onPostsChanged },
     );
 
     const result = await service.syncAll("head-sha");
 
     expect(rows).toMatchObject([renamedPost]);
     expect(result.deleted).toBe(0);
+    // sha 가 같아도 주소가 바뀌었으므로 캐시를 비우도록 알린다.
+    expect(onPostsChanged).toHaveBeenCalledOnce();
   });
 
   it("증분 동기화는 대소문자만 바뀐 rename의 새 경로를 저장한다", async () => {
