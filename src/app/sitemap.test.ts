@@ -4,18 +4,14 @@ const mocks = vi.hoisted(() => ({
   getCategories: vi.fn(),
   getReadmeLengths: vi.fn(),
   getAllPostsForSitemap: vi.fn(),
-  warn: vi.fn(),
+  unstableCache: vi.fn((callback: () => Promise<unknown>) => callback),
 }));
 
 vi.mock("@/env", () => ({
   env: { NEXT_PUBLIC_SITE_URL: "https://example.com" },
 }));
 
-vi.mock("@/lib/logger", () => ({
-  default: {
-    child: vi.fn().mockReturnValue({ warn: mocks.warn }),
-  },
-}));
+vi.mock("next/cache", () => ({ unstable_cache: mocks.unstableCache }));
 
 vi.mock("@/infra/db/repositories", () => ({
   getRepositories: vi.fn(() => ({
@@ -25,7 +21,10 @@ vi.mock("@/infra/db/repositories", () => ({
   })),
 }));
 
-import sitemap from "./sitemap";
+import sitemap, { dynamic } from "./sitemap";
+
+// 모듈을 불러올 때 한 번만 부르므로 clearAllMocks 가 지우기 전에 옮겨 둔다.
+const cacheOptions = mocks.unstableCache.mock.calls.map((call: unknown[]) => call[2]);
 
 const now = new Date("2026-08-10T00:00:00.000Z");
 
@@ -151,16 +150,22 @@ describe("sitemap", () => {
     expect(urls).toContain("https://example.com/category/ai");
   });
 
-  it("Repository 조회가 실패하면 정적 페이지만 반환한다", async () => {
-    const error = new Error("DB down");
-    mocks.getCategories.mockRejectedValue(error);
+  it.each([
+    ["카테고리", mocks.getCategories],
+    ["폴더 README", mocks.getReadmeLengths],
+    ["글", mocks.getAllPostsForSitemap],
+  ])(
+    "%s 조회가 실패하면 글이 빠진 sitemap 을 돌려주지 않고 오류를 던진다",
+    async (_name, query) => {
+      const error = new Error("DB down");
+      query.mockRejectedValue(error);
 
-    const result = await sitemap();
+      await expect(sitemap()).rejects.toBe(error);
+    },
+  );
 
-    expect(result).toHaveLength(6);
-    expect(mocks.warn).toHaveBeenCalledWith(
-      { err: error },
-      "Failed to fetch dynamic sitemap data",
-    );
+  it("빌드 때 미리 만들지 않고 요청 때 만든 결과를 60초 동안 캐시한다", () => {
+    expect(dynamic).toBe("force-dynamic");
+    expect(cacheOptions).toEqual([{ revalidate: 60 }]);
   });
 });
