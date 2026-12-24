@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Home, Search } from "lucide-react";
-import { Metadata } from "next";
+
+import { Wrap } from "@/components/ui/wrap";
+import { SectionTitle } from "@/components/ui/section-title";
+import { TOPICS } from "@/lib/category-meta";
+import { SITE } from "@/lib/site";
+import { NotFoundSearch } from "./not-found-search";
 
 export const metadata: Metadata = {
   title: "페이지를 찾을 수 없습니다",
@@ -10,34 +15,65 @@ export const metadata: Metadata = {
   twitter: { images: [] },
 };
 
+const { etc, ...NAMED_TOPICS } = TOPICS;
+
+// 표에 없는 폴더를 묶은 "그 밖의 글" 은 폴더가 없으므로 주제 목록으로 보낸다.
+const TOPIC_LINKS = [
+  ...Object.entries(NAMED_TOPICS).map(([folder, topic]) => ({
+    ...topic,
+    href: `/category/${folder.toLowerCase()}`,
+  })),
+  { ...etc, href: "/categories" },
+];
+
+/**
+ * 없는 주소의 화면. DB 를 읽지 않는다. Next 가 이 화면을 다른 모든 화면의 응답에도 담기 때문이다.
+ *
+ * 없는 글처럼 공개 화면 안에서 열리면 공개 레이아웃의 머리가 있고, 라우트가 없는 주소로 열리면 없다.
+ * 머리가 없을 때만 블로그 이름을 보인다.
+ */
 export default function NotFound() {
   return (
-    <div className="container mx-auto px-4 py-24">
-      <div className="text-center max-w-md mx-auto">
-        <div className="text-6xl mb-6">📭</div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-          페이지를 찾을 수 없습니다
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400 mb-8">
-          요청하신 페이지가 존재하지 않거나 이동되었을 수 있습니다.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-          >
-            <Home className="w-4 h-4" />
-            <span>홈으로 가기</span>
+    <>
+      <div className="border-b border-line in-[.site]:hidden">
+        <Wrap className="flex h-[84px] items-center phone:h-[66px]">
+          <Link href="/" className="font-serif text-[23px] font-bold tracking-[-0.022em]">
+            {SITE.name}
           </Link>
-          <Link
-            href="/categories"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          >
-            <Search className="w-4 h-4" />
-            <span>카테고리 둘러보기</span>
+        </Wrap>
+      </div>
+      <Wrap className="pt-16 pb-[120px] in-[.site]:pb-0 phone:pt-10">
+        <SectionTitle size="page">페이지를 찾을 수 없습니다</SectionTitle>
+        <p className="mt-2.5 text-[18px] text-mut">
+          주소가 바뀌었거나 없는 페이지입니다. 낱말로 찾거나 주제에서 골라 보세요.
+        </p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <NotFoundSearch />
+          <Link href="/posts/latest" className="font-semibold text-link underline underline-offset-[6px]">
+            모든 글 보기
+          </Link>
+          <Link href="/" className="font-semibold text-link underline underline-offset-[6px]">
+            첫 화면으로 가기
           </Link>
         </div>
-      </div>
-    </div>
+
+        <section className="mt-16">
+          <SectionTitle size="aside">주제</SectionTitle>
+          <ul className="grid grid-cols-3 gap-x-12 tablet:grid-cols-2 phone:grid-cols-1">
+            {TOPIC_LINKS.map((topic) => (
+              <li key={topic.href} className="border-b border-line">
+                <Link
+                  href={topic.href}
+                  className="flex min-h-12 items-center gap-3 text-[16px] decoration-amber decoration-2 underline-offset-[6px] hover:underline"
+                >
+                  <i aria-hidden className="size-3 shrink-0" style={{ backgroundColor: topic.color }} />
+                  {topic.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Wrap>
+    </>
   );
 }
