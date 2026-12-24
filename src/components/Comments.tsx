@@ -53,7 +53,7 @@ export function Comments({ postSlug }: CommentsProps) {
     return () => { isMounted = false; };
   }, [postSlug]);
 
-  const handleCreate = async (values: CommentFormValues) => {
+  const handleCreate = async (values: CommentFormValues): Promise<boolean> => {
     try {
       const res = await fetch("/api/comments", {
         method: "POST",
@@ -64,13 +64,14 @@ export function Comments({ postSlug }: CommentsProps) {
       if (res.ok) {
         setComments((prev) => [data.comment, ...prev]);
         toast.success("댓글이 등록되었습니다");
-      } else {
-        toast.error(friendlyError(data.code));
+        return true;
       }
+      toast.error(friendlyError(data.code));
     } catch (error) {
       console.error("[comments] create failed", error);
       toast.error("댓글 등록에 실패했습니다. 잠시 후 다시 시도해주세요.");
     }
+    return false;
   };
 
   const handleEdit = async (values: CommentFormValues) => {
