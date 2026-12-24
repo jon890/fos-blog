@@ -356,8 +356,15 @@ export class PostRepository extends BaseRepository {
       }
     }
 
-    // Fallback: LIKE 검색
-    const searchTerm = `%${searchQuery}%`;
+    // LIKE 검색. 인덱스 검색과 같이 모든 낱말이 든 글을 찾는다.
+    const wordConditions = words.map((word) => {
+      const searchTerm = `%${word}%`;
+      return or(
+        like(posts.title, searchTerm),
+        like(posts.content, searchTerm),
+        like(posts.description, searchTerm),
+      );
+    });
 
     const result = await this.db
       .select({
@@ -372,14 +379,7 @@ export class PostRepository extends BaseRepository {
       })
       .from(posts)
       .where(
-        and(
-          eq(posts.isActive, true),
-          or(
-            like(posts.title, searchTerm),
-            like(posts.content, searchTerm),
-            like(posts.description, searchTerm),
-          ),
-        ),
+        and(eq(posts.isActive, true), ...wordConditions),
       )
       .orderBy(desc(posts.updatedAt))
       .limit(limit);

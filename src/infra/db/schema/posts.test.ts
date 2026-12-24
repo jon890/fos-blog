@@ -34,6 +34,8 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("posts 본문 컬럼과 검색
   beforeAll(async () => {
     fixture = await createTestDatabase();
     await migrateTestDatabase(fixture);
+    // 앞선 실행이 인덱스를 지운 채 끊겼어도 다시 돌 수 있게 한다.
+    await runMigrationFile("0014_posts_search_fulltext_index");
     await fixture.db.delete(posts).where(inArray(posts.path, [existingPath, longPath]));
   }, 30_000);
 
@@ -83,8 +85,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("posts 본문 컬럼과 검색
     },
   );
 
-  it("인덱스가 놓치는 기호가 든 검색어도 글을 찾는다", async () => {
-    const result = await new PostRepository(fixture!.db).searchPosts("java api, N+1");
-    expect(result.map((post) => post.path)).toContain(existingPath);
-  });
+  it.each(["쀍검증 N+1", "N+1 쀍검증", "쀍검증 락"])(
+    "인덱스가 놓치는 기호나 한 글자가 든 검색어도 떨어진 낱말을 모두 찾는다: %s",
+    async (query) => {
+      const result = await new PostRepository(fixture!.db).searchPosts(query);
+      expect(result.map((post) => post.path)).toEqual([existingPath]);
+    },
+  );
 });

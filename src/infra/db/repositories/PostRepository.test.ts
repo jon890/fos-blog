@@ -377,7 +377,8 @@ describe("PostRepository.searchPosts", () => {
       await repo.searchPosts(query);
       expect(db.where).toHaveBeenCalledTimes(1);
       expect(usesFulltext(db)).toBe(false);
-      expect(flattenSqlTokens(db.where.mock.calls[0][0])).toContain(`%${query}%`);
+      const tokens = flattenSqlTokens(db.where.mock.calls[0][0]);
+      for (const word of query.split(" ")) expect(tokens).toContain(`%${word}%`);
     },
   );
 
