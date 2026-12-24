@@ -387,8 +387,9 @@ describe("PostSyncService", () => {
     expect(postRepo.create).toHaveBeenCalledOnce();
   });
 
-  it("refreshDerivedFields는 달라진 제목과 요약만 한 번에 보정한다", async () => {
+  it("refreshDerivedFields는 달라진 제목과 요약만 한 번에 보정하고 수정일은 지킨다", async () => {
     const { postRepo, githubApi } = makeMocks();
+    const updatedAt = new Date("2026-01-02T03:04:05Z");
     vi.mocked(postRepo.getAllWithContent).mockResolvedValue([
       {
         id: 1,
@@ -396,6 +397,7 @@ describe("PostSyncService", () => {
         title: "이전 제목",
         description: "같은 요약",
         content: "# 새 제목\n\n같은 요약",
+        updatedAt,
       },
       {
         id: 2,
@@ -403,6 +405,7 @@ describe("PostSyncService", () => {
         title: "같은 제목",
         description: "이전 요약",
         content: "# 같은 제목\n\n새 요약",
+        updatedAt,
       },
       {
         id: 3,
@@ -410,6 +413,7 @@ describe("PostSyncService", () => {
         title: "이전 제목",
         description: "이전 요약",
         content: "# 새 제목\n\n새 요약",
+        updatedAt,
       },
       {
         id: 4,
@@ -417,6 +421,7 @@ describe("PostSyncService", () => {
         title: "같은 제목",
         description: "같은 요약",
         content: "# 같은 제목\n\n같은 요약",
+        updatedAt,
       },
       {
         id: 5,
@@ -424,6 +429,7 @@ describe("PostSyncService", () => {
         title: "제목",
         description: "요약",
         content: null,
+        updatedAt,
       },
     ]);
 
@@ -441,13 +447,16 @@ describe("PostSyncService", () => {
     expect(postRepo.update).toHaveBeenCalledTimes(3);
     expect(postRepo.update).toHaveBeenNthCalledWith(1, 1, {
       title: "새 제목",
+      updatedAt,
     });
     expect(postRepo.update).toHaveBeenNthCalledWith(2, 2, {
       description: "새 요약",
+      updatedAt,
     });
     expect(postRepo.update).toHaveBeenNthCalledWith(3, 3, {
       title: "새 제목",
       description: "새 요약",
+      updatedAt,
     });
   });
 });
