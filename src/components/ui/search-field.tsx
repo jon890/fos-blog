@@ -13,7 +13,7 @@ export function SearchField({ label, className, ...props }: SearchFieldProps) {
   return (
     <label
       className={cn(
-        "flex h-[54px] max-w-[560px] items-center gap-3 border-b-2 border-ink focus-within:border-link",
+        "flex h-[54px] max-w-[560px] items-center gap-3 border-b-2 border-ink outline-offset-3 outline-focus focus-within:border-link has-[:focus-visible]:outline-3",
         className,
       )}
     >

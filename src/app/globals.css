@@ -26,6 +26,8 @@
   --color-link: #1b45ae;
   --color-red: #c93a27;
   --color-amber: #f5b52d;
+  /* 포커스 테두리. 놓이는 바탕마다 값이 다르다. 아래 "포커스 색" 을 본다 */
+  --color-focus: #a86a00;
   --color-code: #18202a;
   --color-code-ink: #e3e9ef;
 
@@ -87,6 +89,7 @@
   --color-field: #17357f;
   --color-link: #9dbcff;
   --color-red: #ff8a73;
+  --color-focus: #f5b52d;
   --color-code: #0a0f15;
 }
 
@@ -216,7 +219,7 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-amber);
+    outline: 3px solid var(--color-focus);
     outline-offset: 3px;
   }
 }
@@ -229,6 +232,17 @@
   z-index: 5;
   border-bottom-color: transparent;
   color: var(--color-on-field);
+}
+
+/* 포커스 색. 코발트 위에서는 amber, 주제 색 위에서는 흰색이다.
+ * 밝은 주제 색(java, architecture, javascript) 위의 amber 는 3:1 에 못 미친다. */
+[data-head="over"],
+.site:has([data-head="over"]) .site-head {
+  --color-focus: var(--color-amber);
+}
+[data-head="over"][data-ground="topic"],
+.site:has([data-ground="topic"]) .site-head {
+  --color-focus: var(--color-on-field);
 }
 
 /* Markdown content styles */
@@ -363,7 +377,8 @@
 .prose .code-card {
   min-width: 0;
   border: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-subtle);
+  /* 코드 색칠(github-light, github-dark)이 읽히는 바탕. 글 화면을 옮길 때 코드 토큰으로 바꾼다 */
+  background: light-dark(#ffffff, var(--color-code));
   overflow: hidden;
   margin: var(--prose-block-margin);
 }
@@ -563,7 +578,7 @@ html:not(.dark) .prose .code-card-body pre span {
   --destructive: var(--color-red);
   --border: var(--color-line);
   --input: var(--color-line);
-  --ring: var(--color-amber);
+  --ring: var(--color-focus);
 }
 
 /* === ReadmeFrame body code color (plan015) === */

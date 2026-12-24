@@ -16,6 +16,7 @@ export function FieldSection({ as: Tag = "section", color, className, style, ...
   return (
     <Tag
       data-head="over"
+      data-ground={color ? "topic" : undefined}
       className={cn("relative overflow-hidden bg-field text-on-field", className)}
       style={color ? { backgroundColor: color, ...style } : style}
       {...props}

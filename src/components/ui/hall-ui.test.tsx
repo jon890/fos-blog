@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Button } from "./button";
+import { FieldSection } from "./field-section";
 import { monthKeyOf, PostDate } from "./post-date";
 import { MonthTitle, PostLine } from "./post-line";
 import { PostMeta } from "./post-meta";
@@ -105,6 +106,21 @@ describe("찾기 입력칸", () => {
     const input = screen.getByRole("searchbox", { name: "글 찾기" });
     expect(input.getAttribute("name")).toBe("q");
     expect(input.getAttribute("placeholder")).toBe("제목으로 찾기");
+    // 입력칸이 지운 포커스 테두리를 바깥 틀이 대신 보인다
+    expect(input.closest("label")?.className).toContain("has-[:focus-visible]:outline-3");
+  });
+});
+
+describe("화면 맨 위의 색 바탕", () => {
+  it("주제 색을 넘겼을 때만 주제 바탕으로 표시한다", () => {
+    const { container } = render(
+      <>
+        <FieldSection />
+        <FieldSection color="#bf4b28" />
+      </>,
+    );
+    const grounds = [...container.querySelectorAll("[data-head=over]")].map((e) => e.getAttribute("data-ground"));
+    expect(grounds).toEqual([null, "topic"]);
   });
 });
 
