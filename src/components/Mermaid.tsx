@@ -29,6 +29,8 @@ export function Mermaid({ chart }: MermaidProps) {
       startOnLoad: false,
       theme: mermaidTheme,
       securityLevel: "loose",
+      // 끄지 않으면 문법 오류가 날 때 mermaid 가 오류 그림을 body 끝에 남긴다.
+      suppressErrorRendering: true,
       // fontFamily를 지정하지 않아 Mermaid 기본값(trebuchet ms)을 사용한다.
       // "inherit"으로 설정하면 Noto Sans KR의 글자 크기 계산이 달라 노드 내 텍스트가 잘린다.
     });
