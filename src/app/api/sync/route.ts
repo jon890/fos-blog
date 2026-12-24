@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { syncGitHubToDatabase } from "@/lib/sync-github";
 import logger from "@/lib/logger";
@@ -16,8 +17,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  let postsDeactivated = false;
+
   try {
-    const syncResult = await syncGitHubToDatabase();
+    const syncResult = await syncGitHubToDatabase({
+      onPostsDeactivated: () => {
+        postsDeactivated = true;
+      },
+    });
 
     return NextResponse.json({
       success: true,
@@ -41,6 +48,10 @@ export async function POST(request: Request) {
       },
       { status: 500 }
     );
+  } finally {
+    // 지운 글은 자기 페이지뿐 아니라 사이드바, 목록, 관련 글, sitemap 에도 나오므로 전체를 비운다.
+    // 비활성화한 뒤 다른 단계가 실패해도 글은 이미 내려갔으므로 비운다.
+    if (postsDeactivated) revalidatePath("/", "layout");
   }
 }
 

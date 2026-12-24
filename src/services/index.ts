@@ -5,12 +5,12 @@ import { CategoryRepository } from "@/infra/db/repositories/CategoryRepository";
 import { FolderRepository } from "@/infra/db/repositories/FolderRepository";
 import { SyncLogRepository } from "@/infra/db/repositories/SyncLogRepository";
 import { GlossaryRepository } from "@/infra/db/repositories/GlossaryRepository";
-import { PostSyncService } from "./PostSyncService";
+import { PostSyncService, type PostSyncOptions } from "./PostSyncService";
 import { MetadataSyncService } from "./MetadataSyncService";
 import { SyncService } from "./SyncService";
 import { GlossarySyncService } from "./GlossarySyncService";
 
-export function createSyncService(): SyncService {
+export function createSyncService(options?: PostSyncOptions): SyncService {
   const db = getDb();
   const postRepo = new PostRepository(db);
   const categoryRepo = new CategoryRepository(db);
@@ -19,7 +19,7 @@ export function createSyncService(): SyncService {
   const glossaryRepo = new GlossaryRepository(db);
 
   return new SyncService(
-    new PostSyncService(postRepo, githubApi),
+    new PostSyncService(postRepo, githubApi, options),
     new MetadataSyncService(categoryRepo, folderRepo, postRepo, githubApi),
     new GlossarySyncService(glossaryRepo, githubApi, postRepo, folderRepo),
     syncLogRepo,
@@ -28,7 +28,7 @@ export function createSyncService(): SyncService {
 }
 
 export { PostSyncService } from "./PostSyncService";
-export type { PostSyncResult, SyncedPageChange } from "./PostSyncService";
+export type { PostSyncOptions, PostSyncResult, SyncedPageChange } from "./PostSyncService";
 export { MetadataSyncService } from "./MetadataSyncService";
 export type { MetadataSyncResult } from "./MetadataSyncService";
 export { SyncService } from "./SyncService";

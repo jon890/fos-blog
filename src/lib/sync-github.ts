@@ -1,6 +1,8 @@
-import type { SyncService } from "@/services";
+import type { PostSyncOptions, SyncService } from "@/services";
 import { createSyncService } from "@/services";
 
-export async function syncGitHubToDatabase(): ReturnType<SyncService["sync"]> {
-  return createSyncService().sync();
+export async function syncGitHubToDatabase(
+  options?: PostSyncOptions,
+): ReturnType<SyncService["sync"]> {
+  return createSyncService(options).sync();
 }

@@ -40,6 +40,11 @@ export type SyncedPageChange = {
   operation: "upsert" | "delete";
 };
 
+export type PostSyncOptions = {
+  /** 글이 비활성화된 직후 부른다. 뒤 단계가 실패해도 호출한 쪽이 삭제를 알 수 있다. */
+  onPostsDeactivated?: () => void;
+};
+
 export type PostSyncResult = {
   added: number;
   updated: number;
@@ -154,6 +159,7 @@ export class PostSyncService {
   constructor(
     private postRepo: PostRepo,
     private githubApi: GithubApi,
+    private options: PostSyncOptions = {},
   ) {}
 
   async syncAll(headSha: string): Promise<PostSyncResult> {
@@ -198,6 +204,7 @@ export class PostSyncService {
       postsToDeactivate.map((post) => post.id),
     );
     if (deleted > 0) {
+      this.options.onPostsDeactivated?.();
       changedPosts.push(
         ...postsToDeactivate.map((post) => ({
           path: post.path,
@@ -241,6 +248,7 @@ export class PostSyncService {
       if (file.status === "removed") {
         if (await this.postRepo.deactive(file.filename)) {
           deleted++;
+          this.options.onPostsDeactivated?.();
           changedPosts.push({ path: file.filename, operation: "delete" });
         }
         log.info({ filename: file.filename }, `삭제: ${file.filename}`);
@@ -250,6 +258,7 @@ export class PostSyncService {
       if (file.status === "renamed" && file.previous_filename) {
         if (await this.postRepo.deactive(file.previous_filename)) {
           deleted++;
+          this.options.onPostsDeactivated?.();
           changedPosts.push({
             path: file.previous_filename,
             operation: "delete",

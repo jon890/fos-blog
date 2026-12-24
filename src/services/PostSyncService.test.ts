@@ -128,6 +128,69 @@ describe("PostSyncService", () => {
     ]);
   });
 
+  it("증분 동기화에서 글을 내리면 뒤 단계가 실패해도 삭제를 알린다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsDeactivated = vi.fn();
+    vi.mocked(postRepo.deactive).mockResolvedValue(true);
+    vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
+
+    const sync = new PostSyncService(postRepo, githubApi, {
+      onPostsDeactivated,
+    }).syncChanged([{ status: "removed", filename: "AI/gone.md" }], "head-sha");
+
+    await expect(sync).rejects.toThrow("실패");
+    expect(onPostsDeactivated).toHaveBeenCalledOnce();
+  });
+
+  it("전체 동기화에서 사라진 글을 내리면 뒤 단계가 실패해도 삭제를 알린다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsDeactivated = vi.fn();
+    vi.mocked(postRepo.getAllForSync).mockResolvedValue([
+      { id: 2, path: "AI/gone.md", sha: "old-sha", isActive: true },
+    ]);
+    vi.mocked(postRepo.deactivateByIds).mockResolvedValue(1);
+    vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
+
+    const sync = new PostSyncService(postRepo, githubApi, {
+      onPostsDeactivated,
+    }).syncAll("head-sha");
+
+    await expect(sync).rejects.toThrow("실패");
+    expect(onPostsDeactivated).toHaveBeenCalledOnce();
+  });
+
+  it("이름이 바뀐 글의 이전 경로를 내릴 때도 삭제를 알린다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsDeactivated = vi.fn();
+    vi.mocked(postRepo.deactive).mockResolvedValue(true);
+
+    await new PostSyncService(postRepo, githubApi, {
+      onPostsDeactivated,
+    }).syncChanged(
+      [
+        {
+          status: "renamed",
+          filename: "AI/new.md",
+          previous_filename: "AI/old.md",
+        },
+      ],
+      "head-sha",
+    );
+
+    expect(onPostsDeactivated).toHaveBeenCalledOnce();
+  });
+
+  it("내린 글이 없으면 삭제를 알리지 않는다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsDeactivated = vi.fn();
+
+    await new PostSyncService(postRepo, githubApi, {
+      onPostsDeactivated,
+    }).syncChanged([{ status: "removed", filename: "AI/unknown.md" }], "head-sha");
+
+    expect(onPostsDeactivated).not.toHaveBeenCalled();
+  });
+
   it("syncChanged는 README removed 이벤트도 기존 동작대로 비활성화한다", async () => {
     const { postRepo, githubApi } = makeMocks();
     vi.mocked(postRepo.deactive).mockResolvedValue(true);
