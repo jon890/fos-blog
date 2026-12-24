@@ -308,6 +308,90 @@ const hidden = true;
 
     expect(extractDescription(content)).toBe("링크 텍스트 본문");
   });
+
+  it.each([
+    [
+      "한 줄에 모은 링크",
+      "[← 이전 글: 캐시 기초](./01.md) | [다음 글: 캐시 무효화 →](./03.md) | [시리즈 목차](./README.md)",
+    ],
+    [
+      "이름표가 링크 밖에 있는 줄",
+      "**이전 글**: [캐시 기초](./01.md) · **다음 글**: [캐시 무효화](./03.md) · [시리즈 목차](./README.md)",
+    ],
+    [
+      "여러 줄로 나눈 링크",
+      "이전 글: [캐시 기초](./01.md)\n다음 글: [캐시 무효화](./03.md)\n[시리즈 목차](./README.md)",
+    ],
+    [
+      "목록으로 쓴 링크",
+      "- 이전 글: [캐시 기초](./01.md)\n- 다음 글: [캐시 무효화](./03.md)\n- [시리즈 목차](./README.md)",
+    ],
+    [
+      "이전 글이 없는 첫 글",
+      "이전 글: 없음 | 다음 글: [캐시 무효화](./03.md) | [시리즈 목차](./README.md)",
+    ],
+    [
+      "괄호가 든 제목과 주소",
+      "이전 글: [[Redis] 캐시 기초](./01_(기초).md) | [시리즈 목차](./README.md)",
+    ],
+  ])("이동 링크만 있는 줄을 제외한다: %s", (_, navigation) => {
+    expect(
+      extractDescription(`# 제목\n\n${navigation}\n\n실제 첫 문단이다.`),
+    ).toBe("실제 첫 문단이다.");
+  });
+
+  it("이동 링크 줄이 없는 글의 요약은 그대로 둔다", () => {
+    const content = "# 제목\n\n첫 문단이다.\n\n- 첫 항목\n- 둘째 항목";
+
+    expect(extractDescription(content)).toBe("첫 문단이다. 첫 항목 둘째 항목");
+  });
+
+  it.each([
+    [
+      "[이전 글](./01.md)에서 다룬 캐시를 이어서 본다.",
+      "이전 글에서 다룬 캐시를 이어서 본다.",
+    ],
+    [
+      "이전 글 [캐시 기초](./01.md)를 먼저 읽는다.",
+      "이전 글 캐시 기초를 먼저 읽는다.",
+    ],
+    ["이전 글과 다음 글의 순서를 정한다.", "이전 글과 다음 글의 순서를 정한다."],
+    [
+      "자세한 내용은\n[이전 글](./01.md)\n앞부분을 본다.",
+      "자세한 내용은 이전 글 앞부분을 본다.",
+    ],
+    ["- [다음 글을 추천하는 방법](./03.md)", "다음 글을 추천하는 방법"],
+    ["[Redis 문서](https://example.com)", "Redis 문서"],
+  ])("문장과 일반 링크의 글자는 남긴다: %s", (content, expected) => {
+    expect(extractDescription(content)).toBe(expected);
+  });
+
+  it("이동 링크 줄 뒤의 첫머리 인용에도 링크 유무 규칙을 적용한다", () => {
+    const navigation = "[이전 글](./01.md) | [다음 글](./03.md)";
+
+    expect(
+      extractDescription(
+        `${navigation}\n\n> [캐시 기초](./01.md)에서 이어진다.\n\n본문`,
+      ),
+    ).toBe("본문");
+    expect(
+      extractDescription(`${navigation}\n\n> 캐시의 정의다.\n\n본문`),
+    ).toBe("캐시의 정의다. 본문");
+  });
+
+  it("이동 링크로 시작하는 첫머리 인용은 안내문까지 제외한다", () => {
+    expect(
+      extractDescription("> [이전 글](./01.md)\n> 시리즈 안내다.\n\n본문"),
+    ).toBe("본문");
+  });
+
+  it("이동 링크 줄이 있어도 직접 적은 description을 쓴다", () => {
+    expect(
+      extractDescription(
+        "---\ndescription: 직접 적은 설명\n---\n\n[이전 글](./01.md) | [다음 글](./03.md)\n\n본문",
+      ),
+    ).toBe("직접 적은 설명");
+  });
 });
 
 // ===== getReadingTime =====
