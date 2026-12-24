@@ -13,6 +13,7 @@ import {
   loadOgLogoDataUrl,
   getCategoryHex,
   hexWithAlpha,
+  ogQueryFailedResponse,
 } from "@/lib/og";
 import type { FolderContentsResult } from "@/infra/db/types";
 
@@ -63,7 +64,7 @@ export async function GET(
     );
   }
 
-  let contents: FolderContentsResult = { posts: [], folders: [], readme: null };
+  let contents: FolderContentsResult;
   try {
     const { folder } = getRepositories();
     contents = await folder.getFolderContents(folderPath);
@@ -75,9 +76,9 @@ export async function GET(
         folderPath,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "folder contents fetch failed, rendering fallback"
+      "folder contents fetch failed"
     );
-    contents = { posts: [], folders: [], readme: null };
+    return ogQueryFailedResponse();
   }
 
   const icon = getCategoryIcon(folderPath);
