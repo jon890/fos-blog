@@ -75,8 +75,8 @@ pnpm install
 
 ## 구현 규칙
 
-구현과 리뷰는 [코드 작성과 테스트](docs/code-architecture.md#코드-작성과-테스트),
-[로깅과 오류](docs/code-architecture.md#로깅과-오류)를 기준으로 한다.
+구현과 리뷰는 [코드 작성과 테스트](docs/development-rules.md#코드-작성과-테스트),
+[로깅과 오류](docs/development-rules.md#로깅과-오류)를 기준으로 한다.
 명시적 승인 없이 새 의존성, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`를 추가하지 않는다.
 
 ## Code Review Rules
@@ -120,9 +120,9 @@ Codex 배지를 달지 못하는 리뷰어는 지적 첫 줄을 등급 표시로
 
 ### 특히 볼 것
 
-- GitHub 문서 동기화가 같은 입력을 반복해도 글을 중복으로 만들거나 잃지 않는지, `posts.path` 고유성과 `isActive` 처리를 지키는지 본다. 기준은 [콘텐츠 동기화](docs/code-architecture.md#콘텐츠-동기화)다.
-- 동기화나 DB 쓰기 뒤 페이지, RSS, 카테고리 글 수 같은 캐시가 갱신 주기 안에서 맞춰지는지 본다. 기준은 [캐시와 갱신](docs/code-architecture.md#캐시와-갱신)과 [데이터 스키마](docs/data-schema.md)의 `post_count`다.
-- Markdown 렌더링 변경이 GFM, Mermaid, KaTeX, 링크 변환, HTML 정화를 깨지 않는지 본다. 기준은 [마크다운 렌더링](docs/code-architecture.md#마크다운-렌더링)이다.
+- GitHub 문서 동기화가 같은 입력을 반복해도 글을 중복으로 만들거나 잃지 않는지, `posts.path` 고유성과 `isActive` 처리를 지키는지 본다. 기준은 [콘텐츠 동기화](docs/features/content-sync/design.md)다.
+- 동기화나 DB 쓰기 뒤 페이지, RSS, 카테고리 글 수 같은 캐시가 갱신 주기 안에서 맞춰지는지 본다. 기준은 [캐시와 갱신](docs/development-rules.md#캐시와-갱신)과 [데이터 스키마](docs/data-schema.md)의 `post_count`다.
+- Markdown 렌더링 변경이 GFM, Mermaid, KaTeX, 링크 변환, HTML 정화를 깨지 않는지 본다. 기준은 [마크다운 렌더링](docs/features/markdown-rendering/design.md)이다.
 
 ## Git과 PR
 

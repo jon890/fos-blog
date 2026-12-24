@@ -14,7 +14,7 @@ plan063 → plan061 → plan064 완료 코드가 현재 브랜치에 있어야 �
 이 plan의 phase-02 완료 코드 위에서 실행한다.
 현재 작업은 한 저장소의 구현 worktree에서만 수행하며 다른 작업자의 변경을 되돌리지 않는다.
 
-**근거 문서**: [요구사항](../../docs/prd.md#공통-관리자와-개인-학습자료-요구), [관리자 인증 설정](../../docs/code-architecture.md#관리자-인증-허용-계정-판정), [HTTP 계약](../../docs/api/study-library.md), [저장 계약](../../docs/data-schema.md), [흐름](../../docs/flow.md), [모듈 배치](../../docs/code-architecture.md).
+**근거 문서**: [요구사항](../../docs/features/study-library/spec.md), [관리자 인증 설정](../../docs/features/admin-auth/design.md#허용-계정-판정), [HTTP 계약](../../docs/api/study-library.md), [저장 계약](../../docs/features/study-library/design.md#실패와-일관성), [흐름](../../docs/features/study-library/design.md#화면과-상태), [모듈 배치](../../docs/features/study-library/design.md#책임과-경계).
 
 ## 의도 메모
 

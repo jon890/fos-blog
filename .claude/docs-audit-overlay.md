@@ -52,23 +52,24 @@ diff <(printf '%s\n' "$BODY") <(printf '%s\n' "$INDEX")
 
 ### Drizzle 스키마
 
-여러 줄로 작성된 `mysqlTable()` 선언도 잡도록 다중 행 검색을 사용한다.
-문서에서는 테이블별 제목과 인증 테이블 표의 이름을 함께 읽는다.
+`docs/data-schema.md`의 목차는 테이블이 아니라 정의 파일을 가리킨다.
+`mysqlTable()`을 선언한 파일과 목차의 링크가 같은 집합인지 대조한다.
 
 ```bash
 set -eu
 set -o pipefail
-SCHEMA_TABLES=$(rg -U --no-filename -o 'mysqlTable\(\s*"[a-z_]+"' src/infra/db/schema/*.ts | rg -o '"[a-z_]+"' | sort -u)
-DOC_TABLES=$(rg -o '^### `[a-z_]+`|^\| `auth_[a-z_]+`' docs/data-schema.md | rg -o '`[a-z_]+`' | tr -d '`' | sort -u)
-diff <(printf '%s\n' "$SCHEMA_TABLES" | tr -d '"') <(printf '%s\n' "$DOC_TABLES")
+SCHEMA_FILES=$(rg -l 'mysqlTable\(' src/infra/db/schema -g '*.ts' -g '!*.test.ts' | sort -u)
+DOC_FILES=$(rg -o '\]\(\.\./(src/infra/db/schema/[A-Za-z]+\.ts)\)' -r '$1' docs/data-schema.md | sort -u)
+diff <(printf '%s\n' "$SCHEMA_FILES") <(printf '%s\n' "$DOC_FILES")
 ```
 
-테이블 이름뿐 아니라 컬럼의 null 허용, 고유성, 기본값, 인덱스도 코드와 문서를 대조한다.
+컬럼의 뜻과 null을 허용하는 이유, 인덱스의 이유는 정의 파일의 주석에 둔다.
+주석이 코드와 `drizzle/`의 마이그레이션에 맞는지, 여러 테이블에 걸친 규칙이 기능 설계 문서와 맞는지 대조한다.
 
 ### 페이지 문서
 
 공개 페이지는 `docs/pages/`에 대응 문서를 가져야 한다.
-관리자 로그인과 홈은 기존 `docs/flow.md`와 `docs/prd.md`에서 관리하며 별도 페이지 문서를 만들지 않는다.
+관리자 페이지는 `docs/features/`의 기능 문서에서 관리하며 별도 페이지 문서를 만들지 않는다.
 
 문서 이름은 라우트 경로에서 유추되지 않는다.
 `(blog)/page.tsx`는 `home.md`, `(blog)/series/page.tsx`는 `series-index.md`이고,
@@ -91,12 +92,12 @@ catch-all 라우트는 `-detail` 접미사를 쓴다.
 | `src/app/(blog)/series/page.tsx` | `docs/pages/series-index.md` |
 | `src/app/(blog)/series/[name]/page.tsx` | `docs/pages/series-detail.md` |
 | `src/app/(blog)/tag/[name]/page.tsx` | `docs/pages/tag.md` |
-| `src/app/admin/login/page.tsx` | `docs/flow.md`, `docs/prd.md` |
-| `src/app/admin/(protected)/page.tsx` | `docs/flow.md`, `docs/prd.md` |
-| `src/app/admin/(protected)/study/page.tsx` | `docs/flow.md`, `docs/prd.md` |
-| `src/app/admin/(protected)/study/recommendations/page.tsx` | `docs/flow.md`, `docs/prd.md` |
-| `src/app/admin/(protected)/study/recommendations/[reportId]/page.tsx` | `docs/flow.md`, `docs/prd.md` |
-| `src/app/admin/(protected)/study/imports/page.tsx` | `docs/flow.md`, `docs/prd.md` |
+| `src/app/admin/login/page.tsx` | `docs/features/admin-auth/spec.md`, `docs/features/admin-auth/design.md` |
+| `src/app/admin/(protected)/page.tsx` | `docs/features/admin-auth/spec.md`, `docs/features/admin-auth/design.md` |
+| `src/app/admin/(protected)/study/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
+| `src/app/admin/(protected)/study/recommendations/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
+| `src/app/admin/(protected)/study/recommendations/[reportId]/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
+| `src/app/admin/(protected)/study/imports/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
 
 표가 라우트 집합과 어긋났는지 먼저 확인한다.
 개수 비교로는 라우트 추가와 문서 삭제가 상쇄돼 통과하므로 집합을 대조한다.

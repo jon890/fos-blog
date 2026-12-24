@@ -4,6 +4,14 @@
 
 블로그에 등록된 모든 시리즈를 한 곳에서 발견할 수 있는 진입점. plan033 의 시리즈 시스템에서 의도적으로 OOS 였던 부분을 plan047 에서 채움.
 
+## 진입점
+
+- 전역 (모든 페이지): Header `navLinks`의 "03 / 시리즈"
+- 홈: "인기 글"과 "최근 글" 사이 "시리즈" 섹션(최근 업데이트 4개)의 "시리즈 더 보기"
+
+카드를 선택하면 `/series/<name>`으로 이동하고, 그 안의 글 카드에서 글 상세로 이어진다.
+글 상세는 `ArticleHero`와 `ArticleFooter`의 시리즈 링크로 `/series/<name>`에 바로 들어간다.
+
 ## 컴포넌트 구성
 
 | 컴포넌트 | 역할 |
@@ -24,7 +32,7 @@
 ## Notes
 
 - 정렬: `latestUpdatedAt DESC` — "활발한 시리즈가 위" (plan047 결정)
-- 카드 시각 언어: `PostCard` grid variant 와 의도적 일치 — border / hover / 카테고리 chip / typography 토큰 동일. 별 컴포넌트로 분리한 이유는 도메인 차이 (ADR-028)
+- 카드 시각 언어: `PostCard` grid variant 와 의도적 일치 — border / hover / 카테고리 chip / typography 토큰 동일. 별 컴포넌트로 분리한 이유는 도메인 차이 ([ADR-028](../adr/028-series-card.md))
 - pagination 미구현 — 시리즈 수는 글 수보다 훨씬 적어 limit 없이 전체 fetch
 - URL 인코딩: `/series` 자체는 정적. 카드 클릭 시 `/series/<encodeURIComponent(name)>` 로 이동
-- 조회가 실패하면 빈 상태 메시지로 바꾸지 않는다. 처리 기준은 [캐시와 갱신](../code-architecture.md#캐시와-갱신)을 따른다
+- 조회가 실패하면 빈 상태 메시지로 바꾸지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다
