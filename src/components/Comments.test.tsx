@@ -112,4 +112,43 @@ describe("Comments", () => {
       expect(contentBox().value).toBe("쓰던 댓글");
     });
   });
+
+  describe("목록을 불러오는 중에 등록한 댓글", () => {
+    it.each([
+      { scenario: "등록 전에 조회한 목록이 늦게 와도 사라지지 않는다", listed: [1] },
+      { scenario: "등록 뒤에 조회한 목록이 와도 두 번 보이지 않는다", listed: [2, 1] },
+    ])("$scenario", async ({ listed }) => {
+      const all = [createComment(1, "첫 댓글"), createComment(2, "새 댓글")];
+      const list = createDeferred<unknown>();
+      fetchMock.mockReturnValueOnce(list.promise);
+      fetchMock.mockResolvedValueOnce(respond({ comment: all[1] }));
+      render(<Comments postSlug={POST_SLUG} />);
+
+      fillCreateForm("새 댓글");
+      fireEvent.click(screen.getByRole("button", { name: "댓글 작성" }));
+      await screen.findByRole("heading", { name: "댓글 (1)" });
+      await act(async () =>
+        list.resolve(respond({ comments: listed.map((id) => all[id - 1]) })),
+      );
+
+      expect(screen.getByRole("heading", { name: "댓글 (2)" })).toBeTruthy();
+      expect(screen.getAllByText("새 댓글", { selector: "p" })).toHaveLength(1);
+    });
+
+    it("등록 응답보다 목록이 먼저 와도 두 번 보이지 않는다", async () => {
+      const created = createComment(2, "새 댓글");
+      const list = createDeferred<unknown>();
+      const create = createDeferred<unknown>();
+      fetchMock.mockReturnValueOnce(list.promise).mockReturnValueOnce(create.promise);
+      render(<Comments postSlug={POST_SLUG} />);
+
+      fillCreateForm("새 댓글");
+      fireEvent.click(screen.getByRole("button", { name: "댓글 작성" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await act(async () => list.resolve(respond({ comments: [created] })));
+      await act(async () => create.resolve(respond({ comment: created })));
+
+      expect(screen.getByRole("heading", { name: "댓글 (1)" })).toBeTruthy();
+    });
+  });
 });

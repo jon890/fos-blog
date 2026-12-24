@@ -36,7 +36,13 @@ export function Comments({ postSlug }: CommentsProps) {
         const data = await res.json();
         if (isMounted) {
           if (res.ok) {
-            setComments(data.comments);
+            // 불러오는 중에 등록한 댓글은 이 목록에 아직 없을 수 있다.
+            const loaded: CommentData[] = data.comments;
+            const loadedIds = new Set(loaded.map((c) => c.id));
+            setComments((prev) => [
+              ...prev.filter((c) => c.postSlug === postSlug && !loadedIds.has(c.id)),
+              ...loaded,
+            ]);
           } else {
             toast.error("댓글을 불러오는데 실패했습니다. 잠시 후 다시 시도해주세요.");
           }
@@ -62,7 +68,10 @@ export function Comments({ postSlug }: CommentsProps) {
       });
       const data = await res.json();
       if (res.ok) {
-        setComments((prev) => [data.comment, ...prev]);
+        setComments((prev) => [
+          data.comment,
+          ...prev.filter((c) => c.id !== data.comment.id),
+        ]);
         toast.success("댓글이 등록되었습니다");
         return true;
       }
