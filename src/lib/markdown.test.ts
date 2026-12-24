@@ -613,6 +613,30 @@ describe("parseFrontMatter: 목록과 문자열 필드", () => {
     ]);
   });
 
+  it.each([
+    ["대괄호 목록을 여러 줄로 나눈 경우", "tags: [a,\n  b]"],
+    ["대괄호를 다음 줄에서 여는 경우", "tags:\n  [\n    a,\n    b,\n  ]"],
+    ["항목 사이에 주석 줄이 있는 경우", "tags:\n  - a\n  # 주석\n  - b"],
+    ["값 뒤에 주석이 있는 경우", "tags: [a, b] # 주석"],
+  ])("tags를 빠짐없이 읽는다: %s", (_name, lines) => {
+    const { frontMatter } = parseFrontMatter(
+      `---\n${lines}\ntitle: 제목\n---\n본문`,
+    );
+
+    expect(frontMatter.tags).toEqual(["a", "b"]);
+    expect(frontMatter.title).toBe("제목");
+  });
+
+  it("닫히지 않은 대괄호 목록은 비우고 다음 필드는 그대로 읽는다", () => {
+    const { frontMatter } = parseFrontMatter(
+      "---\ntags: [a,\ntitle: 제목\ncategories: [b]\n---\n본문",
+    );
+
+    expect(frontMatter.tags).toEqual([]);
+    expect(frontMatter.title).toBe("제목");
+    expect(frontMatter.categories).toEqual(["b"]);
+  });
+
   it("대괄호로 시작하고 끝나는 제목과 요약은 문자열로 유지한다", () => {
     const content =
       '---\ntitle: "[Java] 정리 [1편]"\ndescription: [요약]\n---\n본문';

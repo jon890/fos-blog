@@ -122,11 +122,16 @@ describe("목차와 본문 제목", () => {
       "> ## 요약",
       "## 요약",
       "## 설치",
+      "본문 각주[^b]",
+      "## 각주 제목[^a]",
+      "[^a]: 설명",
+      "[^b]: 설명",
     ].join("\n\n");
 
     const tree = await parseMarkdownToHast(markdown);
     const headingIds = (tree.children as RootContent[])
       .filter((node): node is Element => isElement(node) && /^h[1-6]$/.test(node.tagName))
+      .filter((heading) => heading.properties.id !== "footnote-label")
       .map((heading) => heading.properties.id);
 
     expect(generateTableOfContents(markdown).map(({ slug }) => slug)).toEqual(

@@ -43,6 +43,54 @@ export interface FrontMatter {
   [key: string]: unknown;
 }
 
+/**
+ * 목록 필드의 값을 읽는다. `[a, b]`, 여러 줄로 나눈 대괄호, `- a` 줄, 값 하나를 모두 목록으로 읽는다.
+ * 닫히지 않은 대괄호는 뒤따르는 필드를 삼키지 않도록 빈 목록으로 본다.
+ */
+function readFrontMatterList(
+  firstValue: string,
+  lines: string[],
+  nextLine: number,
+): { items: string[]; nextLine: number } {
+  const stripComment = (text: string) => text.replace(/(^|\s)#.*$/, "").trim();
+  const clean = (item: string) => item.trim().replace(/['"]/g, "");
+
+  let value = stripComment(firstValue);
+  let index = nextLine;
+  if (!value) {
+    while (index < lines.length && !stripComment(lines[index])) index++;
+    if (index < lines.length && stripComment(lines[index]).startsWith("[")) {
+      value = stripComment(lines[index++]);
+    }
+  }
+
+  if (value.startsWith("[")) {
+    let end = index;
+    while (
+      !value.endsWith("]") &&
+      end < lines.length &&
+      !/^[\w-]+:/.test(lines[end])
+    ) {
+      value += ` ${stripComment(lines[end++])}`;
+      value = value.trimEnd();
+    }
+    if (!value.endsWith("]")) return { items: [], nextLine };
+    const items = value.slice(1, -1).split(",").map(clean).filter(Boolean);
+    return { items, nextLine: end };
+  }
+  if (value) return { items: [clean(value)], nextLine };
+
+  const items: string[] = [];
+  for (; index < lines.length; index++) {
+    const text = stripComment(lines[index]);
+    if (!text) continue;
+    const item = /^-\s+(.+)$/.exec(text);
+    if (!item) break;
+    items.push(clean(item[1]));
+  }
+  return { items, nextLine: index };
+}
+
 // Parse frontmatter from markdown content
 export function parseFrontMatter(content: string): {
   frontMatter: FrontMatter;
@@ -60,19 +108,19 @@ export function parseFrontMatter(content: string): {
 
   // Simple YAML-like parsing
   const lines = frontMatterStr.split("\n");
-  let openList: string[] | null = null;
-  for (const line of lines) {
-    const listItem = openList && /^\s*-\s+(.+)$/.exec(line.trimEnd());
-    if (openList && listItem) {
-      openList.push(listItem[1].trim().replace(/['"]/g, ""));
-      continue;
-    }
-    if (line.trim() !== "") openList = null;
-
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const colonIndex = line.indexOf(":");
     if (colonIndex > 0) {
       const key = line.slice(0, colonIndex).trim();
       let value = line.slice(colonIndex + 1).trim();
+
+      if (LIST_FRONT_MATTER_KEYS.has(key)) {
+        const list = readFrontMatterList(value, lines, i + 1);
+        frontMatter[key] = list.items;
+        i = list.nextLine - 1;
+        continue;
+      }
 
       // Remove quotes if present
       if (
@@ -92,9 +140,6 @@ export function parseFrontMatter(content: string): {
         frontMatter[key] = arrayContent
           .split(",")
           .map((item) => item.trim().replace(/['"]/g, ""));
-      } else if (LIST_FRONT_MATTER_KEYS.has(key)) {
-        openList = value ? [value] : [];
-        frontMatter[key] = openList;
       } else if (BOOLEAN_FRONT_MATTER_KEYS.has(key) && (value === "true" || value === "false")) {
         frontMatter[key] = value === "true";
       } else {
@@ -284,6 +329,7 @@ type HeadingSourceNode = {
   type: string;
   depth?: number;
   value?: string;
+  identifier?: string;
   children?: HeadingSourceNode[];
 };
 
@@ -293,9 +339,20 @@ const headingParser = unified()
   .use(remarkMath, REMARK_MATH_OPTIONS);
 
 /** 화면에 글자로 나오는 부분만 모은다. 링크 주소와 HTML 태그는 뺀다. */
-function headingText(node: HeadingSourceNode): string {
+function headingText(
+  node: HeadingSourceNode,
+  footnoteText: (identifier: string) => string,
+): string {
   if (node.type === "html") return "";
-  return node.value ?? (node.children ?? []).map(headingText).join("");
+  if (node.type === "footnoteReference") {
+    return footnoteText(node.identifier ?? "");
+  }
+  return (
+    node.value ??
+    (node.children ?? [])
+      .map((child) => headingText(child, footnoteText))
+      .join("")
+  );
 }
 
 /**
@@ -306,11 +363,23 @@ export function generateTableOfContents(content: string): TocItem[] {
   const toc: TocItem[] = [];
   const slugger = new GithubSlugger();
 
+  // 본문은 각주를 처음 나온 순서로 번호 매기고, 제목 안의 번호는 id 에 포함된다.
+  const footnoteNumbers = new Map<string, number>();
+  const footnoteNumber = (identifier: string): string => {
+    const number = footnoteNumbers.get(identifier) ?? footnoteNumbers.size + 1;
+    footnoteNumbers.set(identifier, number);
+    return String(number);
+  };
+
   const visit = (node: HeadingSourceNode, isTopLevel: boolean): void => {
+    // 각주 설명은 본문 끝에 렌더링된다.
+    if (node.type === "footnoteDefinition") return;
+    if (node.type === "footnoteReference") footnoteNumber(node.identifier ?? "");
     if (node.type === "heading" && node.depth !== undefined) {
-      const text = headingText(node);
-      const slug = slugger.slug(text);
-      if (isTopLevel) toc.push({ level: node.depth, text, slug });
+      const slug = slugger.slug(headingText(node, footnoteNumber));
+      if (isTopLevel) {
+        toc.push({ level: node.depth, text: headingText(node, () => ""), slug });
+      }
       return;
     }
     node.children?.forEach((child) => visit(child, false));
