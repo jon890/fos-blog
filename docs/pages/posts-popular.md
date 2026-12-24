@@ -30,4 +30,4 @@
 
 `robots: { index: false, follow: true }`로 목록 자체의 색인을 제외한다.
 조회수 변동에 맞춰 `revalidate = 600`으로 갱신하고 별도 정적 경로 목록은 생성하지 않는다.
-색인 정책의 이유는 [ADR-005](../adr/005-list-page-noindex.md)에 있다.
+색인 정책의 이유는 [색인 제외](../features/post-list-browsing/design.md#색인-제외)에 있다.

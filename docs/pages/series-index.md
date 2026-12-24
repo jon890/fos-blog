@@ -32,7 +32,8 @@
 ## Notes
 
 - 정렬: `latestUpdatedAt DESC` — "활발한 시리즈가 위" (plan047 결정)
-- 카드 시각 언어: `PostCard` grid variant 와 의도적 일치 — border / hover / 카테고리 chip / typography 토큰 동일. 별 컴포넌트로 분리한 이유는 도메인 차이 ([ADR-028](../adr/028-series-card.md))
+- 카드 시각 언어: `PostCard` grid variant 와 의도적 일치 — border / hover / 카테고리 chip / typography 토큰 동일
+- `PostCard`의 variant로 만들지 않은 이유: 시리즈는 글 모음이라 필드의 뜻이 다르다. 시리즈의 글 수, 마지막 갱신일, 첫 글의 분류와 설명을 글 카드의 작성일, 조회수와 한 컴포넌트에 담으면 props 타입과 분기가 함께 늘어난다
 - pagination 미구현 — 시리즈 수는 글 수보다 훨씬 적어 limit 없이 전체 fetch
 - URL 인코딩: `/series` 자체는 정적. 카드 클릭 시 `/series/<encodeURIComponent(name)>` 로 이동
 - 조회가 실패하면 빈 상태 메시지로 바꾸지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다

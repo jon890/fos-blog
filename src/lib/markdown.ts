@@ -221,6 +221,11 @@ export function parseFrontMatter(content: string): {
   return { frontMatter, content: contentWithoutFrontMatter };
 }
 
+/** 글 화면을 검색 색인에 넣는지 판정한다. 읽지 못한 값은 넣는 것으로 본다. */
+export function isPostIndexable(frontMatter: FrontMatter): boolean {
+  return frontMatter.index !== false;
+}
+
 // Extract title from markdown content
 export function extractTitle(
   content: string,
@@ -386,6 +391,7 @@ function stripLeadingMarkers(line: string): string {
 }
 
 // Extract description from markdown content
+// 추출 규칙과 이유는 docs/features/content-sync/design.md 의 "글 요약 텍스트" 참고.
 export function extractDescription(
   content: string,
   maxLength: number = 200,
@@ -435,7 +441,9 @@ export interface TocItem {
 
 /**
  * Markdown 본문의 선두 H1 라인 + 뒤이은 공백 라인을 제거한다.
- * ADR-010 참조.
+ * 화면이 제목을 따로 `<h1>` 으로 그리므로, 그대로 두면 한 페이지에 H1 이 두 개가 된다.
+ * 원본 저장소는 `# 제목` 으로 시작하는 관행을 지키게 두고 렌더링하기 직전에만 뺀다.
+ * 본문 중간의 H1 은 절 구분이라 남긴다. 목차도 이 함수를 거친 본문으로 만든다.
  */
 export function stripLeadingH1(content: string): string {
   const lines = content.split("\n");

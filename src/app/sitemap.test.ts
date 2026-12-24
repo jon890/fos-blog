@@ -21,12 +21,31 @@ vi.mock("@/infra/db/repositories", () => ({
   })),
 }));
 
+import type { PostRepository } from "@/infra/db/repositories/PostRepository";
 import sitemap, { dynamic } from "./sitemap";
 
 // 모듈을 불러올 때 한 번만 부르므로 clearAllMocks 가 지우기 전에 옮겨 둔다.
 const cacheOptions = mocks.unstableCache.mock.calls.map((call: unknown[]) => call[2]);
 
 const now = new Date("2026-08-10T00:00:00.000Z");
+
+type SitemapPost = Awaited<ReturnType<PostRepository["getAllPostsForSitemap"]>>[number];
+
+function makePost(path: string, values: Partial<SitemapPost> = {}): SitemapPost {
+  return {
+    path,
+    categories: [path.split("/")[0]],
+    content: "# 제목\n\n본문이다.",
+    updatedAt: new Date("2026-08-01T00:00:00.000Z"),
+    ...values,
+  };
+}
+
+async function getEntries() {
+  return new Map(
+    (await sitemap()).map((page) => [page.url.replace("https://example.com", "") || "/", page]),
+  );
+}
 
 describe("sitemap", () => {
   beforeEach(() => {
@@ -52,8 +71,8 @@ describe("sitemap", () => {
       ]),
     );
     mocks.getAllPostsForSitemap.mockResolvedValue([
-      { path: "AI/agent/intro.md", updatedAt },
-      { path: "ai/agent/second.md", updatedAt: null },
+      makePost("AI/agent/intro.md", { updatedAt }),
+      makePost("ai/agent/second.md", { updatedAt: null }),
     ]);
 
     const result = await sitemap();
@@ -68,19 +87,19 @@ describe("sitemap", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it("기존 sitemap 메타데이터 값을 유지한다", async () => {
+  it("주소마다 정한 갱신 주기와 우선순위를 내보낸다", async () => {
     const updatedAt = new Date("2026-08-09T00:00:00.000Z");
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getReadmeLengths.mockResolvedValue(new Map([["ai", 800]]));
     mocks.getAllPostsForSitemap.mockResolvedValue([
-      { path: "AI/intro.md", updatedAt },
+      makePost("AI/intro.md", { updatedAt }),
     ]);
 
     const result = await sitemap();
 
     expect(result.find(({ url }) => url === "https://example.com")).toEqual({
       url: "https://example.com",
-      lastModified: now,
+      lastModified: updatedAt,
       changeFrequency: "daily",
       priority: 1,
     });
@@ -88,7 +107,7 @@ describe("sitemap", () => {
       result.find(({ url }) => url === "https://example.com/category/ai"),
     ).toEqual({
       url: "https://example.com/category/ai",
-      lastModified: now,
+      lastModified: updatedAt,
       changeFrequency: "weekly",
       priority: 0.6,
     });
@@ -115,7 +134,7 @@ describe("sitemap", () => {
   it("두 임계에 미달하는 얇은 카테고리를 제외한다", async () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getAllPostsForSitemap.mockResolvedValue([
-      { path: "AI/intro.md", updatedAt: now },
+      makePost("AI/intro.md"),
     ]);
 
     const urls = (await sitemap()).map(({ url }) => url);
@@ -128,7 +147,7 @@ describe("sitemap", () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getReadmeLengths.mockResolvedValue(new Map([["ai", 800]]));
     mocks.getAllPostsForSitemap.mockResolvedValue([
-      { path: "AI/intro.md", updatedAt: now },
+      makePost("AI/intro.md"),
     ]);
 
     const urls = (await sitemap()).map(({ url }) => url);
@@ -139,10 +158,7 @@ describe("sitemap", () => {
   it("직속 글 수 임계를 넘는 카테고리를 유지한다", async () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getAllPostsForSitemap.mockResolvedValue(
-      Array.from({ length: 5 }, (_, index) => ({
-        path: `AI/post-${index}.md`,
-        updatedAt: now,
-      })),
+      Array.from({ length: 5 }, (_, index) => makePost(`AI/post-${index}.md`)),
     );
 
     const urls = (await sitemap()).map(({ url }) => url);
@@ -167,5 +183,161 @@ describe("sitemap", () => {
   it("빌드 때 미리 만들지 않고 요청 때 만든 결과를 60초 동안 캐시한다", () => {
     expect(dynamic).toBe("force-dynamic");
     expect(cacheOptions).toEqual([{ revalidate: 60 }]);
+  });
+
+  describe("날짜", () => {
+    const older = new Date("2026-08-01T00:00:00.000Z");
+    const newer = new Date("2026-08-05T00:00:00.000Z");
+    const newest = new Date("2026-08-07T00:00:00.000Z");
+    const datelessPages = ["/glossary", "/about", "/privacy", "/contact"];
+
+    beforeEach(() => {
+      mocks.getCategories.mockResolvedValue([{ slug: "AI" }, { slug: "java" }]);
+      mocks.getReadmeLengths.mockResolvedValue(
+        new Map(["ai", "ai/rag", "ai/rag/deep", "java"].map((path) => [path, 800])),
+      );
+    });
+
+    it("같은 글로 시각을 달리해 두 번 만들어도 모든 날짜가 같다", async () => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/RAG/deep/a.md"),
+        makePost("java/b.md", { updatedAt: null }),
+      ]);
+
+      const first = await sitemap();
+      vi.setSystemTime(new Date("2026-09-01T00:00:00.000Z"));
+      const second = await sitemap();
+
+      expect(second).toEqual(first);
+    });
+
+    it("카테고리와 하위 폴더는 그 아래 글 가운데 가장 늦은 날짜를 쓴다", async () => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/a.md", { updatedAt: older }),
+        makePost("ai/RAG/deep/b.md", { updatedAt: newest }),
+        makePost("AI/RAG/c.md", { updatedAt: newer }),
+        makePost("AI/RAG/deep/d.md", { updatedAt: older }),
+        makePost("java/e.md", { updatedAt: newer }),
+      ]);
+
+      const entries = await getEntries();
+
+      expect(entries.get("/category/ai")?.lastModified).toEqual(newest);
+      expect(entries.get("/category/ai/rag")?.lastModified).toEqual(newest);
+      expect(entries.get("/category/ai/rag/deep")?.lastModified).toEqual(newest);
+      expect(entries.get("/category/java")?.lastModified).toEqual(newer);
+    });
+
+    it("이름의 앞부분만 같은 폴더의 글은 날짜에 넣지 않는다", async () => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("java/a.md", { updatedAt: older }),
+        makePost("javascript/b.md", { updatedAt: newest }),
+      ]);
+
+      expect((await getEntries()).get("/category/java")?.lastModified).toEqual(older);
+    });
+
+    it("다른 폴더의 글이 categories 로 나오는 화면은 그 글의 날짜도 보고, 나오지 않는 상위 폴더는 보지 않는다", async () => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/RAG/a.md", { updatedAt: older }),
+        makePost("java/b.md", { categories: ["java", "ai/RAG"], updatedAt: newest }),
+      ]);
+
+      const entries = await getEntries();
+
+      expect(entries.get("/category/ai/rag")?.lastModified).toEqual(newest);
+      expect(entries.get("/category/ai")?.lastModified).toEqual(older);
+    });
+
+    it("홈과 전체 카테고리는 모든 글 가운데 가장 늦은 날짜를 쓴다", async () => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/a.md", { updatedAt: older }),
+        makePost("java/b.md", { updatedAt: newest }),
+        makePost("AI/c.md", { updatedAt: newer }),
+      ]);
+
+      const entries = await getEntries();
+
+      expect(entries.get("/")?.lastModified).toEqual(newest);
+      expect(entries.get("/categories")?.lastModified).toEqual(newest);
+    });
+
+    it.each(datelessPages)("글로 날짜를 알 수 없는 %s 에는 날짜를 넣지 않는다", async (path) => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([makePost("AI/a.md")]);
+
+      const page = (await getEntries()).get(path);
+
+      expect(page).toBeDefined();
+      expect(page).not.toHaveProperty("lastModified");
+    });
+
+    it.each([
+      ["없으면", null],
+      ["깨졌으면", new Date(Number.NaN)],
+    ])("글의 날짜가 %s 그 글과 카테고리에 날짜를 넣지 않는다", async (_name, updatedAt) => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/a.md", { updatedAt }),
+        makePost("java/b.md", { updatedAt: older }),
+      ]);
+
+      const entries = await getEntries();
+
+      expect(entries.get("/posts/AI/a.md")).toBeDefined();
+      expect(entries.get("/posts/AI/a.md")).not.toHaveProperty("lastModified");
+      expect(entries.get("/category/ai")).not.toHaveProperty("lastModified");
+      expect(entries.get("/")?.lastModified).toEqual(older);
+    });
+
+    it("글이 하나도 없으면 날짜 없이 사이트맵을 만든다", async () => {
+      const entries = await getEntries();
+
+      expect([...entries.keys()]).toEqual([
+        "/",
+        "/categories",
+        ...datelessPages,
+        "/category/ai",
+        "/category/java",
+      ]);
+      for (const page of entries.values()) expect(page).not.toHaveProperty("lastModified");
+    });
+  });
+
+  describe("색인에서 뺀 글", () => {
+    const hidden = "---\ntitle: 제목\nindex: false\n---\n\n본문이다.";
+
+    it("index: false 인 글만 빼고 나머지 글은 남긴다", async () => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/hidden.md", { content: hidden }),
+        makePost("AI/shown.md", { content: hidden.replace("false", "true") }),
+        makePost("AI/plain.md"),
+      ]);
+
+      const paths = [...(await getEntries()).keys()].filter((path) => path.startsWith("/posts/"));
+
+      expect(paths).toEqual(["/posts/AI/shown.md", "/posts/AI/plain.md"]);
+    });
+
+    it.each([
+      ["원문이 없으면", null],
+      ["frontmatter 가 닫히지 않았으면", "---\nindex: false\n\n본문이다."],
+    ])("%s 글을 넣는다", async (_name, content) => {
+      mocks.getAllPostsForSitemap.mockResolvedValue([makePost("AI/a.md", { content })]);
+
+      expect((await getEntries()).has("/posts/AI/a.md")).toBe(true);
+    });
+
+    it("카테고리 화면에는 나오므로 카테고리의 주소와 날짜에는 넣는다", async () => {
+      const updatedAt = new Date("2026-08-07T00:00:00.000Z");
+      mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        ...Array.from({ length: 4 }, (_, index) => makePost(`AI/post-${index}.md`)),
+        makePost("AI/hidden.md", { content: hidden, updatedAt }),
+      ]);
+
+      const entries = await getEntries();
+
+      expect(entries.get("/category/ai")?.lastModified).toEqual(updatedAt);
+      expect(entries.get("/")?.lastModified).toEqual(updatedAt);
+    });
   });
 });

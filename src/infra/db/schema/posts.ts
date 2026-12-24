@@ -24,7 +24,7 @@ export const posts = mysqlTable(
     category: varchar("category", { length: 255 }).notNull(),
     // 경로 카테고리와 frontmatter categories 를 합쳐 중복을 없앤 값 (ADR-030).
     // frontmatter 값은 `AI/RAG` 같은 하위 폴더 경로도 허용한다. 카테고리 페이지는 이 값을 소문자로 맞춘 JSON_CONTAINS 로
-    // 다른 폴더에 있는 글을 찾는다 (ADR-035). 글 수가 적어 인덱스 없이 전체를 읽는다.
+    // 다른 폴더에 있는 글을 찾는다. 대표 URL 이 소문자이기 때문이다 (docs/pages/category-detail.md 의 "대표 URL"). 글 수가 적어 인덱스 없이 전체를 읽는다.
     categories: json("categories").$type<string[]>().notNull().default([]),
     // 경로의 둘째 폴더. 폴더 계층을 나타내며 여러 카테고리에 속하는 것과는 관계없다.
     subcategory: varchar("subcategory", { length: 255 }),
@@ -35,7 +35,8 @@ export const posts = mysqlTable(
     series: varchar("series", { length: 255 }),
     seriesOrder: int("series_order"),
     content: mediumtext("content"), // text 는 64KB 가 한계라 긴 글을 저장하지 못한다
-    // 발췌 설명. frontmatter description 이 있으면 그 값(자르지 않음), 없으면 본문의 산문에서 뽑은 200자 평문이다 (ADR-034).
+    // 발췌 설명. frontmatter description 이 있으면 그 값(자르지 않음), 없으면 본문의 산문에서 뽑은 200자 평문이다.
+    // 규칙은 docs/features/content-sync/design.md 의 "글 요약 텍스트" 참고.
     description: text("description"),
     // frontmatter thumbnail 의 상대 경로를 동기화할 때 바꾼 GitHub raw 절대 URL. 없거나 틀린 값은 NULL (ADR-033).
     thumbnailUrl: varchar("thumbnail_url", { length: 2048 }),

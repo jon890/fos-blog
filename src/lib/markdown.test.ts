@@ -8,6 +8,7 @@ import {
   findCodeProp,
   generateTableOfContents,
   getReadingTime,
+  isPostIndexable,
   parseFrontMatter,
   stripLeadingH1,
 } from "./markdown";
@@ -677,6 +678,17 @@ describe("parseFrontMatter — boolean coercion", () => {
       "---\ndescription: true\n---\n본문",
     );
     expect(frontMatter.description).toBe("true");
+  });
+});
+
+describe("isPostIndexable", () => {
+  it.each([
+    ["index: false 이면 색인에서 뺀다", "---\nindex: false\n---\n본문", false],
+    ["index: true 이면 색인에 넣는다", "---\nindex: true\n---\n본문", true],
+    ["index 가 없으면 색인에 넣는다", "---\ntitle: 제목\n---\n본문", true],
+    ["index 값을 읽지 못하면 색인에 넣는다", "---\nindex: 아니오\n---\n본문", true],
+  ])("%s", (_name, markdown, expected) => {
+    expect(isPostIndexable(parseFrontMatter(markdown).frontMatter)).toBe(expected);
   });
 });
 

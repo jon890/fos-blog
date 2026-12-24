@@ -3,6 +3,8 @@ import { unstable_cache } from "next/cache";
 import { getRepositories } from "@/infra/db/repositories";
 import { env } from "@/env";
 import { isCategoryIndexable } from "@/lib/category-index-policy";
+import { parseDate } from "@/lib/date-utils";
+import { isPostIndexable, parseFrontMatter } from "@/lib/markdown";
 import {
   computeFolderPaths,
   normalizeCategoryPathSegments,
@@ -27,47 +29,50 @@ function countDirectPostsByFolder(postPaths: string[]): Map<string, number> {
   return counts;
 }
 
+type SitemapPost = Awaited<
+  ReturnType<ReturnType<typeof getRepositories>["post"]["getAllPostsForSitemap"]>
+>[number];
+
+/** 날짜를 알 수 없으면 지금 시각으로 채우지 않고 뺀다. 검색엔진은 날짜가 실제와 다르면 사이트 전체의 날짜를 믿지 않는다. */
+function lastModifiedOf(date: Date | null | undefined): { lastModified?: Date } {
+  return date ? { lastModified: date } : {};
+}
+
+function latestDate(posts: SitemapPost[]): Date | null {
+  return posts.reduce<Date | null>((latest, { updatedAt }) => {
+    const date = parseDate(updatedAt);
+    return date && (!latest || date > latest) ? date : latest;
+  }, null);
+}
+
+/**
+ * 카테고리 화면이 보여 주는 글을 폴더별로 모은다.
+ * 화면은 하위 폴더까지의 글과, 다른 폴더에 있지만 `categories` 에 그 폴더를 적은 글을 보여 준다.
+ */
+function groupPostsByCategoryPage(posts: SitemapPost[]): Map<string, SitemapPost[]> {
+  const groups = new Map<string, SitemapPost[]>();
+
+  for (const post of posts) {
+    const folderPaths = new Set([
+      ...computeFolderPaths([post.path]).map(normalizedCategoryPath),
+      ...post.categories.map((category) => normalizedCategoryPath(category.split("/"))),
+    ]);
+    for (const folderPath of folderPaths) {
+      const group = groups.get(folderPath);
+      if (group) group.push(post);
+      else groups.set(folderPath, [post]);
+    }
+  }
+
+  return groups;
+}
+
+function isIndexable({ content }: SitemapPost): boolean {
+  return content === null || isPostIndexable(parseFrontMatter(content).frontMatter);
+}
+
 async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.NEXT_PUBLIC_SITE_URL;
-
-  const staticPages: MetadataRoute.Sitemap = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/categories`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/glossary`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/privacy`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-  ];
 
   const { category, folder, post } = getRepositories();
 
@@ -76,6 +81,44 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     folder.getReadmeLengths(),
     post.getAllPostsForSitemap(),
   ]);
+
+  const latestPostDate = lastModifiedOf(latestDate(postsData));
+  const postsByCategoryPage = groupPostsByCategoryPage(postsData);
+
+  const staticPages: MetadataRoute.Sitemap = [
+    {
+      url: baseUrl,
+      ...latestPostDate,
+      changeFrequency: "daily",
+      priority: 1,
+    },
+    {
+      url: `${baseUrl}/categories`,
+      ...latestPostDate,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/glossary`,
+      changeFrequency: "weekly",
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/about`,
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/privacy`,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
+      url: `${baseUrl}/contact`,
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+  ];
 
   const folderPaths = computeFolderPaths(postsData.map(({ path }) => path));
   const directPostCounts = countDirectPostsByFolder(
@@ -89,13 +132,18 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     });
   };
 
+  const categoryLastModified = (pathSegments: string[]) =>
+    lastModifiedOf(
+      latestDate(postsByCategoryPage.get(normalizedCategoryPath(pathSegments)) ?? []),
+    );
+
   const categoryPages: MetadataRoute.Sitemap = categories
     .filter((cat) => shouldIncludeCategory([cat.slug]))
     .map((cat) => ({
       url: `${baseUrl}/category/${normalizeCategoryPathSegments([cat.slug])
         .map(encodeURIComponent)
         .join("/")}`,
-      lastModified: new Date(),
+      ...categoryLastModified([cat.slug]),
       changeFrequency: "weekly" as const,
       priority: 0.6,
     }));
@@ -106,17 +154,17 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/category/${normalizeCategoryPathSegments(pathSegments)
         .map(encodeURIComponent)
         .join("/")}`,
-      lastModified: new Date(),
+      ...categoryLastModified(pathSegments),
       changeFrequency: "weekly" as const,
       priority: 0.6,
     }));
 
-  const postPages: MetadataRoute.Sitemap = postsData.map(({ path, updatedAt }) => ({
+  const postPages: MetadataRoute.Sitemap = postsData.filter(isIndexable).map(({ path, updatedAt }) => ({
     url: `${baseUrl}/posts/${path
       .split("/")
       .map(encodeURIComponent)
       .join("/")}`,
-    lastModified: updatedAt ?? new Date(),
+    ...lastModifiedOf(parseDate(updatedAt)),
     changeFrequency: "monthly" as const,
     priority: 0.8,
   }));
