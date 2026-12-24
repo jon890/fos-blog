@@ -60,10 +60,11 @@ export function GlossaryTooltip({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setOpen(false);
+      // trigger 는 포커스를 받으면 다시 열리므로 포커스를 먼저 옮기고 닫는다.
       if (rootRef.current?.contains(document.activeElement)) {
         triggerRef.current?.focus();
       }
+      setOpen(false);
     };
 
     window.addEventListener(OPEN_EVENT, handleOtherOpen);

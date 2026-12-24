@@ -108,4 +108,19 @@ describe("GlossaryTooltip", () => {
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
     expect(screen.getByRole("tooltip").textContent).toContain("검색 증강 생성");
   });
+
+  it("tooltip 안 링크에 포커스가 있을 때도 ESC로 닫는다", async () => {
+    const user = userEvent.setup();
+    renderTooltip();
+    const trigger = screen.getByTitle(/Large Language Model/);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole("link", { name: "용어집에서 보기" }),
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
 });
