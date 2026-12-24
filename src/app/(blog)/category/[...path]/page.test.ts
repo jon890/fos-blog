@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MissingPage } from "@/app/missing-page";
+
 const mocks = vi.hoisted(() => ({
   getFolderContents: vi.fn(),
   getCrossCategoryPosts: vi.fn(),
@@ -153,10 +155,8 @@ describe("카테고리 페이지의 없는 폴더와 조회 실패", () => {
     await expect(FolderPage({ params })).rejects.toThrow("db down");
   });
 
-  it("폴더와 글이 모두 없으면 404 로 응답한다", async () => {
-    await expect(FolderPage({ params })).rejects.toMatchObject({
-      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
-    });
+  it("폴더와 글이 모두 없으면 404 로 응답하는 없는 주소 화면을 보인다", async () => {
+    await expect(FolderPage({ params })).resolves.toMatchObject({ type: MissingPage });
   });
 
   // 빈 폴더로 바꾸면 살아 있는 카테고리가 404 와 noindex 로 캐시된다.

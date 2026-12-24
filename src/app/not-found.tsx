@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Wrap } from "@/components/ui/wrap";
 import { SectionTitle } from "@/components/ui/section-title";
 import { TOPICS } from "@/lib/category-meta";
+import { folderHref } from "@/lib/path-utils";
 import { SITE } from "@/lib/site";
 import { NotFoundSearch } from "./not-found-search";
 
@@ -21,7 +22,7 @@ const { etc, ...NAMED_TOPICS } = TOPICS;
 const TOPIC_LINKS = [
   ...Object.entries(NAMED_TOPICS).map(([folder, topic]) => ({
     ...topic,
-    href: `/category/${folder.toLowerCase()}`,
+    href: folderHref(folder),
   })),
   { ...etc, href: "/categories" },
 ];

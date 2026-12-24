@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { MissingPage } from "@/app/missing-page";
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
 import { toArchivePost } from "@/components/lists/archive";
@@ -54,7 +54,7 @@ export default async function TagPage({ params }: Props) {
   const { name } = await params;
   const tag = decodePathSegment(name);
   const posts = await getRepositories().post.getPostsByTag(tag);
-  if (posts.length === 0) notFound();
+  if (posts.length === 0) return <MissingPage />;
 
   return (
     <Wrap className="pt-16 phone:pt-10">

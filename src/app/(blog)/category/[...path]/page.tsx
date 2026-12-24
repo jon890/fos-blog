@@ -16,7 +16,7 @@ import {
 import { FolderParents, SubfolderNav } from "@/components/lists/FolderNav";
 import { ListHeading } from "@/components/lists/ListHeading";
 import { PostArchive } from "@/components/lists/PostArchive";
-import { notFound } from "next/navigation";
+import { MissingPage } from "@/app/missing-page";
 import { Metadata } from "next";
 import { env } from "@/env";
 import logger from "@/lib/logger";
@@ -78,7 +78,7 @@ export async function generateMetadata({
 
   if (!exists) {
     return {
-      title: "카테고리를 찾을 수 없습니다 | FOS Study",
+      title: "카테고리를 찾을 수 없습니다",
       robots: { index: false, follow: false },
     };
   }
@@ -132,7 +132,7 @@ export default async function FolderPage({ params }: FolderPageProps) {
 
   const { readme, exists } = await getCachedFolderPage(folderPath);
   if (!exists) {
-    notFound();
+    return <MissingPage />;
   }
 
   const allPosts = await getCachedPosts();
