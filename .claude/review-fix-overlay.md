@@ -15,7 +15,7 @@ fos-blog 는 PR 머지 시 **Merge commit** 을 사용한다 (`git log` 에 `Mer
 | `ERR_PNPM_OUTDATED_LOCKFILE` / `frozen-lockfile` 실패 | 로컬 의존성 변경 후 lockfile 미커밋 | `pnpm install` 후 `pnpm-lock.yaml` 같이 커밋 |
 | `Cannot find module '@/...'` | `scripts/*` 는 path alias 미지원 | 상대 경로로 변경 |
 | `tsc --noEmit` 실패 | strict mode 위반 / 타입 누락 / `as any` 회귀 | 해당 파일 타입 가드 추가 또는 시그니처 정합 |
-| `eslint` 실패 | 파싱 오류 또는 `error` 등급 규칙 위반 | `pnpm lint`로 재현한다. 규칙과 적용 파일은 `eslint.config.mjs`, 로깅 계약은 [로깅과 오류](../docs/code-architecture.md#로깅과-오류)를 확인한다 |
+| `eslint` 실패 | 파싱 오류 또는 `error` 등급 규칙 위반 | `pnpm lint`로 재현한다. 규칙과 적용 파일은 `eslint.config.mjs`, 로깅 계약은 [로깅과 오류](../docs/development-rules.md#로깅과-오류)를 확인한다 |
 | `vitest` 테스트 실패 | repository mock / Drizzle 타입 변경 영향 | 실패 테스트 파일 직접 읽고 픽스. mock 은 `vi.mock()` 패턴 일관 |
 | `Drizzle migration` 실패 (`drizzle/0NNN_*.sql`) | 생성 또는 커밋 누락 | [마이그레이션 절차](../docs/data-schema.md#스키마-변경과-마이그레이션)에 따라 생성 산출물과 적용 결과를 확인한다 |
 | `Next.js build` 실패 | env 변수 누락 (`SYNC_API_KEY` 등) / route 충돌 | `.env.example` 대비 env 변수 정합. CI secrets 등록 확인 |

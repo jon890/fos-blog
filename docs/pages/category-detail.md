@@ -33,7 +33,7 @@ frontmatter `categories` 는 `AI` 같은 최상위 폴더뿐 아니라 `AI/RAG` 
 
 **에러 처리:**
 - `folders`, merged posts, `readme` 모두 없으면 `notFound()`
-- 폴더 조회가 실패하면 404로 바꾸지 않는다. 처리 기준은 [캐시와 갱신](../code-architecture.md#캐시와-갱신)을 따른다.
+- 폴더 조회가 실패하면 404로 바꾸지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다.
 - cross-post 조회만 실패하면 폴더 자체의 내용으로 렌더링한다. 폴더 자체의 내용도 없으면 폴더 조회 실패와 같게 처리한다.
 
 ---
