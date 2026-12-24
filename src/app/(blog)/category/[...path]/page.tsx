@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getRepositories } from "@/infra/db/repositories";
 import {
   computeFolderPaths,
+  decodePathSegment,
   normalizeCategoryPathSegments,
 } from "@/lib/path-utils";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
@@ -72,7 +73,7 @@ export async function generateMetadata({
   params,
 }: FolderPageProps): Promise<Metadata> {
   const resolvedParams = await params;
-  const pathSegments = resolvedParams.path.map(decodeURIComponent);
+  const pathSegments = resolvedParams.path.map(decodePathSegment);
   const currentFolder = pathSegments[pathSegments.length - 1];
   const folderPath = pathSegments.join("/");
 
@@ -130,7 +131,7 @@ export async function generateStaticParams() {
 
 export default async function FolderPage({ params }: FolderPageProps) {
   const resolvedParams = await params;
-  const pathSegments = resolvedParams.path.map(decodeURIComponent);
+  const pathSegments = resolvedParams.path.map(decodePathSegment);
   const folderPath = pathSegments.join("/");
   const category = pathSegments[0];
   const currentFolder = pathSegments[pathSegments.length - 1];

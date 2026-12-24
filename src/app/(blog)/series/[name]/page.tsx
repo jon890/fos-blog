@@ -5,6 +5,7 @@ import { getRepositories } from "@/infra/db/repositories";
 import { PostsListSubHero } from "@/components/PostsListSubHero";
 import { PostCard } from "@/components/PostCard";
 import logger from "@/lib/logger";
+import { decodePathSegment } from "@/lib/path-utils";
 
 const log = logger.child({ module: "app/series/[name]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -23,7 +24,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { name } = await params;
-  const series = decodeURIComponent(name);
+  const series = decodePathSegment(name);
   const url = `${siteUrl}/series/${encodeURIComponent(series)}`;
 
   // 시리즈 이름은 임의 문자열이라 존재 여부를 확인하지 않으면
@@ -56,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SeriesPage({ params }: Props) {
   const { name } = await params;
-  const series = decodeURIComponent(name);
+  const series = decodePathSegment(name);
   const { post } = getRepositories();
   const seriesPosts = await post.getPostsBySeries(series);
   if (seriesPosts.length === 0) notFound();

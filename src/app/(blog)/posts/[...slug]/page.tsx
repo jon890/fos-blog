@@ -22,6 +22,7 @@ import { Metadata } from "next";
 import { env } from "@/env";
 import { createGlossaryService } from "@/services";
 import logger from "@/lib/logger";
+import { decodePathSegment } from "@/lib/path-utils";
 
 const log = logger.child({ module: "app/posts/[...slug]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -45,7 +46,7 @@ export async function generateMetadata({
   params,
 }: PostPageProps): Promise<Metadata> {
   const resolvedParams = await params;
-  const slug = resolvedParams.slug.map(decodeURIComponent).join("/");
+  const slug = resolvedParams.slug.map(decodePathSegment).join("/");
 
   try {
     const { post } = getRepositories();
@@ -118,7 +119,7 @@ export async function generateStaticParams() {
 
 export default async function PostPage({ params }: PostPageProps) {
   const resolvedParams = await params;
-  const slug = resolvedParams.slug.map(decodeURIComponent).join("/");
+  const slug = resolvedParams.slug.map(decodePathSegment).join("/");
 
   const { post: postRepo, visit } = getRepositories();
 

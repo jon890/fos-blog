@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeFolderPaths,
+  decodePathSegment,
   normalizeCategoryPathSegments,
 } from "./path-utils";
 
@@ -30,5 +31,15 @@ describe("computeFolderPaths", () => {
     expect(
       computeFolderPaths(["AI/RAG/intro.md", "AI/basics.md"]),
     ).toEqual([["AI"], ["AI", "RAG"]]);
+  });
+});
+
+describe("decodePathSegment", () => {
+  it("인코딩된 한글과 기호를 복원한다", () => {
+    expect(decodePathSegment(encodeURIComponent("자바 100%"))).toBe("자바 100%");
+  });
+
+  it("디코딩할 수 없는 값은 오류를 던지지 않고 그대로 돌려준다", () => {
+    expect(decodePathSegment("100%")).toBe("100%");
   });
 });

@@ -5,6 +5,7 @@ import { getRepositories } from "@/infra/db/repositories";
 import { PostsListSubHero } from "@/components/PostsListSubHero";
 import { PostCard } from "@/components/PostCard";
 import logger from "@/lib/logger";
+import { decodePathSegment } from "@/lib/path-utils";
 
 const log = logger.child({ module: "app/tag/[name]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -23,7 +24,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { name } = await params;
-  const tag = decodeURIComponent(name);
+  const tag = decodePathSegment(name);
 
   // 태그 이름은 임의 문자열이라 존재 여부를 확인하지 않으면
   // 아무 값이나 넣은 URL 이 모두 색인 허용 페이지가 된다.
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function TagPage({ params }: Props) {
   const { name } = await params;
-  const tag = decodeURIComponent(name);
+  const tag = decodePathSegment(name);
   const { post } = getRepositories();
   const [posts, total] = await Promise.all([
     post.getPostsByTag(tag, { limit: 50 }),

@@ -65,3 +65,15 @@ describe("태그 페이지 generateStaticParams", () => {
     expect(page.generateStaticParams()).toEqual([]);
   });
 });
+
+describe("태그 이름에 % 가 있을 때", () => {
+  // ISR 에서는 메타데이터에서 난 URIError 가 페이지 전체를 500 으로 만든다.
+  it("디코딩할 수 없는 이름은 그대로 써서 조회한다", async () => {
+    mocks.countPostsByTag.mockResolvedValue(0);
+
+    const { generateMetadata } = await import("./page");
+    await generateMetadata(params("100%"));
+
+    expect(mocks.countPostsByTag).toHaveBeenCalledWith("100%");
+  });
+});
