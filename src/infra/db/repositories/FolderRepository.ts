@@ -140,7 +140,7 @@ export class FolderRepository extends BaseRepository {
         .set({ readme, sha, updatedAt: new Date() })
         .where(eq(folders.id, existing[0].id));
     } else {
-      await this.db.insert(folders).values({ path: folderPath, readme, sha });
+      await this.db.insert(folders).values({ path: folderPath, readme, sha, updatedAt: new Date() });
     }
   }
 

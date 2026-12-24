@@ -479,11 +479,20 @@ export class PostRepository extends BaseRepository {
   }
 
   async create(newPost: NewPost) {
-    await this.db.insert(posts).values(newPost);
+    // DB 기본값은 DB 서버의 시간대로 저장된다. 읽을 때는 UTC 로 해석하므로 앱이 시각을 넣는다.
+    const now = new Date();
+    await this.db.insert(posts).values({
+      ...newPost,
+      createdAt: newPost.createdAt ?? now,
+      updatedAt: newPost.updatedAt ?? now,
+    });
   }
 
   async update(postId: number, newPost: UpdatePost) {
-    await this.db.update(posts).set(newPost).where(eq(posts.id, postId));
+    await this.db
+      .update(posts)
+      .set({ ...newPost, updatedAt: newPost.updatedAt ?? new Date() })
+      .where(eq(posts.id, postId));
   }
 
   async getAllForSync(): Promise<
