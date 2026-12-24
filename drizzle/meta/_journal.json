@@ -99,6 +99,13 @@
       "when": 1798111440076,
       "tag": "0013_posts_content_mediumtext",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1798111440736,
+      "tag": "0014_posts_search_fulltext_index",
+      "breakpoints": true
     }
   ]
 }

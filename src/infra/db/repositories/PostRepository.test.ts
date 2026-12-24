@@ -355,3 +355,37 @@ describe("PostRepository.deactive", () => {
     );
   });
 });
+
+describe("PostRepository.searchPosts", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const usesFulltext = (db: ReturnType<typeof makeDb>, call = 0) =>
+    flattenSqlTokens(db.where.mock.calls[call][0]).join("").includes("MATCH(title, content, description)");
+
+  it.each(["캐시", "트랜잭션 격리", "java", "k8s"])("두 글자 이상 낱말은 검색 인덱스로 찾는다: %s", async (query) => {
+    const { repo, db } = makeRepo([baseRow]);
+    const result = await repo.searchPosts(query);
+    expect(result.map((post) => post.path)).toEqual([baseRow.path]);
+    expect(db.where).toHaveBeenCalledTimes(1);
+    expect(usesFulltext(db)).toBe(true);
+  });
+
+  it.each(["락", "분산 락", "N+1", "C++", "I/O", "node.js", "@Transactional", "\"캐시\"", "🚀"])(
+    "인덱스가 놓치는 한 글자 낱말과 기호는 처음부터 LIKE 로 찾는다: %s",
+    async (query) => {
+      const { repo, db } = makeRepo([baseRow]);
+      await repo.searchPosts(query);
+      expect(db.where).toHaveBeenCalledTimes(1);
+      expect(usesFulltext(db)).toBe(false);
+      expect(flattenSqlTokens(db.where.mock.calls[0][0])).toContain(`%${query}%`);
+    },
+  );
+
+  it("검색 인덱스가 없어 질의가 실패하면 LIKE 로 다시 찾는다", async () => {
+    const { repo, db } = makeRepo([baseRow]);
+    db.limit.mockRejectedValueOnce(new Error("Can't find FULLTEXT index matching the column list"));
+    const result = await repo.searchPosts("캐시");
+    expect(result.map((post) => post.path)).toEqual([baseRow.path]);
+    expect([usesFulltext(db, 0), usesFulltext(db, 1)]).toEqual([true, false]);
+  });
+});
