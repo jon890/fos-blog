@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SiteFooter } from "./SiteFooter";
+
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 
 afterEach(() => {
   cleanup();
@@ -43,5 +46,21 @@ describe("꼬리", () => {
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(screen.queryByText(/다녀갔습니다/)).toBeNull();
     expect(screen.getByRole("link", { name: "소개" })).toBeTruthy();
+  });
+
+  it.each([
+    { name: "FOS Study", pathname: "/", options: {}, scrolls: true, when: "지금 보는 화면의 링크를 누르면 맨 위로 올라간다" },
+    { name: "모든 글", pathname: "/posts/latest", options: {}, scrolls: true, when: "목록에서 모든 글을 누르면 맨 위로 올라간다" },
+    { name: "소개", pathname: "/", options: {}, scrolls: false, when: "다른 화면으로 가는 링크는 화면을 먼저 움직이지 않는다" },
+    { name: "FOS Study", pathname: "/", options: { metaKey: true }, scrolls: false, when: "새 탭으로 열 때는 보던 자리에 둔다" },
+  ])("$when", ({ name, pathname, options, scrolls }) => {
+    respond(true);
+    navigation.pathname = pathname;
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    render(<SiteFooter />);
+
+    fireEvent.click(screen.getByRole("link", { name }), options);
+    expect(scrollTo.mock.calls).toEqual(scrolls ? [[{ top: 0 }]] : []);
   });
 });

@@ -13,7 +13,7 @@ export function NotFoundSearch() {
 
   return (
     <>
-      <Button size="lg" onClick={() => setOpen(true)}>
+      <Button size="lg" className="noscript:hidden" onClick={() => setOpen(true)}>
         <Search aria-hidden />글 찾기
       </Button>
       <SearchDialog isOpen={open} onClose={close} />

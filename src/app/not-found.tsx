@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Wrap } from "@/components/ui/wrap";
 import { SectionTitle } from "@/components/ui/section-title";
+import { TopicMark } from "@/components/ui/topic-mark";
 import { TOPICS } from "@/lib/category-meta";
 import { folderHref } from "@/lib/path-utils";
 import { SITE } from "@/lib/site";
@@ -46,7 +47,7 @@ export default function NotFound() {
       <Wrap className="pt-16 pb-[120px] in-[.site]:pb-0 phone:pt-10">
         <SectionTitle size="page">페이지를 찾을 수 없습니다</SectionTitle>
         <p className="mt-2.5 text-[18px] text-mut">
-          주소가 바뀌었거나 없는 페이지입니다. 낱말로 찾거나 주제에서 골라 보세요.
+          주소가 바뀌었거나 없는 페이지입니다. <span className="noscript:hidden">낱말로 찾거나 </span>주제에서 골라 보세요.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <NotFoundSearch />
@@ -67,7 +68,7 @@ export default function NotFound() {
                   href={topic.href}
                   className="flex min-h-12 items-center gap-3 text-[16px] decoration-amber decoration-2 underline-offset-[6px] hover:underline"
                 >
-                  <i aria-hidden className="size-3 shrink-0" style={{ backgroundColor: topic.color }} />
+                  <TopicMark color={topic.color} />
                   {topic.name}
                 </Link>
               </li>

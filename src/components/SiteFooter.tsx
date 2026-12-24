@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import { SITE } from "@/lib/site";
+import { FooterLink } from "./FooterLink";
 import { Wrap } from "./ui/wrap";
 import { VisitorCount } from "./VisitorCount";
 
@@ -20,9 +19,9 @@ export function SiteFooter() {
     <footer className="mt-[120px] border-t border-line">
       <Wrap className="flex flex-wrap gap-x-[60px] gap-y-6 pt-[34px] pb-[90px] text-[15.5px] text-mut">
         <div className="mr-auto">
-          <Link href="/" className="font-serif text-[18px] font-bold tracking-[-0.022em] text-ink">
+          <FooterLink href="/" className="font-serif text-[18px] font-bold tracking-[-0.022em] text-ink">
             {SITE.name}
-          </Link>
+          </FooterLink>
           <p className="mt-1.5 leading-[1.6]">{SITE.footer}</p>
           <VisitorCount />
         </div>
@@ -30,9 +29,9 @@ export function SiteFooter() {
           <ul className="flex max-w-[640px] flex-wrap gap-x-[26px] gap-y-1">
             {SITE_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className={LINK_CLASS}>
+                <FooterLink href={link.href} className={LINK_CLASS}>
                   {link.label}
-                </Link>
+                </FooterLink>
               </li>
             ))}
             <li>

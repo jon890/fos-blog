@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { TopicMark } from "@/components/ui/topic-mark";
 import type { TopicKey } from "@/lib/category-meta";
 import { ETC_HREF, type TopicLink } from "./archive";
 import { withQuery } from "./useArchiveSearch";
@@ -33,7 +34,7 @@ export function TopicNav({ topics, total, current, currentType, query }: TopicNa
               aria-current={key === current ? currentType : undefined}
               className="flex items-center gap-3 py-2 text-[16px] text-mut hover:text-ink aria-[current]:font-semibold aria-[current]:text-ink"
             >
-              <span aria-hidden className="size-3 shrink-0" style={{ backgroundColor: color }} />
+              <TopicMark color={color} />
               {name}
               <small className="ml-auto font-mono text-[15px] font-normal narrow:ml-0">
                 {count}

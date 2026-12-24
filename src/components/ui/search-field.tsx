@@ -8,12 +8,12 @@ interface SearchFieldProps extends Omit<ComponentProps<"input">, "type"> {
   label: string;
 }
 
-/** 목록 위에 놓는 찾기 입력칸. className 은 바깥 틀에 붙는다. */
+/** 목록 위에 놓는 찾기 입력칸. className 은 바깥 틀에 붙는다. 자바스크립트를 끄면 찾을 수 없으므로 숨긴다. */
 export function SearchField({ label, className, ...props }: SearchFieldProps) {
   return (
     <label
       className={cn(
-        "flex h-[54px] max-w-[560px] items-center gap-3 border-b-2 border-ink outline-offset-3 outline-focus focus-within:border-link has-[:focus-visible]:outline-3",
+        "noscript:hidden flex h-[54px] max-w-[560px] items-center gap-3 border-b-2 border-ink outline-offset-3 outline-focus focus-within:border-link has-[:focus-visible]:outline-3",
         className,
       )}
     >

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { postHref, type TopicLink } from "@/components/lists/archive";
 import { SectionTitle } from "@/components/ui/section-title";
+import { TopicMark } from "@/components/ui/topic-mark";
 import type { PostData } from "@/infra/db/types";
 import { HOME_COPY } from "./copy";
 import { ALL_LINK_CLASS } from "./link-styles";
@@ -47,7 +48,7 @@ export function HomeAside({ popularPosts, topics }: HomeAsideProps) {
             {topics.map(({ key, name, color, href, count }) => (
               <li key={key}>
                 <Link href={href} className={`flex items-center gap-3 py-[9px] text-[16px] ${HOVER_LINK_CLASS}`}>
-                  <span aria-hidden="true" className="size-3" style={{ backgroundColor: color }} />
+                  <TopicMark color={color} />
                   {name}
                   <span className="ml-auto font-mono text-[15px] text-mut">
                     {count}

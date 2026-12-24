@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PostDate } from "@/components/ui/post-date";
 import { SearchField } from "@/components/ui/search-field";
+import { cn } from "@/lib/utils";
 
 const KOREAN_INITIALS = [
   "ㄱ",
@@ -197,7 +198,6 @@ export function GlossaryIndex({ items }: GlossaryIndexProps) {
 function GlossaryEntry({ item }: { item: GlossaryIndexItem }) {
   const [mentionsExpanded, setMentionsExpanded] = useState(false);
   const { metadata, description, mentions, references } = item;
-  const visibleMentions = mentionsExpanded ? mentions : mentions.slice(0, INITIAL_MENTION_COUNT);
   const hiddenMentionCount = mentions.length - INITIAL_MENTION_COUNT;
 
   return (
@@ -252,8 +252,15 @@ function GlossaryEntry({ item }: { item: GlossaryIndexItem }) {
             <span className="text-[15px] text-mut">{mentions.length}곳</span>
           </div>
           <ul>
-            {visibleMentions.map((mention, index) => (
-              <li key={`${mention.pageType}:${mention.url}:${index}`} className="border-b border-line">
+            {mentions.map((mention, index) => (
+              <li
+                key={`${mention.pageType}:${mention.url}:${index}`}
+                // 자바스크립트를 끄면 펼칠 수 없으므로 모두 보인다.
+                className={cn(
+                  "border-b border-line",
+                  !mentionsExpanded && index >= INITIAL_MENTION_COUNT && "hidden noscript:block",
+                )}
+              >
                 <Link
                   href={mention.url}
                   className="group flex items-baseline justify-between gap-x-6 py-2.5 text-[16px] phone:flex-col"
@@ -272,7 +279,7 @@ function GlossaryEntry({ item }: { item: GlossaryIndexItem }) {
               type="button"
               onClick={() => setMentionsExpanded((expanded) => !expanded)}
               aria-expanded={mentionsExpanded}
-              className={`mt-3 text-[16px] ${TEXT_LINK}`}
+              className={`mt-3 text-[16px] noscript:hidden ${TEXT_LINK}`}
             >
               {mentionsExpanded ? "최근 5개만 보기" : `${hiddenMentionCount}개 더 보기`}
             </button>

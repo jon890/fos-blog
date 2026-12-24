@@ -45,7 +45,7 @@ export function MobileTocButton({ toc }: MobileTocButtonProps) {
         ref={buttonRef}
         size="icon-lg"
         onClick={() => setOpen(true)}
-        className={`fixed right-5 bottom-5 ${Z_FAB_LAYER} border-on-field [@media(scripting:none)]:hidden`}
+        className={`fixed right-5 bottom-5 ${Z_FAB_LAYER} border-on-field noscript:hidden`}
         aria-label="목차 열기"
       >
         <List className="size-5" />

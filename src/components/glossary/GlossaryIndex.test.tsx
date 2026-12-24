@@ -135,11 +135,17 @@ describe("GlossaryIndex", () => {
       />,
     );
 
-    expect(screen.getAllByRole("link", { name: /문맥/ })).toHaveLength(5);
-    expect(screen.queryByText("문맥 6")).toBeNull();
+    // jsdom 은 유틸리티 클래스를 해석하지 않아 접힌 줄의 클래스로 본다. 자바스크립트를 끄면 접힌 줄도 보인다.
+    const collapsed = () =>
+      screen
+        .getAllByRole("listitem")
+        .filter((line) => line.matches(".hidden.noscript\\:block"))
+        .map((line) => line.querySelector("a")?.getAttribute("href"));
+    expect(collapsed()).toEqual([mentions[5].url]);
 
     await user.click(screen.getByRole("button", { name: "1개 더 보기" }));
 
+    expect(collapsed()).toEqual([]);
     expect(screen.getAllByRole("link", { name: /문맥/ })).toHaveLength(6);
     expect(screen.getByRole("button", { name: "최근 5개만 보기" })).toHaveProperty(
       "ariaExpanded",
