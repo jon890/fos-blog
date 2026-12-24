@@ -15,6 +15,7 @@ import {
   truncateForOg,
   getCategoryHex,
   hexWithAlpha,
+  ogQueryFailedResponse,
 } from "@/lib/og";
 
 export const runtime = "nodejs";
@@ -58,7 +59,7 @@ export async function GET(
     );
   }
 
-  let data: Awaited<ReturnType<PostRepository["getPost"]>> = null;
+  let data: Awaited<ReturnType<PostRepository["getPost"]>>;
   try {
     const { post } = getRepositories();
     data = await post.getPost(decoded);
@@ -70,9 +71,9 @@ export async function GET(
         slug: decoded,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "post fetch failed, using fallback"
+      "post fetch failed"
     );
-    data = null;
+    return ogQueryFailedResponse();
   }
 
   const title = data

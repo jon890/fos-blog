@@ -37,6 +37,17 @@ export function loadOgLogoDataUrl(): Promise<string> {
 }
 
 /**
+ * DB 조회가 실패했을 때의 공유 이미지 응답.
+ * 메신저는 200으로 받은 이미지를 Cache-Control과 무관하게 자체 보관하므로 대체 이미지를 보내지 않는다.
+ */
+export function ogQueryFailedResponse(): Response {
+  return new Response("Service Unavailable", {
+    status: 503,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+/**
  * OG 이미지 영역에 들어가도록 문자열 길이 제한.
  * 한글 기준 120자 근처에서 잘라 "..." 추가.
  */
