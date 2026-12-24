@@ -151,4 +151,63 @@ describe("Comments", () => {
       expect(screen.getByRole("heading", { name: "댓글 (1)" })).toBeTruthy();
     });
   });
+
+  describe("수정하거나 삭제하는 사이에 고른 다른 댓글", () => {
+    it("앞 댓글의 수정이 끝나도 다른 댓글의 수정 폼을 닫지 않는다", async () => {
+      await renderWithComments(createComment(1, "첫 댓글"), createComment(2, "둘째 댓글"));
+      const update = createDeferred<unknown>();
+      fetchMock.mockReturnValueOnce(update.promise);
+
+      clickCommentAction("첫 댓글", "댓글 수정");
+      fireEvent.change(screen.getByLabelText("비밀번호 확인"), { target: { value: "1234" } });
+      fireEvent.click(screen.getByRole("button", { name: "수정" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+      clickCommentAction("둘째 댓글", "댓글 수정");
+      await act(async () =>
+        update.resolve(respond({ comment: createComment(1, "고친 첫 댓글") })),
+      );
+
+      expect(screen.getByText("고친 첫 댓글")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "수정" })).toBeTruthy();
+      expect(contentBox().value).toBe("둘째 댓글");
+    });
+
+    it("앞 댓글의 삭제가 끝나도 다른 댓글의 삭제 확인 창을 닫지 않는다", async () => {
+      await renderWithComments(createComment(1, "첫 댓글"), createComment(2, "둘째 댓글"));
+      const deletion = createDeferred<unknown>();
+      fetchMock.mockReturnValueOnce(deletion.promise);
+
+      clickCommentAction("첫 댓글", "댓글 삭제");
+      fireEvent.change(await screen.findByPlaceholderText("비밀번호 입력"), {
+        target: { value: "1234" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+      fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+      clickCommentAction("둘째 댓글", "댓글 삭제");
+      await screen.findByRole("alertdialog");
+      await act(async () => deletion.resolve(respond({ success: true })));
+
+      expect(screen.queryByText("첫 댓글")).toBeNull();
+      expect(screen.getByRole("alertdialog")).toBeTruthy();
+    });
+
+    it("수정하던 댓글을 삭제하면 수정 폼을 닫는다", async () => {
+      await renderWithComments(createComment(1, "첫 댓글"));
+      fetchMock.mockResolvedValueOnce(respond({ success: true }));
+
+      clickCommentAction("첫 댓글", "댓글 수정");
+      clickCommentAction("첫 댓글", "댓글 삭제");
+      const dialog = await screen.findByRole("alertdialog");
+      fireEvent.change(within(dialog).getByPlaceholderText("비밀번호 입력"), {
+        target: { value: "1234" },
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: "삭제" }));
+
+      await screen.findByRole("heading", { name: "댓글 (0)", hidden: true });
+      expect(screen.queryByText("수정 중:", { exact: false })).toBeNull();
+    });
+  });
 });

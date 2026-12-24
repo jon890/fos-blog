@@ -96,7 +96,7 @@ export function Comments({ postSlug }: CommentsProps) {
         setComments((prev) =>
           prev.map((c) => (c.id === editingComment.id ? data.comment : c))
         );
-        setEditingComment(null);
+        setEditingComment((current) => (current?.id === editingComment.id ? null : current));
         toast.success("댓글이 수정되었습니다");
       } else {
         toast.error(friendlyError(data.code));
@@ -118,7 +118,8 @@ export function Comments({ postSlug }: CommentsProps) {
       const data = await res.json();
       if (res.ok) {
         setComments((prev) => prev.filter((c) => c.id !== deletingComment.id));
-        setDeletingComment(null);
+        setDeletingComment((current) => (current?.id === deletingComment.id ? null : current));
+        setEditingComment((current) => (current?.id === deletingComment.id ? null : current));
         toast.success("댓글이 삭제되었습니다");
       } else {
         toast.error(friendlyError(data.code));
