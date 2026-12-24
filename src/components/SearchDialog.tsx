@@ -113,7 +113,8 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   // selectedIndex 는 ref 로 참조해 dep array 에서 제외 — 키보드 이동 시마다 listener 재등록 회피
   useEffect(() => {
     const handleNavKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen || results.length === 0) return;
+      // 한글 조합을 끝내는 keydown 뒤에 같은 키의 keydown 이 한 번 더 온다.
+      if (!isOpen || results.length === 0 || e.isComposing) return;
 
       if (e.key === "ArrowDown") {
         e.preventDefault();

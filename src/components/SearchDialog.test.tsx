@@ -153,4 +153,17 @@ describe("SearchDialog", () => {
       expect(push).not.toHaveBeenCalled();
     });
   });
+
+  it("한글을 조합하는 중의 화살표 입력은 두 칸을 건너뛰지 않는다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(createResponse("첫째 글", "둘째 글", "셋째 글")));
+    render(<SearchDialog isOpen onClose={vi.fn()} />);
+    await search("글");
+
+    // 조합을 끝내는 keydown 과 실제 이동 keydown 이 한 번의 키 입력에서 이어서 온다.
+    const input = screen.getByRole("textbox");
+    fireEvent.keyDown(input, { key: "ArrowDown", isComposing: true });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+
+    expect(selectedTitle()).toContain("둘째 글");
+  });
 });
