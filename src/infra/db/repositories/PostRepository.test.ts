@@ -356,6 +356,22 @@ describe("PostRepository.deactive", () => {
   });
 });
 
+describe("PostRepository 비활성화의 수정일", () => {
+  it.each([
+    ["경로로", (repo: PostRepository) => repo.deactive("AI/gone.md")],
+    ["id 로", (repo: PostRepository) => repo.deactivateByIds([1])],
+  ])("%s 글을 내릴 때 updated_at 이 내린 시각으로 바뀌지 않게 제 값을 넣는다", async (_name, deactivate) => {
+    const set = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue([{ affectedRows: 1 }]) });
+    const db = { update: () => ({ set }) };
+
+    await deactivate(new PostRepository(db as unknown as DbInstance));
+
+    const values = set.mock.calls[0][0];
+    expect(values.isActive).toBe(false);
+    expect(flattenSqlTokens(values.updatedAt).join("")).toBe("updated_at");
+  });
+});
+
 describe("PostRepository.searchPosts", () => {
   beforeEach(() => vi.clearAllMocks());
 

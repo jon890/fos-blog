@@ -35,7 +35,7 @@ export const posts = mysqlTable(
     series: varchar("series", { length: 255 }),
     seriesOrder: int("series_order"),
     content: mediumtext("content"), // text 는 64KB 가 한계라 긴 글을 저장하지 못한다
-    // 발췌 설명. frontmatter description 이 있으면 그 값, 없으면 본문의 산문에서 뽑은 200자 평문이다 (ADR-034).
+    // 발췌 설명. frontmatter description 이 있으면 그 값(자르지 않음), 없으면 본문의 산문에서 뽑은 200자 평문이다 (ADR-034).
     description: text("description"),
     // frontmatter thumbnail 의 상대 경로를 동기화할 때 바꾼 GitHub raw 절대 URL. 없거나 틀린 값은 NULL (ADR-033).
     thumbnailUrl: varchar("thumbnail_url", { length: 2048 }),

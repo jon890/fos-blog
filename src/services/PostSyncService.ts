@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { PostRepository } from "@/infra/db/repositories/PostRepository";
 import { extractDescription, extractTitle, parseFrontMatter } from "@/lib/markdown";
 import type { FrontMatter } from "@/lib/markdown";
@@ -58,13 +59,6 @@ type DerivedFieldRefreshResult = {
   total: number;
   titles: { updated: number; skipped: number };
   descriptions: { updated: number; skipped: number };
-};
-
-type PostSyncState = {
-  id: number;
-  path: string;
-  sha: string | null;
-  isActive: boolean;
 };
 
 type PostSource = {
@@ -173,6 +167,21 @@ export function resolveFrontMatterMeta(
   return { tags, series, seriesOrder };
 }
 
+/**
+ * 두 원문에서 frontmatter 의 `description` 말고 달라진 것이 없는지 본다. 내용이 같아도 true 다.
+ * 파서가 frontmatter 뒤의 빈 줄을 버리므로, frontmatter 가 없는 원문도 앞머리의 빈 줄을 빼고 비교한다.
+ */
+function isSameExceptDescription(before: string, after: string): boolean {
+  const [previous, next] = [before, after].map((markdown) => {
+    const { frontMatter, content } = parseFrontMatter(markdown);
+    return {
+      frontMatter: { ...frontMatter, description: undefined },
+      body: content.replace(/^\s*\n/, ""),
+    };
+  });
+  return isDeepStrictEqual(previous, next);
+}
+
 export class PostSyncService {
   constructor(
     private postRepo: PostRepo,
@@ -209,7 +218,6 @@ export class PostSyncService {
         file.path,
         await this.fetchSource(file.path),
         repositoryFolderPaths,
-        existing,
       );
       if (postId !== undefined) updatedPostIds.add(postId);
       if (outcome === "added") added++;
@@ -401,7 +409,6 @@ export class PostSyncService {
     filePath: string,
     source: PostSource | null,
     repositoryFolderPaths: ReadonlySet<string> | null,
-    knownPost?: PostSyncState,
   ): Promise<UpsertResult> {
     if (!source) return { outcome: "skipped" };
     const { fileData, commitDates } = source;
@@ -426,9 +433,17 @@ export class PostSyncService {
     );
     const categories = mergeCategories(category, frontMatter.categories);
 
-    const existing = knownPost ?? await this.postRepo.getSyncState(filePath);
+    const existing = await this.postRepo.getSyncState(filePath);
 
     if (existing) {
+      // 요약만 고친 글이 최신 글 맨 위로 올라오지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
+      // 저장된 이미지 주소에는 저장할 때의 경로가 들어 있어, 새 원문도 그 경로로 바꿔 비교한다.
+      const keepsUpdatedAt =
+        existing.content !== null &&
+        isSameExceptDescription(
+          existing.content,
+          rewriteImagePaths(fileData.content, existing.path),
+        );
       await this.postRepo.update(existing.id, {
         title,
         path: filePath,
@@ -445,7 +460,9 @@ export class PostSyncService {
         seriesOrder,
         categories,
         isActive: true,
-        updatedAt: commitDates?.updatedAt ?? new Date(),
+        updatedAt: keepsUpdatedAt
+          ? existing.updatedAt
+          : (commitDates?.updatedAt ?? new Date()),
       });
       // 앞 동기화가 뒤 단계에서 실패하면 이미 저장한 글을 다시 저장한다.
       // 대소문자만 바뀐 글은 sha 가 같아도 경로가 다르다.

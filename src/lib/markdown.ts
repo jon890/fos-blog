@@ -91,19 +91,80 @@ function readFrontMatterList(
   return { items, nextLine: index };
 }
 
+const BLOCK_SCALAR_HEADER_RE = /^([|>])[-+\d]*(?:\s+#.*)?$/;
+const FIELD_ITEM_OR_COMMENT_RE = /^\s*(?:[\w-]+:(?:\s|$)|-\s|#)/;
+const QUOTED_SCALAR_RE = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')$/;
+
+/** `|` 나 `>` 뒤에 들여 쓴 줄을 모은다. 제목과 요약에 쓰는 값이라 끝의 줄바꿈은 늘 버린다. */
+function readBlockScalar(
+  style: string,
+  lines: string[],
+  firstLine: number,
+): { value: string; nextLine: number } {
+  let nextLine = firstLine;
+  while (nextLine < lines.length && /^(?:\s|$)/.test(lines[nextLine])) nextLine++;
+
+  const text = lines
+    .slice(firstLine, nextLine)
+    .map((line) => line.trim())
+    .join("\n")
+    .trim();
+  const value =
+    style === ">"
+      ? text.replace(/\n+/g, (breaks) => breaks.slice(1) || " ")
+      : text;
+  return { value, nextLine };
+}
+
+/** 다음 줄로 이어 쓴 값을 공백으로 잇는다. 따옴표 밖에서는 들여 쓴 다른 필드를 삼키지 않는다. */
+function readContinuedScalar(
+  firstValue: string,
+  lines: string[],
+  firstLine: number,
+): { value: string; nextLine: number } {
+  let value = firstValue;
+  let nextLine = firstLine;
+  while (
+    nextLine < lines.length &&
+    /^\s+\S/.test(lines[nextLine]) &&
+    !QUOTED_SCALAR_RE.test(value) &&
+    (/^["']/.test(value) || !FIELD_ITEM_OR_COMMENT_RE.test(lines[nextLine]))
+  ) {
+    value = `${value} ${lines[nextLine++].trim()}`.trim();
+  }
+  return { value, nextLine };
+}
+
+/** 감싼 따옴표를 벗기고 이스케이프를 푼다. YAML 문법에 어긋난 값은 바깥 따옴표만 벗긴다. */
+function unquoteScalar(value: string): string {
+  const quote = value[0];
+  if ((quote !== '"' && quote !== "'") || !value.endsWith(quote)) return value;
+
+  const inner = value.slice(1, -1);
+  if (!QUOTED_SCALAR_RE.test(value)) return inner;
+  if (quote === "'") return inner.replace(/''/g, "'");
+  try {
+    return JSON.parse(value) as string;
+  } catch {
+    // `\~` 같은 마크다운 이스케이프는 JSON 에 없다. 그대로 두면 요약을 만들 때 푼다.
+    return inner;
+  }
+}
+
 // Parse frontmatter from markdown content
 export function parseFrontMatter(content: string): {
   frontMatter: FrontMatter;
   content: string;
 } {
-  const frontMatterRegex = /^---\s*\n([\s\S]*?)\n---\s*\n/;
+  // 필드가 하나도 없는 블록도 읽는다. 놓치면 본문의 다음 구분선까지를 frontmatter 로 본다.
+  const frontMatterRegex = /^---\s*\n(?:([\s\S]*?)\n)??---\s*\n/;
   const match = content.match(frontMatterRegex);
 
   if (!match) {
     return { frontMatter: {}, content };
   }
 
-  const frontMatterStr = match[1];
+  const frontMatterStr = match[1] ?? "";
   const frontMatter: FrontMatter = {};
 
   // Simple YAML-like parsing
@@ -122,13 +183,21 @@ export function parseFrontMatter(content: string): {
         continue;
       }
 
-      // Remove quotes if present
-      if (
-        (value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))
-      ) {
-        value = value.slice(1, -1);
+      const blockHeader = BLOCK_SCALAR_HEADER_RE.exec(value);
+      if (blockHeader) {
+        const block = readBlockScalar(blockHeader[1], lines, i + 1);
+        frontMatter[key] = block.value;
+        i = block.nextLine - 1;
+        continue;
       }
+
+      if (STRING_FRONT_MATTER_KEYS.has(key)) {
+        const continued = readContinuedScalar(value, lines, i + 1);
+        value = continued.value;
+        i = continued.nextLine - 1;
+      }
+
+      value = unquoteScalar(value);
 
       // Handle arrays (simple case)
       if (
