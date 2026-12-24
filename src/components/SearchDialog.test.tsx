@@ -123,4 +123,34 @@ describe("SearchDialog", () => {
 
     expect(screen.getByRole("textbox").closest("header")).toBeNull();
   });
+
+  describe("버튼에 포커스가 있을 때의 Enter", () => {
+    beforeEach(async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(createResponse("첫째 글", "둘째 글")));
+    });
+
+    it("Tab 으로 옮긴 결과를 연다", async () => {
+      render(<SearchDialog isOpen onClose={vi.fn()} />);
+      await search("글");
+
+      const second = screen.getByText("둘째 글").closest("button")!;
+      act(() => second.focus());
+      expect(selectedTitle()).toContain("둘째 글");
+      fireEvent.keyDown(second, { key: "Enter" });
+
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith(`/posts/AI/${encodeURIComponent("둘째 글.md")}`);
+    });
+
+    it("닫기 버튼에서는 글로 이동하지 않는다", async () => {
+      render(<SearchDialog isOpen onClose={vi.fn()} />);
+      await search("글");
+
+      const close = screen.getAllByRole("button")[0];
+      act(() => close.focus());
+      fireEvent.keyDown(close, { key: "Enter" });
+
+      expect(push).not.toHaveBeenCalled();
+    });
+  });
 });

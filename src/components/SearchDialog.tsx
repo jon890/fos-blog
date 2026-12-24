@@ -122,8 +122,13 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
         e.preventDefault();
         setSelectedIndex((prev) => (prev <= 0 ? results.length : prev) - 1);
       } else if (e.key === "Enter") {
+        // 닫기 버튼처럼 결과가 아닌 버튼과 링크의 Enter 는 그 요소에 맡긴다.
+        const control = e.target instanceof Element ? e.target.closest("button, a") : null;
+        if (control && !resultRefs.current.some((result) => result === control)) return;
+
         const idx = selectedIndexRef.current;
         if (idx >= 0 && idx < results.length) {
+          e.preventDefault();
           const path = results[idx].path;
           onClose();
           setQuery("");
@@ -237,6 +242,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
                     }}
                     onClick={() => handleResultClick(result.path)}
                     onMouseEnter={() => setSelectedIndex(idx)}
+                    onFocus={() => setSelectedIndex(idx)}
                     data-selected={idx === selectedIndex}
                     className={`w-full px-4 py-3 flex items-start gap-3 transition-colors text-left ${
                       idx === selectedIndex
