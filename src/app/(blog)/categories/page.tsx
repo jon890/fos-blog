@@ -5,6 +5,7 @@ import { CategoriesSubHero } from "@/components/CategoriesSubHero";
 import { CategoryFeatured } from "@/components/CategoryFeatured";
 import { CategoryCard } from "@/components/CategoryCard";
 import { CategoriesSection } from "@/components/CategoriesSection";
+import { parseDate } from "@/lib/date-utils";
 import { formatYYYYMMDD } from "@/lib/time";
 import { Metadata } from "next";
 import { env } from "@/env";
@@ -59,10 +60,9 @@ export default async function CategoriesPage() {
 
   const maxLatestUpdatedAt =
     categories.reduce<Date | null>((max, c) => {
-      if (!c.latestUpdatedAt) return max;
-      const d = c.latestUpdatedAt instanceof Date ? c.latestUpdatedAt : new Date(c.latestUpdatedAt as unknown as string);
-      if (!max) return d;
-      return d > max ? d : max;
+      const d = parseDate(c.latestUpdatedAt);
+      if (!d) return max;
+      return !max || d > max ? d : max;
     }, null);
 
   return (

@@ -5,6 +5,7 @@ import {
   type GlossaryIndexItem,
 } from "@/components/glossary/GlossaryIndex";
 import { env } from "@/env";
+import { formatDate } from "@/lib/date-utils";
 import logger from "@/lib/logger";
 import { createGlossaryService, type GlossaryPageTerm } from "@/services";
 
@@ -98,17 +99,8 @@ async function renderGlossaryItem(term: GlossaryPageTerm): Promise<GlossaryIndex
     mentions: term.mentions.map((mention) => ({
       pageType: mention.pageType,
       pageTitle: mention.pageTitle,
-      updatedAtLabel: formatMentionDate(mention.pageUpdatedAt),
+      updatedAtLabel: formatDate(mention.pageUpdatedAt) || null,
       url: mention.url,
     })),
   };
-}
-
-function formatMentionDate(value: Date | null): string | null {
-  if (!value) return null;
-
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  return `${year}.${month}.${day}`;
 }
