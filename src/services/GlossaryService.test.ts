@@ -43,7 +43,7 @@ describe("GlossaryService", () => {
 
     expect(result.terms[0]?.mentions.map((mention) => mention.url)).toEqual([
       "/posts/AI/DI%20%EC%86%8C%EA%B0%9C.md",
-      "/category/AI/%EC%84%A4%EA%B3%84",
+      "/category/ai/%EC%84%A4%EA%B3%84",
     ]);
   });
 

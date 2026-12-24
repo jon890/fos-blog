@@ -13,7 +13,7 @@ describe("본문 끝", () => {
     render(<ArticleFooter categories={["database", "AI/RAG", "network"]} tags={["c#"]} />);
 
     expect(hrefOf("데이터베이스")).toBe("/category/database");
-    expect(hrefOf("AI/RAG")).toBe("/category/AI/RAG");
+    expect(hrefOf("AI/RAG")).toBe("/category/ai/rag");
     expect(hrefOf("network")).toBe("/category/network");
     expect(hrefOf("#c#")).toBe("/tag/c%23");
   });

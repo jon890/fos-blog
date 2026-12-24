@@ -113,6 +113,28 @@ describe("category generateMetadata", () => {
   });
 });
 
+describe("소문자 주소로 연 폴더", () => {
+  const lowercase = { params: Promise.resolve({ path: ["ai", "rag"] }) };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getFolderContents.mockResolvedValue({ folders: [], posts: [directPost], readme: "[글](./a.md)" });
+    mocks.getCrossCategoryPosts.mockResolvedValue([]);
+    mocks.getAllPostsForList.mockResolvedValue([
+      { title: "글", path: "AI/RAG/a.md", category: "AI", categories: ["AI"], createdAt: new Date("2026-01-01") },
+    ]);
+  });
+
+  it("canonical 은 소문자로 두고 제목과 설명은 글 경로의 표기로 보인다", async () => {
+    expect(await generateMetadata(lowercase)).toMatchObject({
+      title: "RAG",
+      description: "AI > RAG 폴더의 모든 글을 확인하세요.",
+      alternates: { canonical: "https://example.com/category/ai/rag" },
+      openGraph: { images: [{ url: "https://example.com/api/og/category/AI/RAG" }] },
+    });
+  });
+});
+
 describe("카테고리 페이지의 없는 폴더와 조회 실패", () => {
   const emptyFolder = { folders: [], posts: [], readme: null };
 

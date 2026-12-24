@@ -5,7 +5,7 @@ import { TOPICS } from "@/lib/category-meta";
 
 const repositories = vi.hoisted(() => ({
   folder: { getFolderContents: vi.fn() },
-  post: { getCrossCategoryPosts: vi.fn(), getPostsBySeries: vi.fn() },
+  post: { getCrossCategoryPosts: vi.fn(), getPostsBySeries: vi.fn(), getAllPostsForList: vi.fn(async () => []) },
 }));
 const feed = vi.hoisted(() => ({ getRecentForFeedLite: vi.fn(async () => []) }));
 

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, X, Loader2 } from "lucide-react";
 
 import { getTopic } from "@/lib/category-meta";
+import { postHref } from "@/lib/path-utils";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -173,7 +174,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           setSearchedQuery(null);
           setSelectedIndex(-1);
           router.push(
-            `/posts/${path.split("/").map(encodeURIComponent).join("/")}`
+            postHref(path)
           );
         }
       }
@@ -196,7 +197,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     setResults([]);
     setSearchedQuery(null);
     setSelectedIndex(-1);
-    router.push(`/posts/${path.split("/").map(encodeURIComponent).join("/")}`);
+    router.push(postHref(path));
   };
 
   if (!isOpen) return null;

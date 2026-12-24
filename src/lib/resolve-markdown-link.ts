@@ -1,3 +1,5 @@
+import { decodePathSegment, folderHref, postHref } from "./path-utils";
+
 /**
  * 마크다운의 상대/절대경로 .md 링크를 블로그 URL로 변환
  *
@@ -10,6 +12,7 @@
  *   (정규식의 확장자 부분이 optional — 대상 폴더가 없으면 /category 라우트가 404 위임).
  * - 최상위 README (폴더가 빈 문자열) → /categories (카테고리 목록). /category/ 빈 경로는 404 이므로 방어.
  * - 앵커(#...)는 그대로 보존.
+ * - 폴더 주소는 canonical 과 같은 소문자다. 마크다운 파서가 이미 인코딩한 경로는 풀었다가 다시 인코딩한다.
  *
  * @param href 마크다운 링크의 href 값
  * @param basePath 현재 파일의 경로 (예: "java/spring-batch/README.md")
@@ -17,7 +20,10 @@
 export function resolveMarkdownLink(href: string, basePath: string): string {
   const hashIdx = href.indexOf("#");
   const fragment = hashIdx !== -1 ? href.slice(hashIdx) : "";
-  const linkPath = hashIdx !== -1 ? href.slice(0, hashIdx) : href;
+  const linkPath = (hashIdx !== -1 ? href.slice(0, hashIdx) : href)
+    .split("/")
+    .map(decodePathSegment)
+    .join("/");
 
   let resolved: string[];
   if (linkPath.startsWith("/")) {
@@ -37,8 +43,8 @@ export function resolveMarkdownLink(href: string, basePath: string): string {
   if (last && /^README(\.mdx?)?$/i.test(last)) {
     const folder = resolved.slice(0, -1).join("/");
     // 최상위 README → 폴더 없음 → 카테고리 목록으로 방어 (/category/ 빈 경로는 404)
-    return folder ? `/category/${folder}${fragment}` : `/categories${fragment}`;
+    return folder ? `${folderHref(folder)}${fragment}` : `/categories${fragment}`;
   }
 
-  return `/posts/${resolved.join("/")}${fragment}`;
+  return `${postHref(resolved.join("/"))}${fragment}`;
 }

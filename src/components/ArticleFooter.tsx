@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTopic, topicKeyOf } from "@/lib/category-meta";
 import { cn } from "@/lib/utils";
+import { folderHref, postHref } from "./lists/archive";
 
 interface SeriesPost {
   title: string;
@@ -18,7 +19,7 @@ interface ArticleFooterProps {
 function SeriesLink({ label, post, className }: { label: string; post: SeriesPost; className?: string }) {
   return (
     <Link
-      href={`/posts/${post.slug.split("/").map(encodeURIComponent).join("/")}`}
+      href={postHref(post.slug)}
       className={cn("group block border-b border-line py-5", className)}
     >
       <span className="block text-[15px] text-mut">{label}</span>
@@ -74,7 +75,7 @@ export function ArticleFooter({ categories, tags = [], prevInSeries, nextInSerie
           label="주제"
           links={categories.map((category) => ({
             text: categoryName(category),
-            href: `/category/${category.split("/").map(encodeURIComponent).join("/")}`,
+            href: folderHref(category),
           }))}
         />
         <LinkRow label="태그" links={tags.map((tag) => ({ text: `#${tag}`, href: `/tag/${encodeURIComponent(tag)}` }))} />
