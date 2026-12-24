@@ -70,8 +70,11 @@ describe("MermaidZoomModal", () => {
 
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 11, clientY: 12 });
+    // 여기서 닫으면 뒤이은 click 이 모달 아래의 링크나 버튼에 떨어진다.
+    expect(onClose).not.toHaveBeenCalled();
 
-    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(stage);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("끌어서 이동한 뒤에는 닫지 않는다", () => {
@@ -82,6 +85,7 @@ describe("MermaidZoomModal", () => {
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 90, clientY: 60 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 90, clientY: 60 });
+    fireEvent.click(stage);
 
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -94,6 +98,7 @@ describe("MermaidZoomModal", () => {
 
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerUp(svg, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.click(svg);
 
     expect(onClose).not.toHaveBeenCalled();
   });
