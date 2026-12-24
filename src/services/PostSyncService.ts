@@ -41,8 +41,8 @@ export type SyncedPageChange = {
 };
 
 export type PostSyncOptions = {
-  /** 글이 비활성화된 직후 부른다. 뒤 단계가 실패해도 호출한 쪽이 삭제를 알 수 있다. */
-  onPostsDeactivated?: () => void;
+  /** 글을 추가, 수정, 비활성화한 직후 부른다. 뒤 단계가 실패해도 호출한 쪽이 변경을 알 수 있다. */
+  onPostsChanged?: () => void;
 };
 
 export type PostSyncResult = {
@@ -204,7 +204,7 @@ export class PostSyncService {
       postsToDeactivate.map((post) => post.id),
     );
     if (deleted > 0) {
-      this.options.onPostsDeactivated?.();
+      this.options.onPostsChanged?.();
       changedPosts.push(
         ...postsToDeactivate.map((post) => ({
           path: post.path,
@@ -248,9 +248,10 @@ export class PostSyncService {
       if (file.status === "removed") {
         if (await this.postRepo.deactive(file.filename)) {
           deleted++;
-          this.options.onPostsDeactivated?.();
-          changedPosts.push({ path: file.filename, operation: "delete" });
+          this.options.onPostsChanged?.();
         }
+        // 앞 동기화가 글만 내리고 실패했을 수 있어, 이미 내려간 글도 역참조 정리 대상에 넣는다.
+        changedPosts.push({ path: file.filename, operation: "delete" });
         log.info({ filename: file.filename }, `삭제: ${file.filename}`);
         continue;
       }
@@ -258,12 +259,12 @@ export class PostSyncService {
       if (file.status === "renamed" && file.previous_filename) {
         if (await this.postRepo.deactive(file.previous_filename)) {
           deleted++;
-          this.options.onPostsDeactivated?.();
-          changedPosts.push({
-            path: file.previous_filename,
-            operation: "delete",
-          });
+          this.options.onPostsChanged?.();
         }
+        changedPosts.push({
+          path: file.previous_filename,
+          operation: "delete",
+        });
         log.info(
           { filename: file.previous_filename },
           `이름 변경(삭제): ${file.previous_filename}`,
@@ -387,6 +388,7 @@ export class PostSyncService {
         isActive: true,
         updatedAt: commitDates?.updatedAt ?? new Date(),
       });
+      this.options.onPostsChanged?.();
       return "updated";
     } else {
       await this.postRepo.create({
@@ -409,6 +411,7 @@ export class PostSyncService {
           updatedAt: commitDates.updatedAt,
         }),
       });
+      this.options.onPostsChanged?.();
       return "added";
     }
   }

@@ -363,11 +363,12 @@ export class PostRepository extends BaseRepository {
     }));
   }
 
+  /** 활성 글을 내렸으면 true. 글이 없거나 이미 내려가 있으면 false. */
   async deactive(filePath: string): Promise<boolean> {
     const result = await this.db
       .update(posts)
       .set({ isActive: false })
-      .where(eq(posts.path, filePath));
+      .where(and(eq(posts.path, filePath), eq(posts.isActive, true)));
 
     const success = Boolean(result[0].affectedRows === 1);
     return success;

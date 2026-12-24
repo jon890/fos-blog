@@ -128,23 +128,23 @@ describe("PostSyncService", () => {
     ]);
   });
 
-  it("증분 동기화에서 글을 내리면 뒤 단계가 실패해도 삭제를 알린다", async () => {
+  it("증분 동기화에서 글을 내리면 뒤 단계가 실패해도 변경을 알린다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    const onPostsDeactivated = vi.fn();
+    const onPostsChanged = vi.fn();
     vi.mocked(postRepo.deactive).mockResolvedValue(true);
     vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
 
     const sync = new PostSyncService(postRepo, githubApi, {
-      onPostsDeactivated,
+      onPostsChanged,
     }).syncChanged([{ status: "removed", filename: "AI/gone.md" }], "head-sha");
 
     await expect(sync).rejects.toThrow("실패");
-    expect(onPostsDeactivated).toHaveBeenCalledOnce();
+    expect(onPostsChanged).toHaveBeenCalledOnce();
   });
 
-  it("전체 동기화에서 사라진 글을 내리면 뒤 단계가 실패해도 삭제를 알린다", async () => {
+  it("전체 동기화에서 사라진 글을 내리면 뒤 단계가 실패해도 변경을 알린다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    const onPostsDeactivated = vi.fn();
+    const onPostsChanged = vi.fn();
     vi.mocked(postRepo.getAllForSync).mockResolvedValue([
       { id: 2, path: "AI/gone.md", sha: "old-sha", isActive: true },
     ]);
@@ -152,20 +152,20 @@ describe("PostSyncService", () => {
     vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
 
     const sync = new PostSyncService(postRepo, githubApi, {
-      onPostsDeactivated,
+      onPostsChanged,
     }).syncAll("head-sha");
 
     await expect(sync).rejects.toThrow("실패");
-    expect(onPostsDeactivated).toHaveBeenCalledOnce();
+    expect(onPostsChanged).toHaveBeenCalledOnce();
   });
 
-  it("이름이 바뀐 글의 이전 경로를 내릴 때도 삭제를 알린다", async () => {
+  it("이름이 바뀐 글의 이전 경로를 내릴 때도 변경을 알린다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    const onPostsDeactivated = vi.fn();
+    const onPostsChanged = vi.fn();
     vi.mocked(postRepo.deactive).mockResolvedValue(true);
 
     await new PostSyncService(postRepo, githubApi, {
-      onPostsDeactivated,
+      onPostsChanged,
     }).syncChanged(
       [
         {
@@ -177,18 +177,44 @@ describe("PostSyncService", () => {
       "head-sha",
     );
 
-    expect(onPostsDeactivated).toHaveBeenCalledOnce();
+    expect(onPostsChanged).toHaveBeenCalledOnce();
   });
 
-  it("내린 글이 없으면 삭제를 알리지 않는다", async () => {
+  it.each([
+    ["새 글을 추가하면", null],
+    ["기존 글을 수정하면", 7],
+  ])("%s 뒤 단계가 실패해도 변경을 알린다", async (_name, postId) => {
     const { postRepo, githubApi } = makeMocks();
-    const onPostsDeactivated = vi.fn();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.getPostId).mockResolvedValue(postId);
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({
+      content: "# 제목",
+      sha: "sha",
+    });
+    vi.mocked(postRepo.getAllWithContent).mockRejectedValue(new Error("실패"));
 
-    await new PostSyncService(postRepo, githubApi, {
-      onPostsDeactivated,
-    }).syncChanged([{ status: "removed", filename: "AI/unknown.md" }], "head-sha");
+    const sync = new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "added", filename: "AI/new.md" }], "head-sha");
 
-    expect(onPostsDeactivated).not.toHaveBeenCalled();
+    await expect(sync).rejects.toThrow("실패");
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("이미 내려간 글을 다시 처리하면 변경은 알리지 않고 역참조 정리 대상에는 남긴다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+
+    const result = await new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "removed", filename: "AI/gone.md" }], "head-sha");
+
+    expect(result.deleted).toBe(0);
+    expect(result.changedPosts).toEqual([
+      { path: "AI/gone.md", operation: "delete" },
+    ]);
+
+    expect(onPostsChanged).not.toHaveBeenCalled();
   });
 
   it("syncChanged는 README removed 이벤트도 기존 동작대로 비활성화한다", async () => {

@@ -342,3 +342,16 @@ describe("tagIntersectionSize", () => {
     expect(tagIntersectionSize(["a"], ["a", "a"])).toBe(2);
   });
 });
+
+describe("PostRepository.deactive", () => {
+  it("이미 내려간 글을 다시 내렸다고 알리지 않도록 활성 글만 대상으로 한다", async () => {
+    const where = vi.fn().mockResolvedValue([{ affectedRows: 0 }]);
+    const db = { update: () => ({ set: () => ({ where }) }) };
+    const repo = new PostRepository(db as unknown as DbInstance);
+
+    await expect(repo.deactive("AI/gone.md")).resolves.toBe(false);
+    expect(flattenSqlTokens(where.mock.calls[0][0])).toEqual(
+      expect.arrayContaining(["path", "is_active"]),
+    );
+  });
+});

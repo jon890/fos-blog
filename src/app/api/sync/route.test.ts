@@ -26,9 +26,9 @@ describe("동기화 API의 캐시 무효화", () => {
     vi.resetAllMocks();
   });
 
-  it("글이 내려가면 모든 페이지의 캐시를 비운다", async () => {
+  it("글이 추가, 수정되거나 내려가면 모든 페이지의 캐시를 비운다", async () => {
     mocks.sync.mockImplementation(async (options?: PostSyncOptions) => {
-      options?.onPostsDeactivated?.();
+      options?.onPostsChanged?.();
       return { deleted: 1 };
     });
 
@@ -38,9 +38,9 @@ describe("동기화 API의 캐시 무효화", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledExactlyOnceWith("/", "layout");
   });
 
-  it("글을 내린 뒤 동기화가 실패해도 캐시를 비운다", async () => {
+  it("글을 바꾼 뒤 동기화가 실패해도 캐시를 비운다", async () => {
     mocks.sync.mockImplementation(async (options?: PostSyncOptions) => {
-      options?.onPostsDeactivated?.();
+      options?.onPostsChanged?.();
       throw new Error("GitHub 조회 실패");
     });
 
@@ -51,7 +51,7 @@ describe("동기화 API의 캐시 무효화", () => {
   });
 
   // DB 장애 중에 캐시를 비우면 캐시로 버티던 살아 있는 글까지 500 이 된다.
-  it("글을 내리지 못하고 실패하면 캐시를 그대로 둔다", async () => {
+  it("글을 바꾸지 못하고 실패하면 캐시를 그대로 둔다", async () => {
     mocks.sync.mockRejectedValue(new Error("db down"));
 
     const response = await POST(request());
@@ -60,7 +60,7 @@ describe("동기화 API의 캐시 무효화", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("내려간 글이 없으면 캐시를 그대로 둔다", async () => {
+  it("바뀐 글이 없으면 캐시를 그대로 둔다", async () => {
     mocks.sync.mockResolvedValue({ deleted: 0 });
 
     await POST(request());
