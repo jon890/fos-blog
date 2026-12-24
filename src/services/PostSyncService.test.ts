@@ -709,6 +709,11 @@ describe("PostSyncService 수정일", () => {
     ["콜론이 든 요약을 >- 로 여러 줄에 쓰면", withFields(), withFields("description: >-\n  첫 줄: 설명\n  note: 둘째 줄\n")],
     ["빈 줄이 든 요약을 | 로 쓰면", withFields("description: 옛 요약\n"), withFields("description: |\n  첫 줄\n\n  title: 둘째 줄\n")],
     ["따옴표로 감싼 요약을 다음 줄로 이어 쓰면", withFields(), withFields('description: "첫 줄\n  title: 둘째 줄"\n')],
+    ["index: false 를 더하면", withFields(), withFields("index: false\n")],
+    ["index 값을 바꾸면", withFields("index: false\n"), withFields("index: true\n")],
+    ["index: false 를 지우면", withFields("index: false\n"), withFields()],
+    ["frontmatter 가 없던 글에 index 만 붙이면", body, `---\nindex: false\n---\n\n${body}`],
+    ["요약과 index 를 함께 바꾸면", withFields("description: 옛 요약\n"), withFields("index: false\ndescription: 새 요약\n")],
   ])("%s 저장된 수정일을 지키고 캐시를 비우도록 알린다", async (_name, before, after) => {
     const { row, syncModified, onPostsChanged } = setup(before, after);
 
@@ -740,6 +745,20 @@ describe("PostSyncService 수정일", () => {
     ["시리즈 순서", summarized.replace("seriesOrder: 1", "seriesOrder: 2")],
   ])("요약과 함께 %s도 바뀌면 커밋 시각을 쓴다", async (_name, after) => {
     const { row, syncModified } = setup(withFields(), after);
+
+    await syncModified();
+
+    expect(row.updatedAt).toEqual(commitDate);
+  });
+
+  it.each([
+    ["본문", "본문이다", "고친 본문이다"],
+    ["제목", "title: 소개", "title: 새 소개"],
+  ])("index 와 함께 %s도 바뀌면 커밋 시각을 쓴다", async (_name, from, to) => {
+    const { row, syncModified } = setup(
+      withFields(),
+      withFields("index: false\n").replace(from, to),
+    );
 
     await syncModified();
 

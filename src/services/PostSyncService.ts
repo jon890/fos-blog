@@ -168,14 +168,14 @@ export function resolveFrontMatterMeta(
 }
 
 /**
- * 두 원문에서 frontmatter 의 `description` 말고 달라진 것이 없는지 본다. 내용이 같아도 true 다.
+ * 두 원문에서 frontmatter 의 `description` 과 `index` 말고 달라진 것이 없는지 본다. 내용이 같아도 true 다.
  * 파서가 frontmatter 뒤의 빈 줄을 버리므로, frontmatter 가 없는 원문도 앞머리의 빈 줄을 빼고 비교한다.
  */
-function isSameExceptDescription(before: string, after: string): boolean {
+function isSameExceptSearchFields(before: string, after: string): boolean {
   const [previous, next] = [before, after].map((markdown) => {
     const { frontMatter, content } = parseFrontMatter(markdown);
     return {
-      frontMatter: { ...frontMatter, description: undefined },
+      frontMatter: { ...frontMatter, description: undefined, index: undefined },
       body: content.replace(/^\s*\n/, ""),
     };
   });
@@ -436,11 +436,11 @@ export class PostSyncService {
     const existing = await this.postRepo.getSyncState(filePath);
 
     if (existing) {
-      // 요약만 고친 글이 최신 글 맨 위로 올라오지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
+      // 요약이나 색인 여부만 고친 글이 최신 글 맨 위로 올라오지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
       // 저장된 이미지 주소에는 저장할 때의 경로가 들어 있어, 새 원문도 그 경로로 바꿔 비교한다.
       const keepsUpdatedAt =
         existing.content !== null &&
-        isSameExceptDescription(
+        isSameExceptSearchFields(
           existing.content,
           rewriteImagePaths(fileData.content, existing.path),
         );
