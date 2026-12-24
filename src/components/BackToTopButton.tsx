@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { Button } from "./ui/button";
 
 interface BackToTopButtonProps {
   variant: "floating" | "inline";
@@ -28,20 +29,16 @@ export function BackToTopButton({ variant }: BackToTopButtonProps) {
 
   if (variant === "floating" && !visible) return null;
 
-  const base =
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500";
-
-  const floatingCls = "fixed bottom-6 right-6 z-40 p-3 shadow-lg";
-  const inlineCls = "px-4 py-2 mx-auto";
-
   return (
-    <button
+    <Button
+      variant="secondary"
+      size={variant === "floating" ? "icon-lg" : "default"}
       onClick={handleClick}
       aria-label="맨 위로 이동"
-      className={`${base} ${variant === "floating" ? floatingCls : inlineCls}`}
+      className={variant === "floating" ? "fixed right-5 bottom-5 z-40 border-line" : "mx-auto"}
     >
-      <ArrowUp className="w-5 h-5" />
+      <ArrowUp className="size-5" />
       {variant === "inline" && <span>맨 위로</span>}
-    </button>
+    </Button>
   );
 }
