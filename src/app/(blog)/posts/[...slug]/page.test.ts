@@ -21,6 +21,9 @@ vi.mock("@/lib/logger", () => ({
   default: { child: vi.fn().mockReturnValue({ warn: vi.fn(), error: vi.fn() }) },
 }));
 
+// 테스트 안에서 불러오면 모듈을 읽는 시간이 테스트 제한 시간에 포함된다.
+import PostPage, { generateMetadata } from "./page";
+
 const params = (slug: string[]) => ({ params: Promise.resolve({ slug }) });
 
 describe("글 상세 generateMetadata", () => {
@@ -31,7 +34,6 @@ describe("글 상세 generateMetadata", () => {
   it("글이 없으면 색인을 막는다", async () => {
     mocks.getPost.mockResolvedValue(null);
 
-    const { generateMetadata } = await import("./page");
     const metadata = await generateMetadata(params(["없는글.md"]));
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
@@ -43,7 +45,6 @@ describe("글 상세 generateMetadata", () => {
   it("조회가 실패하면 색인 여부를 단언하지 않는다", async () => {
     mocks.getPost.mockRejectedValue(new Error("db down"));
 
-    const { generateMetadata } = await import("./page");
     const metadata = await generateMetadata(params(["오류.md"]));
 
     expect(metadata.robots).toBeUndefined();
@@ -55,7 +56,6 @@ describe("글 상세 generateMetadata", () => {
       post: { title: "제목", createdAt: null, updatedAt: null, thumbnailUrl: null },
     });
 
-    const { generateMetadata } = await import("./page");
     const metadata = await generateMetadata(params(["정상글.md"]));
 
     expect(metadata.robots).toBeUndefined();
@@ -68,7 +68,6 @@ describe("글 상세 generateMetadata", () => {
       post: { title: "제목", createdAt: null, updatedAt: null, thumbnailUrl: null },
     });
 
-    const { generateMetadata } = await import("./page");
     const metadata = await generateMetadata(params(["숨긴글.md"]));
 
     expect(metadata.robots).toEqual({ index: false, follow: true });
@@ -83,8 +82,6 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
   it("글이 없으면 404 로 응답한다", async () => {
     mocks.getPost.mockResolvedValue(null);
 
-    const { default: PostPage } = await import("./page");
-
     await expect(PostPage(params(["없는글.md"]))).rejects.toMatchObject({
       digest: "NEXT_HTTP_ERROR_FALLBACK;404",
     });
@@ -93,8 +90,6 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
   // 404 로 바꾸면 살아 있는 글이 404 로 캐시되어 DB 가 복구된 뒤에도 남는다.
   it("DB 조회가 실패하면 404 로 바꾸지 않고 오류를 그대로 던진다", async () => {
     mocks.getPost.mockRejectedValue(new Error("db down"));
-
-    const { default: PostPage } = await import("./page");
 
     await expect(PostPage(params(["살아있는글.md"]))).rejects.toThrow("db down");
   });
