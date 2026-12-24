@@ -69,6 +69,8 @@ export default [
       "build/**",
       "dist/**",
       "tasks/**",
+      // 디자인 시안의 원본. 배포하는 코드가 아니다.
+      "docs/previews/**",
       ".claude/**",
       // Orca 가 만드는 자식 worktree. 그 안에서 각자 lint 를 돌린다.
       "worktrees/**",
