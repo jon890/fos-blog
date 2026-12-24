@@ -112,4 +112,15 @@ describe("SearchDialog", () => {
     type("react 훅");
     expect(screen.queryByText("검색 결과가 없습니다.")).toBeNull();
   });
+
+  it("머리글 안에서 열어도 배경이 화면 전체를 덮도록 body 바로 아래에 그린다", () => {
+    // 머리글의 backdrop-filter 가 fixed 요소의 기준이 되어, 안에 그리면 배경이 머리글만 덮는다.
+    render(
+      <header>
+        <SearchDialog isOpen onClose={vi.fn()} />
+      </header>,
+    );
+
+    expect(screen.getByRole("textbox").closest("header")).toBeNull();
+  });
 });

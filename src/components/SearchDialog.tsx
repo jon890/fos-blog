@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Search, X, FileText, Loader2 } from "lucide-react";
 
@@ -162,7 +163,8 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   const isPending = hasQuery && searchedQuery !== query;
   const showSkeleton = isPending && results.length === 0 && !searchError;
 
-  return (
+  // 머리글의 backdrop-filter 안에서는 fixed 가 머리글을 기준으로 잡히므로 body 바로 아래에 그린다.
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh]">
       {/* Backdrop — bg-black/50 고정. --color-bg-overlay 는 elevated surface 토큰이라 라이트 모드에서 불투명 연회색이 되어 scrim 으로 부적합 */}
       <div
@@ -278,6 +280,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
