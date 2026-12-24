@@ -131,7 +131,8 @@ export function Comments({ postSlug }: CommentsProps) {
   };
 
   return (
-    <section>
+    // 자바스크립트를 끄면 불러오지도 쓰지도 못하므로 숨긴다.
+    <section className="noscript:hidden">
       <SectionTitle className="mb-6">댓글 ({comments.length})</SectionTitle>
 
       {editingComment && (

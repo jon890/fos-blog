@@ -105,7 +105,7 @@ export function PostsInfiniteList({ initialItems, initialOffset, initialHasMore 
 
       <div ref={sentinelRef} aria-hidden="true" />
 
-      <div aria-live="polite" className="flex flex-col items-center gap-4 border-t border-line pt-8">
+      <div aria-live="polite" className="noscript:hidden flex flex-col items-center gap-4 border-t border-line pt-8">
         {status === "loading" && (
           <div className="w-full">
             <span className="sr-only">글을 더 불러오는 중입니다.</span>

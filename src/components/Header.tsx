@@ -71,7 +71,7 @@ export function Header() {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-keyshortcuts="Meta+K Control+K"
-            className={`-mx-2 flex min-h-11 items-center gap-2 px-2 text-[16px] ${HOVER_UNDERLINE}`}
+            className={`-mx-2 noscript:hidden flex min-h-11 items-center gap-2 px-2 text-[16px] ${HOVER_UNDERLINE}`}
           >
             <Search aria-hidden className="size-[19px]" />
             <span className="phone:sr-only">찾기</span>
