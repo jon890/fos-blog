@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronRight, Folder, FolderOpen, FileText, X } from "lucide-react";
+import { decodePathSegment } from "@/lib/path-utils";
 import { useSidebar } from "./SidebarContext";
 
 interface PostSummary {
@@ -87,6 +88,10 @@ function buildTree(folderPaths: string[][], posts: PostSummary[]): FolderNode[] 
   return root;
 }
 
+function encodePath(path: string): string {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
 function FolderTreeNode({
   node,
   depth,
@@ -96,6 +101,7 @@ function FolderTreeNode({
 }: {
   node: FolderNode;
   depth: number;
+  /** 디코딩한 현재 경로 */
   currentPath: string;
   icons: Record<string, string>;
   onNavigate: () => void;
@@ -104,8 +110,8 @@ function FolderTreeNode({
   const hasChildren = node.children.length > 0;
 
   if (node.isPost) {
-    const href = `/posts/${node.postPath}`;
-    const isActive = currentPath === href;
+    const href = `/posts/${encodePath(node.path)}`;
+    const isActive = currentPath === `/posts/${node.path}`;
     return (
       <li>
         <Link
@@ -125,8 +131,9 @@ function FolderTreeNode({
     );
   }
 
-  const href = `/category/${node.path}`;
-  const isActive = currentPath === href || currentPath.startsWith(href + "/");
+  const href = `/category/${encodePath(node.path)}`;
+  const folderPath = `/category/${node.path}`;
+  const isActive = currentPath === folderPath || currentPath.startsWith(`${folderPath}/`);
   const icon = depth === 0 ? (icons[node.name] ?? "📁") : null;
 
   return (
@@ -222,6 +229,7 @@ export function FolderSidebar({ folderPaths, posts, categoryIcons = {} }: Folder
   const pathname = usePathname();
   const { isOpen, close } = useSidebar();
   const tree = buildTree(folderPaths, posts);
+  const currentPath = pathname.split("/").map(decodePathSegment).join("/");
 
   // 경로 변경 시 drawer 닫기
   useEffect(() => {
@@ -240,6 +248,7 @@ export function FolderSidebar({ folderPaths, posts, categoryIcons = {} }: Folder
 
       {/* Drawer */}
       <aside
+        inert={!isOpen}
         className={`fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-[translate,box-shadow] duration-300 ease-in-out ${
           isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}
@@ -266,7 +275,7 @@ export function FolderSidebar({ folderPaths, posts, categoryIcons = {} }: Folder
                 key={node.isPost ? `post-${node.postPath}` : node.path}
                 node={node}
                 depth={0}
-                currentPath={pathname}
+                currentPath={currentPath}
                 icons={categoryIcons}
                 onNavigate={close}
               />

@@ -729,3 +729,51 @@ describe("parseFrontMatter: 목록과 문자열 필드", () => {
     expect(extractDescription(content)).toBe("[요약]");
   });
 });
+
+describe("parseFrontMatter: 여러 줄 값과 따옴표", () => {
+  const long = "가".repeat(250);
+
+  it.each([
+    ["콜론이 든 값", "description: Redis: 락을 거는 법", "Redis: 락을 거는 법"],
+    ["중간에 따옴표가 든 값", 'description: Redis 의 "SETNX" 로 거는 락', 'Redis 의 "SETNX" 로 거는 락'],
+    ["큰따옴표 안의 콜론과 이스케이프한 따옴표", 'description: "락: \\"SETNX\\" 로 건다"', '락: "SETNX" 로 건다'],
+    ["작은따옴표 안에 겹쳐 쓴 작은따옴표", "description: 'Redis''s 락: 정리'", "Redis's 락: 정리"],
+    ["큰따옴표 안의 마크다운 이스케이프", 'description: "1\\~2초"', "1~2초"],
+    [">- 로 접은 값", "description: >-\n  첫 줄: 설명\n  둘째 줄", "첫 줄: 설명 둘째 줄"],
+    ["| 로 쓴 값", "description: |\n  첫 줄\n\n  둘째 줄", "첫 줄 둘째 줄"],
+    ["들여 써서 이어 쓴 값", "description: 첫 줄\n  둘째 줄", "첫 줄 둘째 줄"],
+    ["다음 줄에서 시작한 따옴표 값", 'description:\n  "첫 줄: 설명\n  둘째 줄"', "첫 줄: 설명 둘째 줄"],
+    ["200자를 넘는 값", `description: ${long}`, long],
+  ])("요약을 깨뜨리거나 자르지 않고 다음 필드도 읽는다: %s", (_name, lines, expected) => {
+    const content = `---\n${lines}\ntitle: 제목\n---\n본문`;
+    const { frontMatter } = parseFrontMatter(content);
+
+    expect(extractDescription(content)).toBe(expected);
+    expect(Object.keys(frontMatter)).toEqual(["description", "title"]);
+    expect(frontMatter.title).toBe("제목");
+  });
+
+  it("| 는 줄바꿈을 남기고 > 는 빈 줄만 줄바꿈으로 남긴다", () => {
+    const lines = "\n  가\n  나\n\n  다\n";
+    const read = (style: string) =>
+      parseFrontMatter(`---\ndescription: ${style}${lines}---\n본문`).frontMatter.description;
+
+    expect(read("|")).toBe("가\n나\n\n다");
+    expect(read(">")).toBe("가 나\n다");
+  });
+
+  it("들여 쓴 다른 필드는 앞 값에 붙이지 않는다", () => {
+    const { frontMatter } = parseFrontMatter(
+      "---\ntitle: 제목\n  tags: [a]\n---\n본문",
+    );
+
+    expect(frontMatter).toEqual({ title: "제목", tags: ["a"] });
+  });
+
+  it("빈 frontmatter 뒤의 본문을 다음 구분선까지 삼키지 않는다", () => {
+    expect(parseFrontMatter("---\n---\n\n본문\n\n---\n\n끝")).toEqual({
+      frontMatter: {},
+      content: "본문\n\n---\n\n끝",
+    });
+  });
+});

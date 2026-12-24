@@ -13,25 +13,32 @@ vi.mock("server-only", () => ({}));
 // 메타데이터에는 필요 없고 불러오는 데 몇 초가 걸린다
 vi.mock("@/components/MarkdownRenderer", () => ({ MarkdownRenderer: () => null }));
 vi.mock("@/infra/db/repositories", () => ({ getRepositories: () => repositories }));
-vi.mock("@/services", async (original) => ({
-  ...(await original<typeof import("@/services")>()),
-  createDefaultRSSService: () => feed,
-}));
+vi.mock("@/services", () => ({ createDefaultRSSService: () => feed, createGlossaryService: vi.fn() }));
+
+import { metadata as about } from "./(blog)/about/page";
+import { metadata as categories } from "./(blog)/categories/page";
+import { generateMetadata as categoryMetadata } from "./(blog)/category/[...path]/page";
+import { metadata as contact } from "./(blog)/contact/page";
+import { metadata as glossary } from "./(blog)/glossary/page";
+import { metadata as latest } from "./(blog)/posts/latest/page";
+import { metadata as popular } from "./(blog)/posts/popular/page";
+import { metadata as privacy } from "./(blog)/privacy/page";
+import { metadata as series } from "./(blog)/series/page";
+import { GET as getRss } from "./rss.xml/route";
 
 const url = "https://blog.fosworld.co.kr";
 
-const pages: [string, () => Promise<{ metadata: Metadata }>, { title: string; description: string }, string][] = [
-  ["주제 목록", () => import("./(blog)/categories/page"), PAGES.topics, "/categories"],
-  ["시리즈 목록", () => import("./(blog)/series/page"), PAGES.series, "/series"],
-  ["용어 사전", () => import("./(blog)/glossary/page"), PAGES.glossary, "/glossary"],
-  ["소개", () => import("./(blog)/about/page"), PAGES.about, "/about"],
-  ["연락처", () => import("./(blog)/contact/page"), PAGES.contact, "/contact"],
-  ["개인정보처리방침", () => import("./(blog)/privacy/page"), PAGES.privacy, "/privacy"],
+const pages: [string, Metadata, { title: string; description: string }, string][] = [
+  ["주제 목록", categories, PAGES.topics, "/categories"],
+  ["시리즈 목록", series, PAGES.series, "/series"],
+  ["용어 사전", glossary, PAGES.glossary, "/glossary"],
+  ["소개", about, PAGES.about, "/about"],
+  ["연락처", contact, PAGES.contact, "/contact"],
+  ["개인정보처리방침", privacy, PAGES.privacy, "/privacy"],
 ];
 
 describe("화면별 메타데이터", () => {
-  it.each(pages)("%s 화면의 검색 결과와 공유 문구가 같고 주소는 그대로다", async (_, load, copy, path) => {
-    const { metadata } = await load();
+  it.each(pages)("%s 화면의 검색 결과와 공유 문구가 같고 주소는 그대로다", (_, metadata, copy, path) => {
     expect(metadata.title).toBe(copy.title);
     expect(metadata.description).toBe(copy.description);
     expect(metadata.openGraph).toMatchObject({
@@ -42,11 +49,9 @@ describe("화면별 메타데이터", () => {
     expect(metadata.alternates?.canonical).toBe(`${url}${path}`);
   });
 
-  it("최신 글과 인기 글은 새 설명을 쓰고 색인에서 빠진 채로 있다", async () => {
-    const latest = await import("./(blog)/posts/latest/page");
-    const popular = await import("./(blog)/posts/popular/page");
-    expect(latest.metadata).toEqual({ ...PAGES.latest, robots: { index: false, follow: true } });
-    expect(popular.metadata).toEqual({ ...PAGES.popular, robots: { index: false, follow: true } });
+  it("최신 글과 인기 글은 새 설명을 쓰고 색인에서 빠진 채로 있다", () => {
+    expect(latest).toEqual({ ...PAGES.latest, robots: { index: false, follow: true } });
+    expect(popular).toEqual({ ...PAGES.popular, robots: { index: false, follow: true } });
   });
 
   it.each([
@@ -57,16 +62,14 @@ describe("화면별 메타데이터", () => {
   ])("주제 화면 %j 의 제목은 %s 다", async (path, title, description) => {
     repositories.folder.getFolderContents.mockResolvedValue({ folders: [], posts: [{ path: "a" }], readme: null });
     repositories.post.getCrossCategoryPosts.mockResolvedValue([]);
-    const { generateMetadata } = await import("./(blog)/category/[...path]/page");
-    const metadata = await generateMetadata({ params: Promise.resolve({ path }) });
+    const metadata = await categoryMetadata({ params: Promise.resolve({ path }) });
     expect(metadata.title).toBe(title);
     expect(metadata.description).toBe(description);
     expect(metadata.openGraph).toMatchObject({ title: `${title} | ${SITE.name}`, description });
   });
 
   it("RSS 의 제목과 설명이 사이트 문구와 같고 주소는 그대로다", async () => {
-    const { GET } = await import("./rss.xml/route");
-    const xml = await (await GET()).text();
+    const xml = await (await getRss()).text();
     expect(xml).toContain(`<title>${SITE.name}</title>`);
     expect(xml).toContain(`<description>${SITE.description}</description>`);
     expect(xml).toContain(`<link>${url}</link>`);

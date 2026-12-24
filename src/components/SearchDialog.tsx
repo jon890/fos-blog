@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Search, X, FileText, Loader2 } from "lucide-react";
 
@@ -22,9 +23,13 @@ interface SearchDialogProps {
 export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
+  /** results 가 어떤 검색어의 결과인지. 마친 검색이 없으면 null */
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const resultRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const selectedIndexRef = useRef(-1);
   const router = useRouter();
@@ -37,11 +42,13 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     resultRefs.current = resultRefs.current.slice(0, results.length);
   }, [results]);
 
-  const performSearch = useCallback(async (searchQuery: string) => {
+  const performSearch = useCallback(async (searchQuery: string, signal: AbortSignal) => {
     if (!searchQuery.trim()) {
       setResults([]);
       setSelectedIndex(-1);
       setSearchError(null);
+      setSearchedQuery(null);
+      setIsLoading(false);
       return;
     }
 
@@ -49,38 +56,73 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     setSearchError(null);
     try {
       const response = await fetch(
-        `/api/search?q=${encodeURIComponent(searchQuery)}&limit=10`
+        `/api/search?q=${encodeURIComponent(searchQuery)}&limit=10`,
+        { signal }
       );
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
       const data = await response.json();
+      if (signal.aborted) return;
       const newResults = data.results || [];
       setResults(newResults);
+      setSearchedQuery(searchQuery);
       setSelectedIndex(newResults.length > 0 ? 0 : -1);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Search failed:", error);
       setResults([]);
+      setSearchedQuery(null);
       setSelectedIndex(-1);
       setSearchError("검색 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
     } finally {
-      setIsLoading(false);
+      // 취소된 요청 뒤에는 다음 검색이 이어지므로 로딩 표시를 건드리지 않는다.
+      if (!signal.aborted) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      performSearch(query);
+      performSearch(query, controller.signal);
     }, SEARCH_DEBOUNCE_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query, performSearch]);
 
-  // ESC 닫기
+  // 이전 포커스 보존. 닫으면 검색 창을 연 요소로 되돌린다.
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    inputRef.current?.focus();
+
+    return () => previousFocus?.focus();
+  }, [isOpen]);
+
+  // ESC 닫기 + Tab 을 검색 창 안에 묶기
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
+      } else if (e.key === "Tab") {
+        const focusables = dialogRef.current?.querySelectorAll<HTMLElement>("input, button");
+        if (!focusables?.length) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        const isOutside = !dialogRef.current?.contains(active);
+
+        if (e.shiftKey && (active === first || isOutside)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || isOutside)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -99,21 +141,28 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   // selectedIndex 는 ref 로 참조해 dep array 에서 제외 — 키보드 이동 시마다 listener 재등록 회피
   useEffect(() => {
     const handleNavKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen || results.length === 0) return;
+      // 한글 조합을 끝내는 keydown 뒤에 같은 키의 keydown 이 한 번 더 온다.
+      if (!isOpen || results.length === 0 || e.isComposing) return;
 
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setSelectedIndex((prev) => (prev + 1) % results.length);
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev - 1 + results.length) % results.length);
+        setSelectedIndex((prev) => (prev <= 0 ? results.length : prev) - 1);
       } else if (e.key === "Enter") {
+        // 닫기 버튼처럼 결과가 아닌 버튼과 링크의 Enter 는 그 요소에 맡긴다.
+        const control = e.target instanceof Element ? e.target.closest("button, a") : null;
+        if (control && !resultRefs.current.some((result) => result === control)) return;
+
         const idx = selectedIndexRef.current;
         if (idx >= 0 && idx < results.length) {
+          e.preventDefault();
           const path = results[idx].path;
           onClose();
           setQuery("");
           setResults([]);
+          setSearchedQuery(null);
           setSelectedIndex(-1);
           router.push(
             `/posts/${path.split("/").map(encodeURIComponent).join("/")}`
@@ -137,15 +186,19 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     onClose();
     setQuery("");
     setResults([]);
+    setSearchedQuery(null);
     setSelectedIndex(-1);
     router.push(`/posts/${path.split("/").map(encodeURIComponent).join("/")}`);
   };
 
   if (!isOpen) return null;
 
-  const showSkeleton = isLoading && results.length === 0 && !!query.trim();
+  const hasQuery = !!query.trim();
+  const isPending = hasQuery && searchedQuery !== query;
+  const showSkeleton = isPending && results.length === 0 && !searchError;
 
-  return (
+  // 머리글의 backdrop-filter 안에서는 fixed 가 머리글을 기준으로 잡히므로 body 바로 아래에 그린다.
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh]">
       {/* Backdrop — bg-black/50 고정. --color-bg-overlay 는 elevated surface 토큰이라 라이트 모드에서 불투명 연회색이 되어 scrim 으로 부적합 */}
       <div
@@ -154,17 +207,23 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
       />
 
       {/* Dialog */}
-      <div className="relative w-full max-w-2xl mx-4 bg-[var(--color-bg-elevated)] rounded-[12px] shadow-[var(--shadow-modal)] border border-[var(--color-border-subtle)] overflow-hidden">
+      <div
+        ref={dialogRef}
+        className="relative w-full max-w-2xl mx-4 bg-[var(--color-bg-elevated)] rounded-[12px] shadow-[var(--shadow-modal)] border border-[var(--color-border-subtle)] overflow-hidden"
+      >
         {/* Search Input */}
         <div className="flex items-center gap-3 p-4 border-b border-[var(--color-border-subtle)]">
           <Search className="w-5 h-5 text-[var(--color-fg-faint)]" />
           <input
+            ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(-1);
+            }}
             placeholder="게시글 검색..."
             className="flex-1 bg-transparent text-lg outline-none placeholder:text-[var(--color-fg-faint)] text-[var(--color-fg-primary)]"
-            autoFocus
           />
           {isLoading && (
             <Loader2 className="w-5 h-5 text-[var(--color-fg-faint)] animate-spin" />
@@ -198,7 +257,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           )}
 
           {/* 빈 결과 */}
-          {!searchError && query && results.length === 0 && !isLoading && (
+          {!searchError && hasQuery && results.length === 0 && !isPending && (
             <div className="p-8 text-center text-[var(--color-fg-muted)]">
               검색 결과가 없습니다.
             </div>
@@ -215,6 +274,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
                     }}
                     onClick={() => handleResultClick(result.path)}
                     onMouseEnter={() => setSelectedIndex(idx)}
+                    onFocus={() => setSelectedIndex(idx)}
                     data-selected={idx === selectedIndex}
                     className={`w-full px-4 py-3 flex items-start gap-3 transition-colors text-left ${
                       idx === selectedIndex
@@ -245,7 +305,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           )}
 
           {/* 빈 쿼리 안내 */}
-          {!query && (
+          {!hasQuery && (
             <div className="p-8 text-center text-[var(--color-fg-muted)]">
               <p className="text-sm">제목, 내용, 설명에서 검색합니다.</p>
               <p className="text-xs mt-2">
@@ -258,6 +318,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -20,7 +20,8 @@ const SIZE_CLASS: Record<number, string> = {
 };
 
 export function Avatar({ nickname, size = 36 }: { nickname: string; size?: number }) {
-  const initial = nickname.trim().charAt(0).toUpperCase() || "?";
+  // charAt 은 이모지를 반으로 자른다. 전개 구문은 문자 단위로 나눈다.
+  const initial = [...nickname.trim()][0]?.toUpperCase() ?? "?";
   const color = AVATAR_PALETTE[hashNickname(nickname) % AVATAR_PALETTE.length];
   const sizeClass = SIZE_CLASS[size] ?? "h-9 w-9";
   return (

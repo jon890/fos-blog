@@ -33,7 +33,8 @@ describe("꼬리", () => {
   it("오늘과 지금까지의 방문자 수를 보인다", async () => {
     respond(true);
     render(<SiteFooter />);
-    expect(await screen.findByText("오늘 7명, 지금까지 12,345명이 다녀갔습니다.")).toBeTruthy();
+    const total = await screen.findByText("12,345");
+    expect(total.parentElement?.textContent).toBe("오늘 7명, 지금까지 12,345명이 다녀갔습니다.");
   });
 
   it("방문자 수를 받지 못하면 그 줄만 비운다", async () => {

@@ -30,7 +30,8 @@ export type CommentFormValues = CreateValues | EditValues;
 export type CommentFormProps =
   | {
       mode: "create";
-      onSubmit: (values: CreateValues) => Promise<void>;
+      /** 등록에 성공하면 true. 실패하면 입력한 내용을 남겨 둔다. */
+      onSubmit: (values: CreateValues) => Promise<boolean>;
       onCancel?: () => void;
     }
   | {
@@ -57,8 +58,8 @@ export function CommentForm(props: CommentFormProps) {
     if (props.mode === "edit") {
       await props.onSubmit(values as EditValues);
     } else {
-      await props.onSubmit(values as CreateValues);
-      form.reset();
+      const created = await props.onSubmit(values as CreateValues);
+      if (created) form.reset();
     }
   });
 

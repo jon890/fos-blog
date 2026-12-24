@@ -49,9 +49,20 @@ describe("머리", () => {
     expect(searchInput()).not.toBeNull();
   });
 
-  it.each([{ metaKey: true }, { ctrlKey: true }])("단축키 %o 와 K 로 검색 창이 열린다", (modifier) => {
+  it.each([
+    { scenario: "영문 입력", init: { key: "k", metaKey: true } },
+    { scenario: "Caps Lock 이 켜진 입력", init: { key: "K", ctrlKey: true } },
+    { scenario: "한글 입력", init: { key: "ㅏ", metaKey: true } },
+  ])("$scenario 상태에서도 검색 단축키가 검색 창을 연다", ({ init }) => {
     render(<Header />);
-    fireEvent.keyDown(document, { key: "k", ...modifier });
+    fireEvent.keyDown(document, init);
     expect(searchInput()).not.toBeNull();
+  });
+
+  it("Shift 를 함께 누른 브라우저 단축키는 가로채지 않는다", () => {
+    render(<Header />);
+    const notPrevented = fireEvent.keyDown(document, { key: "K", ctrlKey: true, shiftKey: true });
+    expect(notPrevented).toBe(true);
+    expect(searchInput()).toBeNull();
   });
 });
