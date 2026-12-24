@@ -221,6 +221,11 @@ export function parseFrontMatter(content: string): {
   return { frontMatter, content: contentWithoutFrontMatter };
 }
 
+/** 글 화면을 검색 색인에 넣는지 판정한다. 읽지 못한 값은 넣는 것으로 본다. */
+export function isPostIndexable(frontMatter: FrontMatter): boolean {
+  return frontMatter.index !== false;
+}
+
 // Extract title from markdown content
 export function extractTitle(
   content: string,

@@ -4,6 +4,7 @@ import {
   extractDescription,
   getReadingTime,
   generateTableOfContents,
+  isPostIndexable,
   parseFrontMatter,
   stripLeadingH1,
 } from "@/lib/markdown";
@@ -74,7 +75,7 @@ export async function generateMetadata({
       title,
       description,
       alternates: { canonical: postUrl },
-      ...(frontMatter.index === false && { robots: { index: false, follow: true } }),
+      ...(!isPostIndexable(frontMatter) && { robots: { index: false, follow: true } }),
       openGraph: {
         title,
         description,

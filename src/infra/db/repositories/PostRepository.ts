@@ -274,10 +274,20 @@ export class PostRepository extends BaseRepository {
   }
 
   async getAllPostsForSitemap(): Promise<
-    { path: string; updatedAt: Date | null }[]
+    {
+      path: string;
+      categories: string[];
+      content: string | null;
+      updatedAt: Date | null;
+    }[]
   > {
     return this.db
-      .select({ path: posts.path, updatedAt: posts.updatedAt })
+      .select({
+        path: posts.path,
+        categories: posts.categories,
+        content: posts.content,
+        updatedAt: posts.updatedAt,
+      })
       .from(posts)
       .where(eq(posts.isActive, true));
   }
