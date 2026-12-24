@@ -12,7 +12,7 @@ promotion: 승격 안 함
 
 ## 관찰
 
-ADR-036과 task는 얇은 카테고리의 sitemap 제외와 `robots` 정책을 정의했지만,
+당시 색인 정책을 정한 ADR과 task는 얇은 카테고리의 sitemap 제외와 `robots` 정책을 정의했지만,
 카테고리 상세 페이지 문서의 SEO 절은 기존 메타데이터 필드만 설명했다.
 
 ## 원인
@@ -31,7 +31,8 @@ ADR-036과 task는 얇은 카테고리의 sitemap 제외와 `robots` 정책을 �
 `docs/pages/category-detail.md`의 갱신일과 SEO 절을 수정했다.
 빈 카테고리와 얇은 카테고리의 `robots` 차이,
 직속 글 계산 기준,
-ADR-036 링크를 추가했다.
+당시 ADR의 링크를 추가했다.
+지금은 [카테고리 상세](../pages/category-detail.md#얇은-카테고리)가 정책과 이유를 함께 소유한다.
 
 ## 검증
 

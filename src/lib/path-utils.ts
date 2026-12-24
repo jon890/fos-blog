@@ -13,6 +13,10 @@ export function seriesHref(name: string): string {
   return `/series/${encodeURIComponent(name)}`;
 }
 
+/**
+ * 카테고리 URL 의 대표 표기인 소문자로 바꾼다. sitemap 과 canonical 이 함께 쓴다.
+ * 이유는 docs/pages/category-detail.md 의 "대표 URL" 참고.
+ */
 export function normalizeCategoryPathSegments(segments: string[]): string[] {
   return segments.map((segment) => segment.toLowerCase());
 }

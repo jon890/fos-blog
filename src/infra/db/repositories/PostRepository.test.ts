@@ -343,6 +343,23 @@ describe("tagIntersectionSize", () => {
   });
 });
 
+describe("PostRepository.getAllPostsForSitemap", () => {
+  it("활성 글의 날짜와 함께 색인 여부와 카테고리를 판정할 원문과 categories 를 읽는다", async () => {
+    const where = vi.fn().mockResolvedValue([]);
+    const select = vi.fn((_fields: Record<string, unknown>) => ({ from: () => ({ where }) }));
+
+    await new PostRepository({ select } as unknown as DbInstance).getAllPostsForSitemap();
+
+    expect(Object.keys(select.mock.calls[0][0]).sort()).toEqual([
+      "categories",
+      "content",
+      "path",
+      "updatedAt",
+    ]);
+    expect(flattenSqlTokens(where.mock.calls[0][0])).toContain("is_active");
+  });
+});
+
 describe("PostRepository.deactive", () => {
   it("이미 내려간 글을 다시 내렸다고 알리지 않도록 활성 글만 대상으로 한다", async () => {
     const where = vi.fn().mockResolvedValue([{ affectedRows: 0 }]);
