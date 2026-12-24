@@ -46,8 +46,8 @@ async function buildProcessor() {
     .use(rehypeKeepCodeMeta)
     .use(rehypeRaw)
     .use(rehypeGithubAlert) // sanitize 전에 callout class 를 부여 (sanitize-schema 가 blockquote class 허용)
+    .use(rehypeSlug) // KaTeX 전에 붙인다. 뒤에 붙이면 수식이 든 제목의 id 가 조판 순서대로 만들어져 목차 slug 와 어긋난다.
     .use(rehypeKatex, { output: "html" }) // throwOnError: rehype-katex 7.x 가 내부 기본값 false 로 고정 (Options 타입에서 Omit)
-    .use(rehypeSlug)
     .use(rehypePrettyCode, PRETTY_CODE_OPTIONS)
     .use(rehypeSanitize, sanitizeSchema); // ← chain 말미 (slug + pretty-code 출력 검증)
 }
