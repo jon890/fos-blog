@@ -1,33 +1,10 @@
-import { and, desc, eq, notInArray, sql } from "drizzle-orm";
+import { desc, notInArray, sql } from "drizzle-orm";
 import { getCategoryIcon } from "../constants";
-import { categories, posts } from "../schema";
+import { categories } from "../schema";
 import type { CategoryData } from "../types";
 import { BaseRepository } from "./BaseRepository";
 
 export class CategoryRepository extends BaseRepository {
-  async getCategoriesWithLatest(): Promise<Array<CategoryData & { latestUpdatedAt: Date | null }>> {
-    const result = await this.db
-      .select({
-        name: categories.name,
-        slug: categories.slug,
-        icon: categories.icon,
-        postCount: categories.postCount,
-        latestUpdatedAt: sql<Date | null>`MAX(${posts.updatedAt})`,
-      })
-      .from(categories)
-      .leftJoin(posts, and(eq(posts.category, categories.slug), eq(posts.isActive, true)))
-      .groupBy(categories.id)
-      .orderBy(desc(categories.postCount));
-
-    return result.map((cat) => ({
-      name: cat.name,
-      slug: cat.slug,
-      icon: cat.icon || getCategoryIcon(cat.name),
-      count: cat.postCount,
-      latestUpdatedAt: cat.latestUpdatedAt,
-    }));
-  }
-
   async getCategories(): Promise<CategoryData[]> {
     const result = await this.db
       .select()

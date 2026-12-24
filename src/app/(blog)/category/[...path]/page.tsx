@@ -6,18 +6,16 @@ import {
 } from "@/lib/path-utils";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
-import { Breadcrumb } from "@/components/Breadcrumb";
-import { CategoryDetailSubHero } from "@/components/CategoryDetailSubHero";
-import { CategoriesSection } from "@/components/CategoriesSection";
-import { SubfolderCard } from "@/components/SubfolderCard";
-import { PostCard } from "@/components/PostCard";
-import { ReadmeFrame } from "@/components/ReadmeFrame";
+import { listSubfolders, listTopics, postsInFolder, toArchivePost } from "@/components/lists/archive";
+import { FolderParents, SubfolderNav } from "@/components/lists/FolderNav";
+import { ListHeading } from "@/components/lists/ListHeading";
+import { PostArchive } from "@/components/lists/PostArchive";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { env } from "@/env";
 import logger from "@/lib/logger";
 import { isCategoryIndexable } from "@/lib/category-index-policy";
-import { getTopic, topicKeyOf } from "@/lib/category-meta";
+import { getTopic, topicKeyOf, type Topic } from "@/lib/category-meta";
 import { shareTitle } from "@/lib/site";
 import { parseFrontMatter, stripLeadingH1 } from "@/lib/markdown";
 import { createGlossaryService } from "@/services";
@@ -34,40 +32,31 @@ interface FolderPageProps {
   }>;
 }
 
-type CrossCategoryPosts = Awaited<
-  ReturnType<ReturnType<typeof getRepositories>["post"]["getCrossCategoryPosts"]>
->;
-
 // 조회 실패를 빈 폴더로 바꾸지 않고 던진다. 바꾸면 살아 있는 카테고리가 404 로 캐시된다.
 const getCachedFolderPage = cache(async (folderPath: string) => {
   const { folder, post } = getRepositories();
   const { folders, posts, readme } = await folder.getFolderContents(folderPath);
   const hasOwnContent = folders.length > 0 || posts.length > 0 || Boolean(readme);
 
-  let crossPosts: CrossCategoryPosts = [];
+  let hasCrossPosts = false;
   try {
-    crossPosts = await post.getCrossCategoryPosts(folderPath);
+    hasCrossPosts = (await post.getCrossCategoryPosts(folderPath)).length > 0;
   } catch (error) {
     // 폴더 자체의 내용이 없으면 교차 글만 있는 카테고리인지 없는 카테고리인지 알 수 없다.
     if (!hasOwnContent) throw error;
     log.warn(
       { err: error instanceof Error ? error : new Error(String(error)) },
-      "getCrossCategoryPosts 실패 — cross-post 없이 렌더",
+      "getCrossCategoryPosts 실패, 폴더 자체의 내용으로 화면을 만든다",
     );
   }
 
-  return {
-    folders,
-    posts,
-    readme,
-    mergedPosts: mergePostsByPath(posts, crossPosts),
-    exists: hasOwnContent || crossPosts.length > 0,
-  };
+  return { posts, readme, exists: hasOwnContent || hasCrossPosts };
 });
 
-function mergePostsByPath(posts: CrossCategoryPosts, crossPosts: CrossCategoryPosts): CrossCategoryPosts {
-  const seen = new Set(posts.map((p) => p.path));
-  return [...posts, ...crossPosts.filter((p) => !seen.has(p.path))];
+/** 주제의 첫 화면이면 주제 정보, 하위 폴더와 "그 밖의 글" 에 묶인 폴더면 null 이다. null 이면 화면이 폴더 이름을 쓴다. */
+function topicOfFirstScreen(pathSegments: string[]): Topic | null {
+  const [folder] = pathSegments;
+  return pathSegments.length === 1 && topicKeyOf(folder) !== "etc" ? getTopic(folder) : null;
 }
 
 export async function generateMetadata({
@@ -92,9 +81,7 @@ export async function generateMetadata({
   )
     .map(encodeURIComponent)
     .join("/")}`;
-  // 주제의 첫 화면만 주제 이름과 설명을 쓴다. 하위 폴더와 "그 밖의 글" 에 묶인 폴더는 폴더 이름으로 보인다.
-  const topic =
-    pathSegments.length === 1 && topicKeyOf(currentFolder) !== "etc" ? getTopic(currentFolder) : null;
+  const topic = topicOfFirstScreen(pathSegments);
   const title = topic?.name ?? currentFolder;
   const description =
     topic?.description ?? `${pathSegments.join(" > ")} 폴더의 모든 글을 확인하세요.`;
@@ -134,14 +121,17 @@ export default async function FolderPage({ params }: FolderPageProps) {
   const resolvedParams = await params;
   const pathSegments = resolvedParams.path.map(decodePathSegment);
   const folderPath = pathSegments.join("/");
-  const category = pathSegments[0];
   const currentFolder = pathSegments[pathSegments.length - 1];
 
-  const { folders, readme, mergedPosts, exists } =
-    await getCachedFolderPage(folderPath);
+  const { readme, exists } = await getCachedFolderPage(folderPath);
   if (!exists) {
     notFound();
   }
+
+  const allPosts = await getRepositories().post.getAllPostsForList();
+  const folderPosts = postsInFolder(allPosts, folderPath).map(toArchivePost);
+  const subfolders = listSubfolders(allPosts, folderPath);
+  const topic = topicOfFirstScreen(pathSegments);
 
   let glossaryTerms: Awaited<
     ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>
@@ -168,92 +158,39 @@ export default async function FolderPage({ params }: FolderPageProps) {
     })),
   ];
 
-  const breadcrumbItems = [
-    { label: "fos-blog", href: "/" },
-    { label: "categories", href: "/categories" },
-    ...pathSegments.map((seg, i) => ({
-      label: seg,
-      href:
-        i === pathSegments.length - 1
-          ? undefined
-          : `/category/${pathSegments.slice(0, i + 1).map(encodeURIComponent).join("/")}`,
-    })),
-  ];
-
   return (
     <>
       <BreadcrumbJsonLd items={breadcrumbJsonLdItems} />
-      <Breadcrumb items={breadcrumbItems} />
-      <CategoryDetailSubHero
-        eyebrow={pathSegments.map((s) => s.toUpperCase()).join(" · ")}
-        title={currentFolder}
-        sublines={[
-          ...(folders.length > 0 ? [{ num: folders.length, suffix: "폴더" }] : []),
-          ...(mergedPosts.length > 0 ? [{ num: mergedPosts.length, suffix: "글" }] : []),
-          `category/${pathSegments.join("/")}`,
-        ]}
-        categorySlug={category}
-      />
-      <main className="mx-auto max-w-[1180px] px-8 py-12 pb-20 space-y-14">
-        {readme && (
-          <CategoriesSection
-            idx="README"
-            title={`${currentFolder} 시리즈에 대하여`}
-            meta="README.md"
-          >
-            <ReadmeFrame categorySlug={category}>
-              <MarkdownRenderer
-                content={stripLeadingH1(parseFrontMatter(readme).content)}
-                basePath={`${folderPath}/README`}
-                glossaryTerms={glossaryTerms}
-              />
-            </ReadmeFrame>
-          </CategoriesSection>
-        )}
-        {folders.length > 0 && (
-          <CategoriesSection
-            idx="01"
-            title="하위 폴더"
-            meta={`${folders.length} folders`}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {folders.map((f) => (
-                <SubfolderCard
-                  key={f.path}
-                  name={f.name}
-                  href={`/category/${f.path.split("/").map(encodeURIComponent).join("/")}`}
-                  count={f.count}
-                  pathChip={
-                    f.path.split("/").length > pathSegments.length + 1
-                      ? f.path.split("/").slice(0, -1).join("/")
-                      : undefined
-                  }
-                  categorySlug={category}
+      <PostArchive
+        // 다른 폴더로 옮기면 찾던 낱말을 주소에서 다시 읽는다.
+        key={folderPath}
+        heading={
+          <ListHeading
+            title={topic?.name ?? currentFolder}
+            description={topic?.description ?? `글 ${folderPosts.length}편`}
+            parents={topic ? undefined : <FolderParents pathSegments={pathSegments} />}
+          />
+        }
+        posts={folderPosts}
+        topics={listTopics(allPosts)}
+        total={allPosts.length}
+        current={topicKeyOf(folderPath)}
+        currentType={topic ? "page" : "true"}
+        intro={
+          <>
+            {subfolders.length > 0 && <SubfolderNav folders={subfolders} />}
+            {readme && (
+              <section aria-label="소개 글" className="mb-14 max-w-[720px]">
+                <MarkdownRenderer
+                  content={stripLeadingH1(parseFrontMatter(readme).content)}
+                  basePath={`${folderPath}/README`}
+                  glossaryTerms={glossaryTerms}
                 />
-              ))}
-            </div>
-          </CategoriesSection>
-        )}
-        {mergedPosts.length > 0 && (
-          <CategoriesSection
-            idx="02"
-            title="이 폴더의 글"
-            meta={`${mergedPosts.length} posts`}
-          >
-            <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {mergedPosts.map((post, index) => (
-                <li key={post.path}>
-                  <PostCard
-                    post={post}
-                    variant="grid"
-                    preloadThumbnail={index === 0}
-                  />
-                </li>
-              ))}
-            </ul>
-          </CategoriesSection>
-        )}
-      </main>
+              </section>
+            )}
+          </>
+        }
+      />
     </>
   );
 }

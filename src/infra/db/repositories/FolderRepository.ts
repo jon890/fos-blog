@@ -25,7 +25,17 @@ export class FolderRepository extends BaseRepository {
     const depth = pathParts.length;
 
     const allPosts = await this.db
-      .select()
+      .select({
+        title: posts.title,
+        path: posts.path,
+        slug: posts.slug,
+        category: posts.category,
+        categories: posts.categories,
+        subcategory: posts.subcategory,
+        folders: posts.folders,
+        description: posts.description,
+        thumbnailUrl: posts.thumbnailUrl,
+      })
       .from(posts)
       .where(eq(posts.isActive, true));
 
