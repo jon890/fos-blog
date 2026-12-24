@@ -5,14 +5,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FolderSidebar } from "../FolderSidebar";
 import { SidebarProvider, useSidebar } from "../SidebarContext";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname }));
 
 function ToggleButton() {
   const { toggle } = useSidebar();
   return <button onClick={toggle}>사이드바 열기</button>;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  navigation.pathname = "/";
+});
 
 describe("FolderSidebar", () => {
   it("열린 동안에만 그림자를 넣는다", () => {
@@ -34,5 +38,32 @@ describe("FolderSidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "사이드바 닫기" }));
     expect(drawer.classList).toContain("-translate-x-full");
     expect(drawer.classList).not.toContain("shadow-2xl");
+  });
+
+  describe("이름에 특수 문자가 든 경로", () => {
+    const post = { path: "C#/100% 정리?.md", title: "C# 정리" };
+
+    it("글과 폴더 링크가 끊기지 않는다", () => {
+      render(<FolderSidebar folderPaths={[["C#"]]} posts={[post]} />);
+
+      expect(screen.getByRole("link", { name: "C# 정리" }).getAttribute("href")).toBe(
+        "/posts/C%23/100%25%20%EC%A0%95%EB%A6%AC%3F.md",
+      );
+      expect(
+        screen.getByRole("link", { name: "C# 페이지로 이동" }).getAttribute("href"),
+      ).toBe("/category/C%23");
+    });
+
+    it("지금 보는 글과 폴더를 강조한다", () => {
+      navigation.pathname = "/posts/C%23/100%25%20%EC%A0%95%EB%A6%AC%3F.md";
+      const { rerender } = render(<FolderSidebar folderPaths={[["C#"]]} posts={[post]} />);
+      expect(screen.getByRole("link", { name: "C# 정리" }).className).toContain("bg-blue-50");
+
+      navigation.pathname = "/category/C%23";
+      rerender(<FolderSidebar folderPaths={[["C#"]]} posts={[post]} />);
+      expect(
+        screen.getByRole("link", { name: "C# 페이지로 이동" }).className,
+      ).toContain("bg-blue-50");
+    });
   });
 });
