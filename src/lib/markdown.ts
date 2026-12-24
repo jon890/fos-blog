@@ -2,8 +2,10 @@
 import GithubSlugger from "github-slugger";
 import type { Element as HastElement, ElementContent, Text } from "hast";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { REMARK_MATH_OPTIONS } from "./markdown-math";
 
 const HTML_TAG_RE = /<[^>]+>/g;
 
@@ -251,21 +253,44 @@ export function stripLeadingH1(content: string): string {
   return lines.slice(i).join("\n");
 }
 
+type HeadingSourceNode = {
+  type: string;
+  depth?: number;
+  value?: string;
+  children?: HeadingSourceNode[];
+};
+
+const headingParser = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(remarkMath, REMARK_MATH_OPTIONS);
+
+/** 화면에 글자로 나오는 부분만 모은다. 링크 주소와 HTML 태그는 뺀다. */
+function headingText(node: HeadingSourceNode): string {
+  if (node.type === "html") return "";
+  return node.value ?? (node.children ?? []).map(headingText).join("");
+}
+
+/**
+ * 본문 렌더링과 같은 파서로 제목을 찾아 rehype-slug 가 붙이는 id 와 같은 slug 를 만든다.
+ * 인용문이나 목록 안의 제목은 목차에 넣지 않지만, 같은 제목의 번호가 본문과 어긋나지 않게 slug 는 센다.
+ */
 export function generateTableOfContents(content: string): TocItem[] {
-  const headingRegex = /^(#{1,6})\s+(.+)$/gm;
   const toc: TocItem[] = [];
   const slugger = new GithubSlugger();
-  let match;
 
-  while ((match = headingRegex.exec(content)) !== null) {
-    const level = match[1].length;
-    const text = match[2];
-    // github-slugger를 사용하여 rehype-slug와 동일한 slug 생성
-    const slug = slugger.slug(text);
+  const visit = (node: HeadingSourceNode, isTopLevel: boolean): void => {
+    if (node.type === "heading" && node.depth !== undefined) {
+      const text = headingText(node);
+      const slug = slugger.slug(text);
+      if (isTopLevel) toc.push({ level: node.depth, text, slug });
+      return;
+    }
+    node.children?.forEach((child) => visit(child, false));
+  };
 
-    toc.push({ level, text, slug });
-  }
-
+  const root: HeadingSourceNode = headingParser.parse(content);
+  root.children?.forEach((node) => visit(node, true));
   return toc;
 }
 

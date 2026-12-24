@@ -383,6 +383,29 @@ describe("generateTableOfContents", () => {
   });
 });
 
+describe("generateTableOfContents: 본문 제목과의 일치", () => {
+  it("코드 블록 안의 # 주석은 목차에 넣지 않고 뒤 제목의 slug도 바꾸지 않는다", () => {
+    const content = "```bash\n# 설치\n## 준비\n```\n\n## 설치\n\n## 준비";
+
+    expect(generateTableOfContents(content)).toEqual([
+      { level: 2, text: "설치", slug: "설치" },
+      { level: 2, text: "준비", slug: "준비" },
+    ]);
+  });
+
+  it("제목 안의 링크는 주소를 빼고 글자만 쓴다", () => {
+    expect(
+      generateTableOfContents("## 1. Look-Aside ([Cache-Aside](../cache-aside.md))"),
+    ).toEqual([
+      {
+        level: 2,
+        text: "1. Look-Aside (Cache-Aside)",
+        slug: "1-look-aside-cache-aside",
+      },
+    ]);
+  });
+});
+
 // ===== stripLeadingH1 =====
 describe("stripLeadingH1", () => {
   it("returns content unchanged when no leading h1", () => {
