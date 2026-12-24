@@ -28,6 +28,8 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const resultRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const selectedIndexRef = useRef(-1);
   const router = useRouter();
@@ -90,11 +92,36 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     };
   }, [query, performSearch]);
 
-  // ESC 닫기
+  // 이전 포커스 보존. 닫으면 검색 창을 연 요소로 되돌린다.
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    inputRef.current?.focus();
+
+    return () => previousFocus?.focus();
+  }, [isOpen]);
+
+  // ESC 닫기 + Tab 을 검색 창 안에 묶기
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
+      } else if (e.key === "Tab") {
+        const focusables = dialogRef.current?.querySelectorAll<HTMLElement>("input, button");
+        if (!focusables?.length) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        const isOutside = !dialogRef.current?.contains(active);
+
+        if (e.shiftKey && (active === first || isOutside)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || isOutside)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -179,11 +206,15 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
       />
 
       {/* Dialog */}
-      <div className="relative w-full max-w-2xl mx-4 bg-[var(--color-bg-elevated)] rounded-[12px] shadow-[var(--shadow-modal)] border border-[var(--color-border-subtle)] overflow-hidden">
+      <div
+        ref={dialogRef}
+        className="relative w-full max-w-2xl mx-4 bg-[var(--color-bg-elevated)] rounded-[12px] shadow-[var(--shadow-modal)] border border-[var(--color-border-subtle)] overflow-hidden"
+      >
         {/* Search Input */}
         <div className="flex items-center gap-3 p-4 border-b border-[var(--color-border-subtle)]">
           <Search className="w-5 h-5 text-[var(--color-fg-faint)]" />
           <input
+            ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => {
@@ -192,7 +223,6 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
             }}
             placeholder="게시글 검색..."
             className="flex-1 bg-transparent text-lg outline-none placeholder:text-[var(--color-fg-faint)] text-[var(--color-fg-primary)]"
-            autoFocus
           />
           {isLoading && (
             <Loader2 className="w-5 h-5 text-[var(--color-fg-faint)] animate-spin" />

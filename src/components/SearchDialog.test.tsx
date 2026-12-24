@@ -166,4 +166,39 @@ describe("SearchDialog", () => {
 
     expect(selectedTitle()).toContain("둘째 글");
   });
+
+  describe("포커스", () => {
+    it("닫으면 열기 전에 포커스가 있던 요소로 돌아간다", () => {
+      const view = (isOpen: boolean) => (
+        <>
+          <button>검색 열기</button>
+          <SearchDialog isOpen={isOpen} onClose={vi.fn()} />
+        </>
+      );
+      const { rerender } = render(view(false));
+      const opener = screen.getByRole("button", { name: "검색 열기" });
+      opener.focus();
+
+      rerender(view(true));
+      expect(document.activeElement).toBe(screen.getByRole("textbox"));
+      rerender(view(false));
+
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it("Tab 이동이 검색 창 밖의 가려진 화면으로 나가지 않는다", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(createResponse("첫째 글", "둘째 글")));
+      render(<SearchDialog isOpen onClose={vi.fn()} />);
+      await search("글");
+      const input = screen.getByRole("textbox");
+      const last = screen.getByText("둘째 글").closest("button")!;
+
+      act(() => last.focus());
+      fireEvent.keyDown(last, { key: "Tab" });
+      expect(document.activeElement).toBe(input);
+
+      fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
+      expect(document.activeElement).toBe(last);
+    });
+  });
 });
