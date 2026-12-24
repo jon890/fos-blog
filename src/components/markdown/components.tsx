@@ -54,6 +54,37 @@ export function isMermaidPreNode(node: {
   );
 }
 
+/**
+ * 코드 블록의 원문을 되돌린다. 복사와 Mermaid 렌더링에 쓴다.
+ * pretty-code 는 줄마다 [data-line] span 을 만들고 그 사이에 \n 을 두며, 빈 줄은 공백 한 칸으로 채운다.
+ * extractRawText 가 줄 끝에 \n 을 붙이므로 줄만 모아야 빈 줄이 더 생기지 않는다.
+ */
+function extractCodeText(figure: HastElement): string {
+  const code = findElement(figure, "code");
+  return (code?.children ?? [])
+    .filter(
+      (child) =>
+        child.type === "element" && child.properties["data-line"] !== undefined,
+    )
+    .map(extractRawText)
+    .join("")
+    .replace(/\n$/, "")
+    .replace(/^ $/gm, "");
+}
+
+function findElement(
+  parent: HastElement,
+  tagName: string,
+): HastElement | undefined {
+  for (const child of parent.children) {
+    if (child.type !== "element") continue;
+    const found =
+      child.tagName === tagName ? child : findElement(child, tagName);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 // ==================================================
 // createMarkdownComponents factory
 // ==================================================
@@ -79,12 +110,12 @@ export function createMarkdownComponents(
 
       // mermaid 블록 → raw text 추출 후 Mermaid 컴포넌트로 라우팅
       if (language === "mermaid") {
-        const chartText = extractRawText(hastNode).trim();
+        const chartText = extractCodeText(hastNode);
         return <Mermaid chart={chartText} />;
       }
 
       const filename = findChildText(hastNode, "figcaption") ?? undefined;
-      const rawCode = extractRawText(hastNode).trim();
+      const rawCode = extractCodeText(hastNode);
       const variant: "code" | "diff" | "terminal" =
         language === "diff"
           ? "diff"
