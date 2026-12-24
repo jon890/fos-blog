@@ -1,5 +1,4 @@
 import { getRepositories } from "@/infra/db/repositories";
-import type { PostData } from "@/infra/db/types";
 import {
   extractTitle,
   extractDescription,
@@ -30,10 +29,7 @@ const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 // ISR - 60초마다 페이지 재생성
 export const revalidate = 60;
 
-// 글이 없을 때의 메타데이터.
-// 빌드 시점에 정적 생성된 경로는 글이 삭제된 뒤에도 캐시가 200 으로 남아,
-// 상태 코드만으로는 검색 엔진에 "없는 글"임을 알릴 수 없다.
-// 그 상태로 두면 본문이 제목 한 줄뿐인 페이지가 색인 대상으로 남는다.
+// 글이 없을 때의 메타데이터. 상태 코드는 본문의 notFound() 가 404 로 정한다.
 const NOT_FOUND_METADATA: Metadata = {
   title: "글을 찾을 수 없습니다",
   robots: { index: false, follow: false },
@@ -126,12 +122,9 @@ export default async function PostPage({ params }: PostPageProps) {
 
   const { post: postRepo, visit } = getRepositories();
 
-  let data: { content: string; post: PostData } | null = null;
-  try {
-    data = await postRepo.getPost(slug);
-  } catch {
-    notFound();
-  }
+  // 조회 실패는 잡지 않고 던진다. 404 로 바꾸면 살아 있는 글이 404 로 캐시된다.
+  // 던지면 캐시된 페이지는 그대로 나가고, 캐시가 없을 때만 500 이 나간다.
+  const data = await postRepo.getPost(slug);
 
   if (!data) {
     notFound();

@@ -28,9 +28,6 @@ describe("글 상세 generateMetadata", () => {
     vi.clearAllMocks();
   });
 
-  // 빌드 시점에 정적 생성된 경로는 글이 삭제된 뒤에도 캐시가 200 으로 남는다.
-  // 상태 코드로 알릴 수 없으므로 메타데이터가 색인을 막아야 한다.
-  // 막지 않으면 본문이 제목 한 줄뿐인 페이지가 색인 대상으로 남는다.
   it("글이 없으면 색인을 막는다", async () => {
     mocks.getPost.mockResolvedValue(null);
 
@@ -75,5 +72,30 @@ describe("글 상세 generateMetadata", () => {
     const metadata = await generateMetadata(params(["숨긴글.md"]));
 
     expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+});
+
+describe("글 상세 페이지의 없는 글과 조회 실패", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("글이 없으면 404 로 응답한다", async () => {
+    mocks.getPost.mockResolvedValue(null);
+
+    const { default: PostPage } = await import("./page");
+
+    await expect(PostPage(params(["없는글.md"]))).rejects.toMatchObject({
+      digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+    });
+  });
+
+  // 404 로 바꾸면 살아 있는 글이 404 로 캐시되어 DB 가 복구된 뒤에도 남는다.
+  it("DB 조회가 실패하면 404 로 바꾸지 않고 오류를 그대로 던진다", async () => {
+    mocks.getPost.mockRejectedValue(new Error("db down"));
+
+    const { default: PostPage } = await import("./page");
+
+    await expect(PostPage(params(["살아있는글.md"]))).rejects.toThrow("db down");
   });
 });
