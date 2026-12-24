@@ -3,7 +3,10 @@
 - **결정**
   - `rehype-sanitize`를 `unified` 변환 파이프라인의 `rehype-raw` 뒤에 적용한다.
   - 기본 스키마를 확장해 Shiki와 코드 카드의 `figure`, `figcaption`, `code`, `span`, `pre`, `div` 속성을 허용한다.
+    코드 블록의 줄 번호를 표시하는 속성과 시작 번호를 정하는 `style`도 `code`에 포함한다.
   - KaTeX의 `aria-hidden`과 제목의 `id`도 보존한다.
+  - KaTeX가 근호, 늘어나는 괄호, 취소선을 그리는 `svg`, `path`, `line`을 허용한다.
+    크기, 좌표, 경로, 선 굵기처럼 모양을 정하는 속성만 남긴다.
   - `<script>`, `<iframe>`, 이벤트 처리 속성, `javascript:` URL은 차단한다.
   - 제목 `id`는 목차 링크와 일치하도록 `clobberPrefix` 없이 유지한다.
 - **맥락**
