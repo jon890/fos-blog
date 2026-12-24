@@ -47,7 +47,7 @@ export default function NotFound() {
       <Wrap className="pt-16 pb-[120px] in-[.site]:pb-0 phone:pt-10">
         <SectionTitle size="page">페이지를 찾을 수 없습니다</SectionTitle>
         <p className="mt-2.5 text-[18px] text-mut">
-          주소가 바뀌었거나 없는 페이지입니다. 낱말로 찾거나 주제에서 골라 보세요.
+          주소가 바뀌었거나 없는 페이지입니다. <span className="noscript:hidden">낱말로 찾거나 </span>주제에서 골라 보세요.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
           <NotFoundSearch />
