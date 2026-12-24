@@ -1,4 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SQL } from "drizzle-orm";
+import { MySqlDialect } from "drizzle-orm/mysql-core";
 import { VisitRepository } from "./VisitRepository";
 import type { DbInstance } from "./BaseRepository";
 
@@ -86,5 +88,57 @@ describe("VisitRepository.getPopularPostPathsTotal", () => {
       }),
       expect.any(String)
     );
+  });
+});
+
+describe("VisitRepository 의 방문 날짜", () => {
+  const dialect = new MySqlDialect();
+
+  /** 조회 조건에 들어간 값과 저장한 값을 모은다. */
+  function makeVisitDb() {
+    const whereParams: unknown[][] = [];
+    const inserted: Record<string, unknown>[] = [];
+    const db = {
+      select: () => ({
+        from: () => ({
+          where: (condition: SQL) => {
+            whereParams.push(dialect.sqlToQuery(condition).params);
+            return Object.assign(Promise.resolve([{ count: 3 }]), {
+              limit: () => Promise.resolve([]),
+            });
+          },
+        }),
+      }),
+      insert: () => ({
+        values: (row: Record<string, unknown>) => {
+          inserted.push(row);
+          return Object.assign(Promise.resolve(), {
+            onDuplicateKeyUpdate: () => Promise.resolve(),
+          });
+        },
+      }),
+    };
+    return { repo: new VisitRepository(db as unknown as DbInstance), whereParams, inserted };
+  }
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    { korean: "1월 4일 23시 59분 59초", now: "2026-01-04T14:59:59Z", expected: "2026-01-04" },
+    { korean: "1월 5일 0시", now: "2026-01-04T15:00:00Z", expected: "2026-01-05" },
+    { korean: "1월 5일 8시 59분 59초", now: "2026-01-04T23:59:59Z", expected: "2026-01-05" },
+    { korean: "1월 5일 9시", now: "2026-01-05T00:00:00Z", expected: "2026-01-05" },
+    { korean: "새해 첫날 0시", now: "2025-12-31T15:00:00Z", expected: "2026-01-01" },
+  ])("한국 시간 $korean 의 방문을 $expected 로 저장하고 센다", async ({ now, expected }) => {
+    vi.setSystemTime(new Date(now));
+    const { repo, whereParams, inserted } = makeVisitDb();
+
+    expect(await repo.recordVisit("a.md", "hash")).toBe(true);
+    expect(whereParams).toEqual([["a.md", "hash", expected]]);
+    expect(inserted[0]).toEqual({ pagePath: "a.md", ipHash: "hash", visitedDate: expected });
+
+    expect(await repo.getTodayVisitorCount()).toBe(3);
+    expect(whereParams[1]).toEqual([expected]);
   });
 });
