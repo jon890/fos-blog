@@ -14,7 +14,7 @@ export default function AdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <main className="min-h-screen bg-[var(--color-bg-base)] text-[var(--color-fg-primary)]">
+    <main className="min-h-screen bg-bg text-ink">
       {children}
     </main>
   );

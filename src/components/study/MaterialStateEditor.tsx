@@ -75,7 +75,7 @@ export function MaterialStateEditor({ state, onSave }: Props) {
   }
 
   return (
-    <section aria-label="개인 상태 편집" className="space-y-3 border-t border-[var(--color-border-subtle)] pt-4">
+    <section aria-label="개인 상태 편집" className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <Label htmlFor={`${fieldId}-starred`} className="cursor-pointer"><input id={`${fieldId}-starred`} type="checkbox" checked={draft.starred} disabled={pending} onChange={(event) => setDraft((current) => ({ ...current, starred: event.target.checked }))} /> 즐겨찾기</Label>
         <Label htmlFor={`${fieldId}-read`} className="cursor-pointer"><input id={`${fieldId}-read`} type="checkbox" checked={draft.read} disabled={pending} onChange={(event) => setDraft((current) => ({ ...current, read: event.target.checked }))} /> 읽음</Label>
@@ -83,13 +83,13 @@ export function MaterialStateEditor({ state, onSave }: Props) {
       <div className="space-y-1.5">
         <Label htmlFor={`${fieldId}-note`}>메모</Label>
         <Textarea id={`${fieldId}-note`} value={draft.note} maxLength={5000} disabled={pending} onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))} placeholder="일반 텍스트 메모를 남깁니다." />
-        <p className="text-xs text-[var(--color-fg-secondary)]">{draft.note.length}/5000</p>
+        <p className="text-xs text-mut">{draft.note.length}/5000</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={save} disabled={pending}>{pending ? "저장 중…" : "상태와 메모 저장"}</Button>
-        <p role="status" aria-live="polite" className="text-sm text-[var(--color-fg-secondary)]">{message}</p>
+        <p role="status" aria-live="polite" className="text-sm text-mut">{message}</p>
       </div>
-      {latestState && <aside aria-label="최신 상태" className="rounded-md border border-[var(--color-warning)] p-3 text-sm"><p className="font-medium">최신 상태</p><p>{stateDescription(latestState)}</p><p className="mt-1 text-[var(--color-fg-secondary)]">작성 중인 초안은 그대로 남아 있습니다.</p></aside>}
+      {latestState && <aside aria-label="최신 상태" className="border border-amber p-3 text-sm"><p className="font-medium">최신 상태</p><p>{stateDescription(latestState)}</p><p className="mt-1 text-mut">작성 중인 초안은 그대로 남아 있습니다.</p></aside>}
     </section>
   );
 }

@@ -37,7 +37,7 @@ export function AdminLoginButton({ disabled = false }: { disabled?: boolean }) {
       <Button type="button" size="lg" disabled={disabled || pending} onClick={signIn} aria-describedby="admin-login-status">
         {pending ? "로그인 연결 중…" : "GitHub으로 로그인"}
       </Button>
-      <p id="admin-login-status" role="status" aria-live="polite" className="min-h-6 text-sm text-[var(--color-fg-secondary)]">{message}</p>
+      <p id="admin-login-status" role="status" aria-live="polite" className="min-h-6 text-sm text-mut">{message}</p>
     </div>
   );
 }
