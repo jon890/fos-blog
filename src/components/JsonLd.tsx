@@ -1,3 +1,8 @@
+/** 값에 든 `</script>` 가 태그를 닫지 않도록 `<` 를 JSON 이스케이프로 바꾼다. */
+function serializeJsonLd(jsonLd: object): string {
+  return JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+}
+
 interface WebsiteJsonLdProps {
   url: string;
   name: string;
@@ -16,7 +21,7 @@ export function WebsiteJsonLd({ url, name, description }: WebsiteJsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
   );
 }
@@ -76,7 +81,7 @@ export function ArticleJsonLd({
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
   );
 }
@@ -100,7 +105,7 @@ export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
     />
   );
 }
