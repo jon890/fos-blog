@@ -3,6 +3,7 @@ import { toJsxRuntime } from "hast-util-to-jsx-runtime";
 import { parseMarkdownToHast } from "./markdown/unified-pipeline";
 import { createMarkdownComponents } from "./markdown/components";
 import { applyGlossaryTransform } from "./markdown/glossary-transform";
+import "./markdown/markdown.css";
 import type { MatchableGlossaryTerm } from "@/infra/db/repositories/GlossaryRepository";
 
 interface MarkdownRendererProps {
@@ -22,7 +23,7 @@ export async function MarkdownRenderer({
   applyGlossaryTransform(tree, glossaryTerms, enableGlossary);
   const glossaryById = new Map(glossaryTerms.map((term) => [term.id, term]));
   return (
-    <div className="prose prose-sm md:prose-base prose-gray dark:prose-invert max-w-none">
+    <div className="markdown">
       {toJsxRuntime(tree, {
         Fragment,
         jsx,

@@ -14,25 +14,25 @@ export interface CommentItemProps {
 
 export function CommentItem({ comment, onEdit, onDelete }: CommentItemProps) {
   return (
-    <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-subtle)] rounded-[12px] p-5">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2.5">
+    <div className="border-t border-line py-5">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex flex-wrap items-center gap-x-3">
           <Avatar nickname={comment.nickname} size={36} />
-          <span className="text-[var(--color-fg-primary)] font-medium">
+          <span className="font-semibold">
             {comment.nickname}
           </span>
-          <span className="text-[var(--color-fg-muted)] text-sm">
+          <span className="text-[15px] text-mut">
             {comment.createdAt ? formatRelativeTime(comment.createdAt) : ""}
           </span>
         </div>
-        <div className="flex gap-1">
+        <div className="-mr-3 flex text-mut">
           <Button
             variant="ghost"
             size="icon"
             aria-label="댓글 수정"
             onClick={() => onEdit(comment)}
           >
-            <Edit2 className="w-4 h-4" />
+            <Edit2 />
           </Button>
           <Button
             variant="ghost"
@@ -40,11 +40,11 @@ export function CommentItem({ comment, onEdit, onDelete }: CommentItemProps) {
             aria-label="댓글 삭제"
             onClick={() => onDelete(comment)}
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 />
           </Button>
         </div>
       </div>
-      <p className="text-[var(--color-fg-secondary)] leading-relaxed whitespace-pre-wrap">
+      <p className="whitespace-pre-wrap">
         {comment.content}
       </p>
     </div>

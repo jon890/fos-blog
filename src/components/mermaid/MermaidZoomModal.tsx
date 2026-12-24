@@ -281,7 +281,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
   const modal = (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100] bg-[var(--color-bg-base)]/95 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] bg-bg"
       role="dialog"
       aria-modal="true"
       aria-label={label}
@@ -290,7 +290,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
       <div className="absolute top-4 right-4 z-10 flex items-center gap-1">
         <button
           type="button"
-          className="rounded-md p-2 text-[var(--color-fg-secondary)] transition-colors hover:bg-[var(--color-bg-overlay)] hover:text-[var(--color-fg-primary)]"
+          className="bg-bg p-2.5 hover:bg-soft"
           onClick={() => zoomByStep(1 / SCALE_STEP)}
           aria-label="축소"
         >
@@ -298,7 +298,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
         </button>
         <button
           type="button"
-          className="rounded-md p-2 text-[var(--color-fg-secondary)] transition-colors hover:bg-[var(--color-bg-overlay)] hover:text-[var(--color-fg-primary)]"
+          className="bg-bg p-2.5 hover:bg-soft"
           onClick={() => zoomByStep(SCALE_STEP)}
           aria-label="확대"
         >
@@ -306,7 +306,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
         </button>
         <button
           type="button"
-          className="rounded-md p-2 text-[var(--color-fg-secondary)] transition-colors hover:bg-[var(--color-bg-overlay)] hover:text-[var(--color-fg-primary)]"
+          className="bg-bg p-2.5 hover:bg-soft"
           onClick={reset}
           aria-label="원래 크기로"
         >
@@ -315,7 +315,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
         <button
           ref={closeButtonRef}
           type="button"
-          className="rounded-md p-2 text-[var(--color-fg-secondary)] transition-colors hover:bg-[var(--color-bg-overlay)] hover:text-[var(--color-fg-primary)]"
+          className="bg-bg p-2.5 hover:bg-soft"
           onClick={onClose}
           aria-label="닫기"
         >
@@ -324,12 +324,12 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
       </div>
 
       {/* 배율 표시 */}
-      <div className="absolute bottom-4 right-4 z-10 select-none text-sm text-[var(--color-fg-muted)]">
+      <div className="absolute bottom-4 right-4 z-10 select-none text-[15px] text-mut">
         {Math.round((transform.scale / baseScale) * 100)}%
       </div>
 
-      <div className="absolute bottom-4 left-4 z-10 hidden select-none text-sm text-[var(--color-fg-muted)] sm:block">
-        휠이나 두 손가락으로 확대하고 끌어서 이동한다. ESC 로 닫는다.
+      <div className="absolute bottom-4 left-4 z-10 hidden select-none text-[15px] text-mut sm:block">
+        휠이나 두 손가락으로 확대하고 끌어서 옮깁니다. ESC로 닫습니다.
       </div>
 
       <div

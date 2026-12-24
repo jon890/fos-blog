@@ -63,7 +63,7 @@ class FakeIntersectionObserver {
 function activeItem() {
   return screen
     .getAllByRole("link")
-    .find((link) => link.className.includes("font-medium"))
+    .find((link) => link.hasAttribute("aria-current"))
     ?.getAttribute("href");
 }
 
