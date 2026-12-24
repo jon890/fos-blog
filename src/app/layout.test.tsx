@@ -91,8 +91,9 @@ describe("공개 레이아웃 분리", () => {
     expect(blogMetadata.robots).toMatchObject({ index: true, follow: true });
     expect(blogMetadata.openGraph).toMatchObject({
       url: "https://example.test",
-      images: [{ url: "https://example.test/og-default.png", width: 1200, height: 630, alt: SITE.title }],
+      images: [{ url: "https://example.test/opengraph-image", width: 1200, height: 630, alt: SITE.title }],
     });
+    expect(blogMetadata.twitter).toMatchObject({ images: ["https://example.test/opengraph-image"] });
     expect(rootMetadata.robots).toEqual({ index: false, follow: false });
     expect(rootMetadata.alternates).toBeNull();
     expect(rootMetadata.openGraph).toEqual({ images: [] });

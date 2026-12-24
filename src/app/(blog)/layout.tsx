@@ -48,9 +48,10 @@ export const metadata: Metadata = {
     description: SITE.description,
     images: [
       {
-        url: `${siteUrl}/og-default.png`,
+        url: `${siteUrl}/opengraph-image`,
         width: OG_WIDTH,
         height: OG_HEIGHT,
+        type: "image/png",
         alt: SITE.title,
       },
     ],
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE.title,
     description: SITE.description,
-    images: [`${siteUrl}/og-default.png`],
+    images: [`${siteUrl}/opengraph-image`],
   },
   robots: {
     index: true,
