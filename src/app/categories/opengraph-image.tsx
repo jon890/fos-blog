@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import logger from "@/lib/logger";
 import { getRepositories } from "@/infra/db/repositories";
-import type { CategoryData } from "@/infra/db/types";
+import { isBuildPrerender } from "@/lib/build-prerender";
 import {
   OG_WIDTH,
   OG_HEIGHT,
@@ -20,6 +20,11 @@ export const contentType = "image/png";
 export const alt = "카테고리 | FOS Study";
 
 export default async function CategoriesOgImage() {
+  if (isBuildPrerender()) return new Response(null);
+
+  const { category } = getRepositories();
+  const categories = await category.getCategories();
+
   let font: ArrayBuffer | null = null;
   let logo: string | null = null;
   const [fontResult, logoResult] = await Promise.allSettled([
@@ -47,22 +52,6 @@ export default async function CategoriesOgImage() {
       },
       "logo load failed"
     );
-  }
-
-  let categories: CategoryData[] = [];
-  try {
-    const { category } = getRepositories();
-    categories = await category.getCategories();
-  } catch (e) {
-    log.warn(
-      {
-        component: "og-categories",
-        operation: "getCategories",
-        err: e instanceof Error ? e : new Error(String(e)),
-      },
-      "categories fetch failed, rendering fallback"
-    );
-    categories = [];
   }
 
   try {

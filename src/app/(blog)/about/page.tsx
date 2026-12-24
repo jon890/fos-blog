@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
 import { getDisplayYear } from "@/lib/date-utils";
-import logger from "@/lib/logger";
+import { isBuildPrerender } from "@/lib/build-prerender";
 import { fetchGitHubProfile } from "@/services/GitHubProfileService";
 import { createDefaultStatsService } from "@/services/StatsService";
 import { ProfileCard } from "@/components/about/ProfileCard";
@@ -9,8 +9,6 @@ import { SiteStats } from "@/components/about/SiteStats";
 import { StackGrid, STACK } from "@/components/about/StackGrid";
 import { LinksGrid } from "@/components/about/LinksGrid";
 import "./about.css";
-
-const log = logger.child({ module: "app/about" });
 
 export const revalidate = 3600;
 
@@ -56,20 +54,12 @@ function Section({ idx, label, right, children }: SectionProps) {
   );
 }
 
-async function fetchSiteStats() {
-  try {
-    return await createDefaultStatsService().getAboutStats();
-  } catch (error) {
-    const err = error instanceof Error ? error : new Error(String(error));
-    log.warn({ component: "about", operation: "site-stats", err }, "site stats fetch failed, using fallback");
-    return { postCount: 0, categoryCount: 0, lastSyncAt: null };
-  }
-}
-
 export default async function AboutPage() {
+  if (isBuildPrerender()) return null;
+
   const [profile, stats] = await Promise.all([
     fetchGitHubProfile(env.GITHUB_TOKEN),
-    fetchSiteStats(),
+    createDefaultStatsService().getAboutStats(),
   ]);
 
   return (

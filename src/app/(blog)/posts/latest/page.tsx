@@ -1,11 +1,9 @@
 import { getRepositories } from "@/infra/db/repositories";
-import logger from "@/lib/logger";
+import { isBuildPrerender } from "@/lib/build-prerender";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { PostsInfiniteList, type PostItem } from "@/components/PostsInfiniteList";
 import { BackToTopButton } from "@/components/BackToTopButton";
 import { PostsListSubHero } from "@/components/PostsListSubHero";
-
-const log = logger.child({ module: "app/posts/latest/page" });
 
 const INITIAL_LIMIT = DEFAULT_PAGE_SIZE;
 
@@ -18,31 +16,22 @@ export const metadata = {
 };
 
 export default async function PostsLatestPage() {
-  let initialItems: PostItem[] = [];
-  let initialNextCursor: string | null = null;
+  if (isBuildPrerender()) return null;
 
-  try {
-    const { post, visit } = getRepositories();
-    const rows = await post.getRecentPostsCursor({ limit: INITIAL_LIMIT });
-    const paths = rows.map((r) => r.path);
-    const visitCounts = paths.length > 0 ? await visit.getPostVisitCounts(paths) : {};
+  const { post, visit } = getRepositories();
+  const rows = await post.getRecentPostsCursor({ limit: INITIAL_LIMIT });
+  const visitCounts = await visit.getPostVisitCounts(rows.map((r) => r.path));
 
-    const last = rows[rows.length - 1];
-    initialNextCursor =
-      rows.length === INITIAL_LIMIT && last
-        ? `${last.updatedAt.toISOString()}:${last.id}`
-        : null;
+  const last = rows[rows.length - 1];
+  const initialNextCursor =
+    rows.length === INITIAL_LIMIT && last
+      ? `${last.updatedAt.toISOString()}:${last.id}`
+      : null;
 
-    initialItems = rows.map(({ updatedAt: _u, id: _i, ...rest }) => ({
-      ...rest,
-      visitCount: visitCounts[rest.path] ?? 0,
-    }));
-  } catch (error) {
-    log.warn(
-      { err: error instanceof Error ? error : new Error(String(error)) },
-      "Database not available"
-    );
-  }
+  const initialItems: PostItem[] = rows.map(({ updatedAt: _u, id: _i, ...rest }) => ({
+    ...rest,
+    visitCount: visitCounts[rest.path] ?? 0,
+  }));
 
   return (
     <div className="container mx-auto px-4 max-w-[1180px]">

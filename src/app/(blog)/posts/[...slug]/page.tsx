@@ -107,14 +107,9 @@ export async function generateMetadata({
   }
 }
 
-export async function generateStaticParams() {
-  try {
-    const { post } = getRepositories();
-    const paths = await post.getAllPostPaths();
-    return paths.map((path) => ({ slug: path.split("/") }));
-  } catch {
-    return [];
-  }
+// 이미지는 DB 없이 빌드해 경로를 미리 알 수 없다. 빈 목록이라도 선언해야 처음 요청할 때 만들고 캐시한다.
+export function generateStaticParams() {
+  return [];
 }
 
 export default async function PostPage({ params }: PostPageProps) {
