@@ -3,7 +3,6 @@
 import {
   createContext,
   useCallback,
-  useContext,
   useRef,
   useState,
 } from "react";
@@ -15,12 +14,6 @@ type LightboxContextValue = {
 };
 
 export const LightboxContext = createContext<LightboxContextValue | null>(null);
-
-export function useLightbox(): LightboxContextValue {
-  const v = useContext(LightboxContext);
-  if (!v) throw new Error("useLightbox must be used inside <LightboxProvider>");
-  return v;
-}
 
 export function LightboxProvider({ children }: { children: React.ReactNode }) {
   const articleRef = useRef<HTMLDivElement>(null);
