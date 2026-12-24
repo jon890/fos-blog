@@ -122,4 +122,13 @@ describe("MermaidZoomModal", () => {
     unmount();
     expect(document.body.style.overflow).toBe("");
   });
+
+  it("다이어그램을 눌러 포커스가 풀린 뒤에도 Tab 이 모달 안으로 돌아온다", () => {
+    renderModal();
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByLabelText("축소"));
+  });
 });

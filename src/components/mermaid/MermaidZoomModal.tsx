@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { trapTabFocus } from "../lightbox/trap-tab-focus";
 
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 12;
@@ -183,25 +184,8 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Tab") {
-        // aria-modal 은 스크린리더 인지만 바꾼다. 실제 포커스는 여기서 모달 안에 묶는다.
-        const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
-          "button:not([disabled])",
-        );
-        if (!focusables?.length) return;
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-
-        if (e.shiftKey && (active === first || !dialogRef.current?.contains(active))) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && active === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      } else if (e.key === "Escape") {
+      trapTabFocus(e, dialogRef.current);
+      if (e.key === "Escape") {
         onClose();
       } else if (e.key === "+" || e.key === "=") {
         zoomByStep(SCALE_STEP);
