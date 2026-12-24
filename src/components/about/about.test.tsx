@@ -39,7 +39,7 @@ describe("블로그 현황", () => {
     render(<SiteStats postCount={1296} categoryCount={18} lastSyncAt={new Date("2026-12-22T15:30:00Z")} />);
     expect(screen.getByText("1,296편")).toBeTruthy();
     expect(screen.getByText("18개")).toBeTruthy();
-    expect(screen.getByText("2026-12-23")).toBeTruthy();
+    expect(screen.getByText("2026년 12월 23일")).toBeTruthy();
   });
 
   it("글이 하나도 없으면 0 대신 안내를 보인다", () => {
