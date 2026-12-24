@@ -1,0 +1,20 @@
+{
+  "name": "hall-foundation",
+  "description": "새 디자인의 공통 틀: 토큰, 글꼴, 머리와 꼬리, 테마, 주제 정보, 사이트 문구, 공통 조각",
+  "pr_scope": "다른 화면 PR 이 이름을 그대로 가져다 쓸 공통 틀을 완성하고, 옛 배치인 화면이 새 색과 글꼴로 깨지지 않게 한다.",
+  "deferred": [],
+  "status": "pending",
+  "created_at": "2026-12-25",
+  "spec": "docs/features/blog-hall/spec.md",
+  "design": "docs/features/blog-hall/design.md",
+  "verification_plan": "verification-plan.md",
+  "requirements": ["REQ1", "REQ6", "REQ7", "REQ8"],
+  "total_phases": 4,
+  "current_phase": 1,
+  "phases": [
+    { "number": 1, "file": "phase-01.md", "execution_profile": "standard", "requirements": ["REQ1", "REQ7"] },
+    { "number": 2, "file": "phase-02.md", "execution_profile": "standard", "requirements": ["REQ1", "REQ6", "REQ7"] },
+    { "number": 3, "file": "phase-03.md", "execution_profile": "standard", "requirements": ["REQ8"] },
+    { "number": 4, "file": "phase-04.md", "execution_profile": "standard", "requirements": ["REQ1"] }
+  ]
+}
