@@ -14,7 +14,7 @@ interface MermaidProps {
 
 export function Mermaid({ chart }: MermaidProps) {
   const [svg, setSvg] = useState<string>("");
-  const [hasError, setHasError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
   const { theme, systemTheme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -40,29 +40,34 @@ export function Mermaid({ chart }: MermaidProps) {
         const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`;
         const { svg } = await mermaid.render(id, chart);
         setSvg(svg);
-        setHasError(false);
+        setErrorMessage(null);
       } catch (error) {
         console.error("Failed to render mermaid chart:", error);
-        // 에러 발생 시 원본 코드 표시
-        setSvg(
-          `<pre class="text-red-500">${error instanceof Error ? error.message : "Mermaid rendering error"}</pre>`,
+        setErrorMessage(
+          error instanceof Error ? error.message : "Mermaid rendering error",
         );
-        setHasError(true);
       }
     };
 
     renderChart();
   }, [chart, theme, systemTheme]);
 
-  const canZoom = Boolean(svg) && !hasError;
+  const canZoom = Boolean(svg) && errorMessage === null;
 
   return (
     <div className="my-8">
-      <div
-        ref={containerRef}
-        className="mermaid flex justify-center overflow-x-auto"
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
+      {errorMessage === null ? (
+        <div
+          ref={containerRef}
+          className="mermaid flex justify-center overflow-x-auto"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      ) : (
+        // 오류 문구에는 다이어그램 원문이 들어 있어 HTML 로 넣지 않는다.
+        <div className="mermaid flex justify-center overflow-x-auto">
+          <pre className="text-red-500">{errorMessage}</pre>
+        </div>
+      )}
 
       {/* 다이어그램과 겹치지 않게 아래 줄에 둔다. 다이어그램이 낮으면 위에 겹친다. */}
       {canZoom && (
