@@ -33,4 +33,14 @@ describe("Header", () => {
     expect(notPrevented).toBe(true);
     expect(screen.queryByText("검색 창")).toBeNull();
   });
+
+  it("닫힌 모바일 메뉴의 링크는 Tab 으로 옮겨 갈 수 없다", () => {
+    render(<Header />);
+    const mobileNav = screen.getAllByRole("navigation")[1];
+
+    expect(mobileNav.hasAttribute("inert")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle menu" }));
+    expect(mobileNav.hasAttribute("inert")).toBe(false);
+  });
 });

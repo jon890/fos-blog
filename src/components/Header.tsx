@@ -152,6 +152,7 @@ export function Header() {
 
         {/* Mobile Navigation */}
         <nav
+          inert={!mobileMenuOpen}
           className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
             mobileMenuOpen
               ? "max-h-48 py-4 border-t border-[var(--color-border-subtle)]"
