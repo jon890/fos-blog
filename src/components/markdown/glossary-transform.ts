@@ -94,6 +94,7 @@ function replaceText(
 
 function isExcludedSubtree(node: Element): boolean {
   if (EXCLUDED_TAGS.has(node.tagName)) return true;
+  if (node.properties?.["data-rehype-pretty-code-title"] !== undefined) return true;
 
   const classNames = normalizeClassNames(node.properties?.className);
   return (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { trapTabFocus } from "../lightbox/trap-tab-focus";
 
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 12;
@@ -104,6 +105,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
   const pinchRef = useRef<{ distance: number; scale: number } | null>(null);
   // 배경 탭 판정용 누름 지점
   const pressRef = useRef<{ x: number; y: number; onDiagram: boolean } | null>(null);
+  const backgroundTapRef = useRef(false);
   const transformRef = useRef<Transform>(IDENTITY);
   transformRef.current = transform;
 
@@ -183,25 +185,8 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Tab") {
-        // aria-modal 은 스크린리더 인지만 바꾼다. 실제 포커스는 여기서 모달 안에 묶는다.
-        const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
-          "button:not([disabled])",
-        );
-        if (!focusables?.length) return;
-
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-
-        if (e.shiftKey && (active === first || !dialogRef.current?.contains(active))) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && active === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      } else if (e.key === "Escape") {
+      trapTabFocus(e, dialogRef.current);
+      if (e.key === "Escape") {
         onClose();
       } else if (e.key === "+" || e.key === "=") {
         zoomByStep(SCALE_STEP);
@@ -237,6 +222,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
     e.currentTarget.setPointerCapture(e.pointerId);
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     pinchRef.current = null;
+    backgroundTapRef.current = false;
     pressRef.current =
       pointersRef.current.size === 1
         ? { x: e.clientX, y: e.clientY, onDiagram: isDiagramTarget(e.target) }
@@ -279,12 +265,17 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
     pointersRef.current.delete(e.pointerId);
     if (pointersRef.current.size < 2) pinchRef.current = null;
 
-    // 다이어그램 밖을 누르고 그 자리에서 놓았으면 배경 클릭으로 보고 닫는다.
+    // 다이어그램 밖을 누르고 그 자리에서 놓았으면 배경 클릭으로 본다.
     const press = pressRef.current;
     pressRef.current = null;
     if (!press || press.onDiagram || pointersRef.current.size > 0) return;
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP) return;
-    onClose();
+    backgroundTapRef.current = true;
+  };
+
+  // pointerup 에서 닫으면 터치 화면에서 뒤이은 click 이 모달 아래의 링크를 누른다. click 까지 받고 닫는다.
+  const handleClick = () => {
+    if (backgroundTapRef.current) onClose();
   };
 
   const modal = (
@@ -348,6 +339,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onClick={handleClick}
         style={{ cursor: transform.scale > 1 ? "grab" : "default" }}
       >
         <div

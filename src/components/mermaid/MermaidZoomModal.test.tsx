@@ -70,8 +70,11 @@ describe("MermaidZoomModal", () => {
 
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 11, clientY: 12 });
+    // 여기서 닫으면 뒤이은 click 이 모달 아래의 링크나 버튼에 떨어진다.
+    expect(onClose).not.toHaveBeenCalled();
 
-    expect(onClose).toHaveBeenCalled();
+    fireEvent.click(stage);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("끌어서 이동한 뒤에는 닫지 않는다", () => {
@@ -82,6 +85,7 @@ describe("MermaidZoomModal", () => {
     fireEvent.pointerDown(stage, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 90, clientY: 60 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 90, clientY: 60 });
+    fireEvent.click(stage);
 
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -94,6 +98,7 @@ describe("MermaidZoomModal", () => {
 
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerUp(svg, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.click(svg);
 
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -121,5 +126,14 @@ describe("MermaidZoomModal", () => {
     expect(document.body.style.overflow).toBe("hidden");
     unmount();
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("다이어그램을 눌러 포커스가 풀린 뒤에도 Tab 이 모달 안으로 돌아온다", () => {
+    renderModal();
+    (document.activeElement as HTMLElement).blur();
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByLabelText("축소"));
   });
 });

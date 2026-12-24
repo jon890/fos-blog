@@ -24,14 +24,20 @@ export function CodeCard({
   children,
 }: CodeCardProps) {
   const [copied, setCopied] = React.useState(false);
+  const resetTimerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  React.useEffect(() => () => clearTimeout(resetTimerRef.current), []);
 
   const handleCopy = React.useCallback(() => {
     navigator.clipboard.writeText(rawCode).then(
       () => {
         setCopied(true);
-        // setTimeout 자체가 idle 복귀를 처리. Promise.then 의 반환값은
-        // 무시되므로 useEffect-style cleanup return 은 dead code.
-        setTimeout(() => setCopied(false), COPY_TIMEOUT_MS);
+        // 앞선 복사의 타이머가 남아 있으면 새 표시를 일찍 지운다.
+        clearTimeout(resetTimerRef.current);
+        resetTimerRef.current = setTimeout(
+          () => setCopied(false),
+          COPY_TIMEOUT_MS,
+        );
       },
       () => {
         // 복사 실패 — 사용자에게는 ARIA live region 으로 통지 (alert 금지)

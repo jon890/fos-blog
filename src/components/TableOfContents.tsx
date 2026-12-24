@@ -11,15 +11,18 @@ export function TableOfContents({ toc }: TableOfContentsProps) {
   const [activeSlug, setActiveSlug] = useState<string>("");
 
   useEffect(() => {
+    // 화면 위쪽 20% 선을 지난 제목을 모두 모으고, 그중 마지막을 지금 읽는 절로 본다.
+    // 위쪽 여백을 넓게 두어 화면 밖으로 지나간 제목도 교차 중으로 남긴다.
+    const passed = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveSlug(entry.target.id);
-          }
+          if (entry.isIntersecting) passed.add(entry.target.id);
+          else passed.delete(entry.target.id);
         });
+        setActiveSlug(toc.filter((item) => passed.has(item.slug)).at(-1)?.slug ?? "");
       },
-      { rootMargin: "-100px 0px -80% 0px" }
+      { rootMargin: "1000000px 0px -80% 0px" }
     );
 
     toc.forEach((item) => {

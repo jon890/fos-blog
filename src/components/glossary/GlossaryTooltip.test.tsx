@@ -108,4 +108,31 @@ describe("GlossaryTooltip", () => {
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
     expect(screen.getByRole("tooltip").textContent).toContain("검색 증강 생성");
   });
+
+  it("tooltip 안 링크에 포커스가 있을 때도 ESC로 닫는다", async () => {
+    const user = userEvent.setup();
+    renderTooltip();
+    const trigger = screen.getByTitle(/Large Language Model/);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole("link", { name: "용어집에서 보기" }),
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("trigger와 tooltip 상자 사이의 간격도 tooltip에 속해 마우스를 옮겨도 닫히지 않는다", async () => {
+    const user = userEvent.setup();
+    renderTooltip();
+    await user.hover(screen.getByTitle(/Large Language Model/));
+
+    // margin 은 요소의 영역이 아니라서 지나는 순간 mouseleave 가 난다. padding 으로 띄워야 한다.
+    const classNames = screen.getByRole("tooltip").className.split(" ");
+    expect(classNames).toContain("bottom-full");
+    expect(classNames).toContain("pb-2");
+    expect(classNames.some((name) => name.startsWith("mb-"))).toBe(false);
+  });
 });

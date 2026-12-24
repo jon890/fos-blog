@@ -2,6 +2,7 @@
 
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { LightboxProvider } from "./LightboxProvider";
 import { LightboxImage } from "./LightboxImage";
 
@@ -117,5 +118,24 @@ describe("LightboxProvider", () => {
     fireEvent.click(screen.getByRole("button"));
     // <a> 조상이 있으므로 open() 호출되지 않아야 함
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("열려 있는 동안 Tab 포커스가 배경 글로 나가지 않는다", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <LightboxProvider>
+          <LightboxImage src="/img1.jpg" alt="이미지1" />
+          <LightboxImage src="/img2.jpg" alt="이미지2" />
+        </LightboxProvider>
+        <a href="/next">다음 글</a>
+      </>
+    );
+    fireEvent.click(screen.getAllByRole("button")[0]);
+
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByLabelText("다음 이미지"));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("닫기"));
   });
 });

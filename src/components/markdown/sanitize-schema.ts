@@ -28,6 +28,10 @@ export const sanitizeSchema: Schema = {
     ...(defaultSchema.tagNames ?? []),
     "figure",
     "figcaption",
+    // KaTeX 가 근호, 늘어나는 괄호, 취소선을 그리는 요소. 모양을 정하는 속성만 허용한다.
+    "svg",
+    "path",
+    "line",
   ],
   attributes: {
     ...defaultSchema.attributes,
@@ -36,6 +40,10 @@ export const sanitizeSchema: Schema = {
       "className",
       "data-language",
       "data-theme",
+      "data-line-numbers",
+      "data-line-numbers-max-digits",
+      // showLineNumbers{5} 의 시작 번호 (counter-set)
+      "style",
     ],
     span: [
       ...(defaultSchema.attributes?.span ?? []),
@@ -73,6 +81,9 @@ export const sanitizeSchema: Schema = {
       "className",
       "data-rehype-pretty-code-fragment",
     ],
+    svg: ["width", "height", "viewBox", "preserveAspectRatio"],
+    path: ["d"],
+    line: ["x1", "y1", "x2", "y2", "strokeWidth"],
     // GitHub alert callout (rehype-github-alert)
     blockquote: [
       ...(defaultSchema.attributes?.blockquote ?? []),
