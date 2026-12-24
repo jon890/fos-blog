@@ -51,7 +51,8 @@ AI 에이전트가 설계 철학을 빠르게 추론하기 위한 컨텍스트.
 
 ## 디자인 시스템
 
-- [ADR-017](./017-design-system.md) — 절제된 개발 도구형 디자인, npm 글꼴, CSS 동작 효과와 자체 토큰
+- [ADR-040](./040-hall-design.md) — 코발트 단색, 명조 제목, 각진 모양과 직접 보내는 글꼴
+- [ADR-017](./017-design-system.md) — [ADR-040](./040-hall-design.md)이 대체. 절제된 개발 도구형 디자인, npm 글꼴
 - [ADR-029](./029-design-md.md) — `DESIGN.md`를 도입하고 실제 토큰은 `globals.css`에서 관리
 
 ## 마크다운 / 콘텐츠 렌더
