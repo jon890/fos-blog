@@ -49,6 +49,8 @@ export function PostsInfiniteList(props: Props) {
 
   const loadMore = useCallback(async () => {
     if (statusRef.current === "loading" || statusRef.current === "done") return;
+    // 다시 그리기 전에 겹친 호출도 막도록 ref 를 먼저 바꾼다.
+    statusRef.current = "loading";
     setStatus("loading");
 
     try {

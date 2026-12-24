@@ -234,4 +234,38 @@ describe("PostsInfiniteList", () => {
       "글 2",
     ]);
   });
+
+  it("스크롤 감지와 버튼 클릭이 겹쳐도 다음 쪽을 한 번만 요청한다", () => {
+    let intersect = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class extends IntersectionObserverMock {
+        constructor(callback: IntersectionObserverCallback) {
+          super(callback);
+          intersect = () =>
+            callback(
+              [{ isIntersecting: true } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            );
+        }
+      },
+    );
+    const fetchMock = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <PostsInfiniteList
+        mode="latest"
+        initialItems={[createItem(1)]}
+        initialNextCursor="cursor"
+      />,
+    );
+
+    // 화면을 다시 그리기 전에 두 입력이 이어서 온다.
+    act(() => {
+      intersect();
+      screen.getByRole("button", { name: "더 보기" }).click();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
