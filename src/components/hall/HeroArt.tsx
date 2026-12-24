@@ -219,7 +219,7 @@ export function HeroArt({
         href={(target && hrefOf(target)) || "/"}
         prefetch={false}
         style={{ visibility: "hidden" }}
-        className="absolute top-0 left-0 z-[2] max-w-[220px] border-l-[5px] border-[#f5b52d] bg-white px-3 py-[9px] min-[900px]:max-w-[300px] min-[900px]:px-[15px] min-[900px]:pt-[11px] min-[900px]:pb-3"
+        className="absolute top-0 left-0 z-[2] max-w-[220px] border-l-[5px] border-amber bg-on-field px-3 py-[9px] min-[900px]:max-w-[300px] min-[900px]:px-[15px] min-[900px]:pt-[11px] min-[900px]:pb-3"
         onPointerEnter={holdLabel(true)}
         onPointerLeave={holdLabel(false)}
         onFocus={holdLabel(true)}
@@ -227,7 +227,8 @@ export function HeroArt({
       >
         {target && (
           <>
-            <span className="block text-[15.5px] leading-[1.42] font-bold text-[#11161b] min-[900px]:text-[17px]">
+            {/* 바탕이 두 테마에서 모두 흰색이라 글자색도 바뀌지 않아야 한다. ink 와 mut 는 테마마다 달라 쓰지 않는다. */}
+            <span className="block font-serif text-[15.5px] leading-[1.42] font-bold tracking-[-0.022em] text-[#11161b] min-[900px]:text-[17px]">
               {target.kind === "post" ? target.post.title : target.topic.label}
             </span>
             <small className="mt-[3px] block text-sm text-[#55616c]">{captionOf(target, topics)}</small>

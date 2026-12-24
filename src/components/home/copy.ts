@@ -47,8 +47,5 @@ export const HOME_COPY = {
   },
   popular: { title: "많이 읽은 글", all: "인기 글 모두 보기" },
   topics: "주제",
-  series: {
-    title: "순서대로 읽는 시리즈",
-    count: (count: number) => `모두 ${count}편`,
-  },
+  series: "순서대로 읽는 시리즈",
 };

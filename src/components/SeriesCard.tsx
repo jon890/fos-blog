@@ -1,24 +1,29 @@
 import Link from "next/link";
 
-import type { SeriesInfo } from "@/infra/db/types";
-import { getTopic } from "@/lib/category-meta";
+import type { PostData, SeriesInfo } from "@/infra/db/types";
 import { seriesHref } from "@/lib/path-utils";
 import { getSeriesDescription } from "@/lib/site";
-import { CoverArt } from "./hall/CoverArt";
+import { PostArt } from "./lists/PostArt";
 
 interface SeriesCardProps {
-  series: SeriesInfo;
+  series: SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> };
 }
 
-/** 시리즈 하나. 그림은 첫 글의 그림이다. */
+/** 시리즈 하나. 그림은 첫 글의 그림이다. 홈과 시리즈 목록이 함께 쓴다. */
 export function SeriesCard({ series }: SeriesCardProps) {
   const { firstPost, name, postCount } = series;
-  const { color, scene } = getTopic(firstPost.category);
   const description = getSeriesDescription(name);
 
   return (
     <Link href={seriesHref(name)} className="group block">
-      <CoverArt title={firstPost.title} path={firstPost.path} background={color} topicScene={scene} />
+      <div className="relative aspect-[1.75] overflow-hidden bg-soft">
+        <PostArt
+          path={firstPost.path}
+          title={firstPost.title}
+          thumbnailUrl={firstPost.thumbnailUrl}
+          sizes="(max-width: 600px) 100vw, (max-width: 899px) 50vw, 376px"
+        />
+      </div>
       <h3 className="mt-4 text-[21px] leading-[1.46] decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
         {name}
       </h3>

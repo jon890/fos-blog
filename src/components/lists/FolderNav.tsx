@@ -1,18 +1,18 @@
 import Link from "next/link";
 
 import { getTopic, topicKeyOf } from "@/lib/category-meta";
-import { ETC_HREF, folderHref, type FolderLink } from "./archive";
+import { folderHref, topicHref, type FolderLink } from "./archive";
 
 const LINK_CLASS = "decoration-amber decoration-2 underline-offset-[6px] hover:underline";
 
 /** 제목 위의 상위 폴더. 첫 칸은 주제이고, 표에 없는 폴더는 "그 밖의 글" 로 돌아간다. */
 export function FolderParents({ pathSegments }: { pathSegments: string[] }) {
   const [topFolder, ...rest] = pathSegments;
-  const isEtc = topicKeyOf(topFolder) === "etc";
-  const folders = isEtc ? [topFolder, ...rest] : rest;
+  const topicKey = topicKeyOf(topFolder);
+  const folders = topicKey === "etc" ? [topFolder, ...rest] : rest;
   const depth = pathSegments.length - folders.length;
   const parents = [
-    { name: getTopic(topFolder).name, href: isEtc ? ETC_HREF : folderHref(topFolder) },
+    { name: getTopic(topFolder).name, href: topicHref(topicKey) },
     ...folders.slice(0, -1).map((name, index) => ({
       name,
       href: folderHref(pathSegments.slice(0, depth + index + 1).join("/")),

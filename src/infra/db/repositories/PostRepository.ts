@@ -332,15 +332,6 @@ export class PostRepository extends BaseRepository {
     return result.map((p) => ({ ...p, folders: p.folders || [] }));
   }
 
-  async getAllPostsForSidebar(): Promise<{ path: string; title: string }[]> {
-    const result = await this.db
-      .select({ path: posts.path, title: posts.title })
-      .from(posts)
-      .where(eq(posts.isActive, true))
-      .orderBy(posts.path);
-    return result;
-  }
-
   async searchPosts(query: string, limit: number = 20): Promise<PostData[]> {
     const result = await this.findMatches(query, (condition, order) =>
       this.db
@@ -738,7 +729,9 @@ export class PostRepository extends BaseRepository {
     }
   }
 
-  async getAllSeries(limit?: number): Promise<SeriesInfo[]> {
+  async getAllSeries(
+    limit?: number,
+  ): Promise<Array<SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> }>> {
     const baseQuery = this.db
       .select({
         series: posts.series,
@@ -766,6 +759,7 @@ export class PostRepository extends BaseRepository {
         category: posts.category,
         slug: posts.slug,
         path: posts.path,
+        thumbnailUrl: posts.thumbnailUrl,
         series: posts.series,
         seriesOrder: posts.seriesOrder,
       })
@@ -796,6 +790,7 @@ export class PostRepository extends BaseRepository {
             category: first.category,
             slug: first.slug,
             path: first.path,
+            thumbnailUrl: first.thumbnailUrl,
           },
         },
       ];

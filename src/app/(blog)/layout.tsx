@@ -4,9 +4,7 @@ import { env } from "@/env";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
 import { AUTHOR, SITE } from "@/lib/site";
 import { Header } from "@/components/Header";
-import { SidebarProvider } from "@/components/SidebarContext";
 import { SiteFooter } from "@/components/SiteFooter";
-import { FolderSidebarWrapper } from "@/app/components/FolderSidebarWrapper";
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
@@ -50,9 +48,10 @@ export const metadata: Metadata = {
     description: SITE.description,
     images: [
       {
-        url: `${siteUrl}/og-default.png`,
+        url: `${siteUrl}/opengraph-image`,
         width: OG_WIDTH,
         height: OG_HEIGHT,
+        type: "image/png",
         alt: SITE.title,
       },
     ],
@@ -61,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE.title,
     description: SITE.description,
-    images: [`${siteUrl}/og-default.png`],
+    images: [`${siteUrl}/opengraph-image`],
   },
   robots: {
     index: true,
@@ -99,14 +98,11 @@ export default function BlogLayout({ children }: Readonly<{ children: React.Reac
           strategy="afterInteractive"
         />
       )}
-      <SidebarProvider>
-        <div className="site relative min-h-screen">
-          <Header />
-          <FolderSidebarWrapper />
-          <main>{children}</main>
-          <SiteFooter />
-        </div>
-      </SidebarProvider>
+      <div className="site relative min-h-screen">
+        <Header />
+        <main>{children}</main>
+        <SiteFooter />
+      </div>
     </>
   );
 }

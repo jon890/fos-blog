@@ -51,6 +51,11 @@ export function folderHref(folderPath: string): string {
 export const ETC_SECTION_ID = "etc";
 export const ETC_HREF = `/categories#${ETC_SECTION_ID}`;
 
+/** 주제의 첫 화면. canonical 과 같은 소문자 주소를 쓰고, 화면이 따로 없는 "그 밖의 글" 은 주제 목록의 그 자리로 보낸다. */
+export function topicHref(key: TopicKey): string {
+  return key === "etc" ? ETC_HREF : folderHref(key.toLowerCase());
+}
+
 /**
  * 폴더 화면이 보여 줄 글: 하위 폴더까지의 글과, `categories` 에 그 폴더를 적은 다른 폴더의 글.
  * 주소가 소문자로 정규화되므로 대소문자를 가리지 않는다. 옆에 적는 글 수도 이 함수로 센다.
@@ -93,7 +98,7 @@ export function listEtcFolders(posts: CategorizedPost[]): FolderLink[] {
     .sort(byCount);
 }
 
-/** 글이 있는 주제를 글이 많은 순서로 돌려준다. "그 밖의 글" 은 언제나 끝이다. */
+/** 글이 있는 주제를 글이 많은 순서로 돌려준다. "그 밖의 글" 은 언제나 끝이다. 홈과 목록 화면이 함께 쓴다. */
 export function listTopics(posts: CategorizedPost[]): TopicLink[] {
   const folders = topFolderNames(posts);
   const topics = folders
@@ -101,7 +106,7 @@ export function listTopics(posts: CategorizedPost[]): TopicLink[] {
     .map((folder) => {
       const key = topicKeyOf(folder);
       const { name, color } = TOPICS[key];
-      return { key, name, color, href: folderHref(folder), count: postsInFolder(posts, folder).length };
+      return { key, name, color, href: topicHref(key), count: postsInFolder(posts, folder).length };
     })
     .sort(byCount);
 
@@ -110,7 +115,7 @@ export function listTopics(posts: CategorizedPost[]): TopicLink[] {
   );
   if (etcPaths.size === 0) return topics;
   const { name, color } = TOPICS.etc;
-  return [...topics, { key: "etc", name, color, href: ETC_HREF, count: etcPaths.size }];
+  return [...topics, { key: "etc", name, color, href: topicHref("etc"), count: etcPaths.size }];
 }
 
 /** 바로 아래 폴더 */
