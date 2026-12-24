@@ -23,7 +23,7 @@ function makeMocks() {
     deactivateByIds: vi.fn().mockResolvedValue(0),
     getAllForSync: vi.fn().mockResolvedValue([]),
     getAllWithContent: vi.fn().mockResolvedValue([]),
-    getPostId: vi.fn().mockResolvedValue(null),
+    getSyncState: vi.fn().mockResolvedValue(null),
     update: vi.fn().mockResolvedValue(undefined),
   };
   const githubApi: ConstructorParameters<typeof PostSyncService>[1] = {
@@ -182,11 +182,12 @@ describe("PostSyncService", () => {
 
   it.each([
     ["새 글을 추가하면", null],
-    ["기존 글을 수정하면", 7],
-  ])("%s 뒤 단계가 실패해도 변경을 알린다", async (_name, postId) => {
+    ["기존 글을 수정하면", { id: 7, sha: "old-sha", isActive: true }],
+    ["내려간 글을 되살리면", { id: 7, sha: "sha", isActive: false }],
+  ])("%s 뒤 단계가 실패해도 변경을 알린다", async (_name, state) => {
     const { postRepo, githubApi } = makeMocks();
     const onPostsChanged = vi.fn();
-    vi.mocked(postRepo.getPostId).mockResolvedValue(postId);
+    vi.mocked(postRepo.getSyncState).mockResolvedValue(state);
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "# 제목",
       sha: "sha",
@@ -199,6 +200,29 @@ describe("PostSyncService", () => {
 
     await expect(sync).rejects.toThrow("실패");
     expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("이미 저장한 글을 다시 처리하면 변경은 알리지 않고 역참조 정리 대상에는 남긴다", async () => {
+    const { postRepo, githubApi } = makeMocks();
+    const onPostsChanged = vi.fn();
+    vi.mocked(postRepo.getSyncState).mockResolvedValue({
+      id: 7,
+      sha: "sha",
+      isActive: true,
+    });
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({
+      content: "# 제목",
+      sha: "sha",
+    });
+
+    const result = await new PostSyncService(postRepo, githubApi, {
+      onPostsChanged,
+    }).syncChanged([{ status: "modified", filename: "AI/a.md" }], "head-sha");
+
+    expect(result.changedPosts).toEqual([
+      { path: "AI/a.md", operation: "upsert" },
+    ]);
+    expect(onPostsChanged).not.toHaveBeenCalled();
   });
 
   it("이미 내려간 글을 다시 처리하면 변경은 알리지 않고 역참조 정리 대상에는 남긴다", async () => {
@@ -279,7 +303,11 @@ describe("PostSyncService", () => {
       content: "---\ncategories: [study/RAG]\n---\n# 제목",
       sha: "sha",
     });
-    vi.mocked(postRepo.getPostId).mockResolvedValue(7);
+    vi.mocked(postRepo.getSyncState).mockResolvedValue({
+      id: 7,
+      sha: "old-sha",
+      isActive: true,
+    });
 
     await new PostSyncService(postRepo, githubApi).syncChanged(
       [{ status: "modified", filename: "AI/intro.md" }],
@@ -318,7 +346,11 @@ describe("PostSyncService", () => {
 
   it("유효하지 않은 thumbnail은 null로 기존 글에 저장하고 upsert는 계속한다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    vi.mocked(postRepo.getPostId).mockResolvedValue(7);
+    vi.mocked(postRepo.getSyncState).mockResolvedValue({
+      id: 7,
+      sha: "old-sha",
+      isActive: true,
+    });
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "---\nthumbnail: https://example.com/cover.png\n---\n# 제목",
       sha: "sha",

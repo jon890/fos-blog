@@ -31,7 +31,7 @@ type PostRepo = Pick<
   | "deactivateByIds"
   | "getAllForSync"
   | "getAllWithContent"
-  | "getPostId"
+  | "getSyncState"
   | "update"
 >;
 
@@ -41,7 +41,7 @@ export type SyncedPageChange = {
 };
 
 export type PostSyncOptions = {
-  /** 글을 추가, 수정, 비활성화한 직후 부른다. 뒤 단계가 실패해도 호출한 쪽이 변경을 알 수 있다. */
+  /** 글을 추가, 수정, 비활성화한 직후 부른다. 같은 내용을 다시 저장하면 부르지 않는다. 뒤 단계가 실패해도 호출한 쪽이 변경을 알 수 있다. */
   onPostsChanged?: () => void;
 };
 
@@ -59,6 +59,8 @@ type DerivedFieldRefreshResult = {
   titles: { updated: number; skipped: number };
   descriptions: { updated: number; skipped: number };
 };
+
+type PostSyncState = { id: number; sha: string | null; isActive: boolean };
 
 type MarkdownFile = {
   path: string;
@@ -187,7 +189,7 @@ export class PostSyncService {
       const result = await this.upsert(
         file.path,
         repositoryFolderPaths,
-        existing?.id,
+        existing,
       );
       if (result === "added") added++;
       if (result === "updated") updated++;
@@ -341,7 +343,7 @@ export class PostSyncService {
   private async upsert(
     filePath: string,
     repositoryFolderPaths: ReadonlySet<string> | null,
-    knownPostId?: number,
+    knownPost?: PostSyncState,
   ): Promise<"added" | "updated" | "skipped"> {
     const [fileData, commitDates] = await Promise.all([
       this.githubApi.getFileContent(filePath),
@@ -369,10 +371,10 @@ export class PostSyncService {
     );
     const categories = mergeCategories(category, frontMatter.categories);
 
-    const existingPostId = knownPostId ?? await this.postRepo.getPostId(filePath);
+    const existing = knownPost ?? await this.postRepo.getSyncState(filePath);
 
-    if (existingPostId != null) {
-      await this.postRepo.update(existingPostId, {
+    if (existing) {
+      await this.postRepo.update(existing.id, {
         title,
         content,
         description,
@@ -388,7 +390,10 @@ export class PostSyncService {
         isActive: true,
         updatedAt: commitDates?.updatedAt ?? new Date(),
       });
-      this.options.onPostsChanged?.();
+      // 앞 동기화가 뒤 단계에서 실패하면 이미 저장한 글을 다시 저장한다.
+      if (!existing.isActive || existing.sha !== fileData.sha) {
+        this.options.onPostsChanged?.();
+      }
       return "updated";
     } else {
       await this.postRepo.create({
