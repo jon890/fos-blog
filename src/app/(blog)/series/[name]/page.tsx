@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
-import { PostsListSubHero } from "@/components/PostsListSubHero";
-import { PostCard } from "@/components/PostCard";
+import { postHref } from "@/components/lists/archive";
+import { ListHeading } from "@/components/lists/ListHeading";
+import { PostLine } from "@/components/ui/post-line";
+import { Wrap } from "@/components/ui/wrap";
 import logger from "@/lib/logger";
 import { decodePathSegment } from "@/lib/path-utils";
 import { getSeriesDescription } from "@/lib/site";
@@ -66,22 +68,18 @@ export default async function SeriesPage({ params }: Props) {
   if (seriesPosts.length === 0) notFound();
 
   return (
-    <div className="container mx-auto max-w-[1180px] px-4">
-      <PostsListSubHero
-        eyebrow="SERIES"
-        title={series}
-        meta={`${seriesPosts.length} POSTS`}
-      />
-      <ol className="grid grid-cols-1 gap-6 pb-16 md:grid-cols-2 xl:grid-cols-3">
+    <Wrap className="pt-16 phone:pt-10">
+      <header className="mb-10">
+        <ListHeading title={series} description={getSeriesDescription(series)} />
+        <p className="mt-2.5 text-[16px] font-semibold">모두 {seriesPosts.length}편</p>
+      </header>
+      <ol className="border-t-2 border-ink">
         {seriesPosts.map((p, i) => (
-          <li key={p.path} className="relative">
-            <span className="absolute -left-2 -top-2 z-10 font-mono text-[11px] text-[var(--color-fg-muted)]">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <PostCard post={p} variant="grid" preloadThumbnail={i === 0} />
+          <li key={p.path}>
+            <PostLine href={postHref(p.path)} title={p.title} lead={i + 1} category={p.category} />
           </li>
         ))}
       </ol>
-    </div>
+    </Wrap>
   );
 }
