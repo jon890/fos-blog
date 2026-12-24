@@ -22,6 +22,8 @@ interface SearchDialogProps {
 export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
+  /** results 가 어떤 검색어의 결과인지. 마친 검색이 없으면 null */
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
       setResults([]);
       setSelectedIndex(-1);
       setSearchError(null);
+      setSearchedQuery(null);
       setIsLoading(false);
       return;
     }
@@ -60,6 +63,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
       if (signal.aborted) return;
       const newResults = data.results || [];
       setResults(newResults);
+      setSearchedQuery(searchQuery);
       setSelectedIndex(newResults.length > 0 ? 0 : -1);
     } catch (error) {
       if (signal.aborted) return;
@@ -123,6 +127,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           onClose();
           setQuery("");
           setResults([]);
+          setSearchedQuery(null);
           setSelectedIndex(-1);
           router.push(
             `/posts/${path.split("/").map(encodeURIComponent).join("/")}`
@@ -146,13 +151,16 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     onClose();
     setQuery("");
     setResults([]);
+    setSearchedQuery(null);
     setSelectedIndex(-1);
     router.push(`/posts/${path.split("/").map(encodeURIComponent).join("/")}`);
   };
 
   if (!isOpen) return null;
 
-  const showSkeleton = isLoading && results.length === 0 && !!query.trim();
+  const hasQuery = !!query.trim();
+  const isPending = hasQuery && searchedQuery !== query;
+  const showSkeleton = isPending && results.length === 0 && !searchError;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh]">
@@ -210,7 +218,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           )}
 
           {/* 빈 결과 */}
-          {!searchError && query && results.length === 0 && !isLoading && (
+          {!searchError && hasQuery && results.length === 0 && !isPending && (
             <div className="p-8 text-center text-[var(--color-fg-muted)]">
               검색 결과가 없습니다.
             </div>
@@ -257,7 +265,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           )}
 
           {/* 빈 쿼리 안내 */}
-          {!query && (
+          {!hasQuery && (
             <div className="p-8 text-center text-[var(--color-fg-muted)]">
               <p className="text-sm">제목, 내용, 설명에서 검색합니다.</p>
               <p className="text-xs mt-2">

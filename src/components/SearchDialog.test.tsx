@@ -99,4 +99,17 @@ describe("SearchDialog", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "ArrowUp" });
     expect(selectedTitle()).toContain("react 둘째 글");
   });
+
+  it("검색을 마치기 전에는 결과가 없다고 안내하지 않는다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(createResponse()));
+    render(<SearchDialog isOpen onClose={vi.fn()} />);
+
+    type("react");
+    expect(screen.queryByText("검색 결과가 없습니다.")).toBeNull();
+    await waitDebounce();
+    expect(screen.getByText("검색 결과가 없습니다.")).toBeTruthy();
+
+    type("react 훅");
+    expect(screen.queryByText("검색 결과가 없습니다.")).toBeNull();
+  });
 });
