@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { List } from "lucide-react";
 import { TocItem } from "@/lib/markdown";
+import { trapTabFocus } from "./lightbox/trap-tab-focus";
 
 const Z_FAB_LAYER = "z-40";
 const Z_SHEET = "z-50";
@@ -16,11 +17,20 @@ interface MobileTocButtonProps {
 
 export function MobileTocButton({ toc }: MobileTocButtonProps) {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  const dismiss = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!open) return;
+    dialogRef.current?.querySelector("a")?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      trapTabFocus(e, dialogRef.current);
+      if (e.key === "Escape") dismiss();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -36,6 +46,7 @@ export function MobileTocButton({ toc }: MobileTocButtonProps) {
     <div className="md:hidden">
       {/* FAB */}
       <button
+        ref={buttonRef}
         onClick={() => setOpen(true)}
         className={`${FAB_POSITION} ${Z_FAB_LAYER} flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-brand-400)] text-white shadow-lg`}
         aria-label="목차 열기"
@@ -47,7 +58,7 @@ export function MobileTocButton({ toc }: MobileTocButtonProps) {
       {open && (
         <div
           className={`fixed inset-0 ${Z_FAB_LAYER} bg-black/40`}
-          onClick={() => setOpen(false)}
+          onClick={dismiss}
           aria-hidden
         />
       )}
@@ -55,6 +66,7 @@ export function MobileTocButton({ toc }: MobileTocButtonProps) {
       {/* Bottom sheet */}
       {open && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="목차"
