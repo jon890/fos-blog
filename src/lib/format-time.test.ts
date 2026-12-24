@@ -11,6 +11,7 @@ describe("formatRelativeTime", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it("returns 방금 전 for under 1 minute", () => {
@@ -36,6 +37,12 @@ describe("formatRelativeTime", () => {
     const result = formatRelativeTime(new Date(NOW - 7 * 24 * 3600_000));
     expect(result).not.toBe("7일 전");
     expect(result.length).toBeGreaterThan(0);
+  });
+
+  it("일주일이 지난 댓글은 서버 시간대가 UTC 여도 한국 날짜로 보인다", () => {
+    vi.stubEnv("TZ", "UTC");
+    expect(formatRelativeTime("2026-04-29T14:59:59Z")).toBe("2026. 4. 29.");
+    expect(formatRelativeTime("2026-04-29T15:00:00Z")).toBe("2026. 4. 30.");
   });
 
   it("accepts ISO string input (Drizzle JSON serialization)", () => {

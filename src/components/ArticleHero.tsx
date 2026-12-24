@@ -5,6 +5,7 @@ import {
   getCategoryHue,
   getCategoryLabel,
 } from "@/lib/category-meta";
+import { formatDate } from "@/lib/date-utils";
 
 interface ArticleHeroProps {
   category: string;
@@ -37,9 +38,7 @@ export function ArticleHero({
     "--mesh-stop-cat": `oklch(0.7 0.16 ${catHue})`,
   } as CSSProperties;
 
-  const dateStr = createdAt
-    ? `${createdAt.getFullYear()}.${String(createdAt.getMonth() + 1).padStart(2, "0")}.${String(createdAt.getDate()).padStart(2, "0")}`
-    : "";
+  const dateStr = formatDate(createdAt);
 
   return (
     <header

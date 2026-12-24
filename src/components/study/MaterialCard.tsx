@@ -1,3 +1,4 @@
+import { DISPLAY_TIME_ZONE } from "@/lib/date-utils";
 import type { Material } from "@/lib/study/contracts";
 import { MaterialStateEditor, type DesiredMaterialState, type MaterialStateSaveResult } from "./MaterialStateEditor";
 
@@ -10,7 +11,7 @@ function formatPublishedAt(value: string | null): string {
   if (!value) return "발행일 정보 없음";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "발행일 정보 없음";
-  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "UTC" }).format(date);
+  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: DISPLAY_TIME_ZONE }).format(date);
 }
 
 function isHttpsUrl(value: string): boolean {

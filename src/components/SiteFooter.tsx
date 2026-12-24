@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Github, Code2, Rss, Mail } from "lucide-react";
 import { VisitorCount } from "./VisitorCount";
 import { getCategoryColor } from "@/lib/category-meta";
+import { getDisplayYear } from "@/lib/date-utils";
 
 const FOOTER_CATEGORIES = [
   { id: "ai",        label: "AI" },
@@ -33,7 +34,7 @@ const POLICY_LINKS = [
 const BUILD_DATE = "2026.04.27"; // build time stamp — package 또는 env 로 동적화 가능 (별도 issue)
 
 export function SiteFooter() {
-  const year = new Date().getFullYear();
+  const year = getDisplayYear();
 
   return (
     <footer className="fbf relative overflow-hidden border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-base)]">

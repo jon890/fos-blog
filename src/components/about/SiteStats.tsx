@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/date-utils";
 import { formatRelativeTime } from "@/lib/format-time";
 
 interface SiteStatsProps {
@@ -45,7 +46,7 @@ export function SiteStats({ postCount, categoryCount, lastSyncAt }: SiteStatsPro
           <span className="pulse" />
           <span>
             {lastSyncAt
-              ? new Date(lastSyncAt).toISOString().slice(0, 10)
+              ? formatDate(lastSyncAt).replaceAll(".", "-")
               : "no sync yet"}
           </span>
         </div>
