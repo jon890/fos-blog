@@ -61,7 +61,7 @@ describe("글 상세 generateMetadata", () => {
     expect(metadata.robots).toBeUndefined();
   });
 
-  // frontmatter 로 색인을 끈 글은 follow 를 유지해야 한다 (ADR-005).
+  // frontmatter 로 색인을 끈 글은 follow 를 유지해야 한다. 크롤러가 글 안의 링크를 따라가는 길은 막지 않는다.
   it("frontMatter.index === false 는 follow 를 유지한다", async () => {
     mocks.getPost.mockResolvedValue({
       content: "---\nindex: false\n---\n\n# 제목\n\n본문이다.",

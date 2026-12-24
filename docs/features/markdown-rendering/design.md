@@ -29,11 +29,14 @@
 마크다운 원문
   → unified remark 파서
   → GFM · 수식 · raw HTML
-  → GitHub alert · KaTeX · slug · Shiki 코드 강조
+  → GitHub alert · slug · KaTeX · Shiki 코드 강조
   → sanitize
   → 용어집 HAST 변환
   → JSX 컴포넌트 매핑
 ```
+
+제목 id를 붙이는 slug는 KaTeX보다 먼저 실행한다.
+뒤에 실행하면 수식이 든 제목의 id가 조판된 글자로 만들어져 목차의 링크와 어긋난다.
 
 `CodeCard`, Mermaid, 용어 도움말과 이미지 확대는 컴포넌트 매핑으로 연결한다.
 [MarkdownRenderer](../../../src/components/MarkdownRenderer.tsx)의 `passNode: true`가 HAST node를 전달한다.
