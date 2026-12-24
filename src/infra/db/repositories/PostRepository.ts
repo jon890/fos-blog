@@ -8,6 +8,9 @@ import logger from "@/lib/logger";
 
 const log = logger.child({ module: "infra/db/repositories/PostRepository" });
 
+/** `updated_at` 은 ON UPDATE 컬럼이라 제 값을 다시 넣지 않으면 내린 시각으로 바뀐다. 되살릴 때 이 날짜를 쓴다. */
+const DEACTIVATED = { isActive: false, updatedAt: sql`${posts.updatedAt}` };
+
 function escapeLikePattern(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
 }
@@ -209,6 +212,8 @@ export class PostRepository extends BaseRepository {
     path: string;
     sha: string | null;
     isActive: boolean;
+    content: string | null;
+    updatedAt: Date;
   } | null> {
     const rows = await this.db
       .select({
@@ -216,6 +221,8 @@ export class PostRepository extends BaseRepository {
         path: posts.path,
         sha: posts.sha,
         isActive: posts.isActive,
+        content: posts.content,
+        updatedAt: posts.updatedAt,
       })
       .from(posts)
       .where(eq(posts.path, path))
@@ -394,7 +401,7 @@ export class PostRepository extends BaseRepository {
   async deactive(filePath: string): Promise<boolean> {
     const result = await this.db
       .update(posts)
-      .set({ isActive: false })
+      .set(DEACTIVATED)
       .where(and(eq(posts.path, filePath), eq(posts.isActive, true)));
 
     const success = Boolean(result[0].affectedRows === 1);
@@ -405,7 +412,7 @@ export class PostRepository extends BaseRepository {
     if (ids.length === 0) return 0;
     const result = await this.db
       .update(posts)
-      .set({ isActive: false })
+      .set(DEACTIVATED)
       .where(inArray(posts.id, ids));
     return result[0].affectedRows;
   }

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { extractDescription } from "@/lib/markdown";
+import { rewriteImagePaths } from "@/infra/github/image-rewrite";
 import {
   mergeCategories,
   parsePath,
@@ -15,6 +17,9 @@ const loggerMock = vi.hoisted(() => ({
 vi.mock("@/lib/logger", () => ({
   default: { child: () => loggerMock },
 }));
+
+/** 원문을 비교하지 않는 테스트에서 저장된 글에 채울 값. */
+const storedSource = { content: null, updatedAt: new Date("2026-01-02T03:04:05Z") };
 
 function makeMocks() {
   const postRepo: ConstructorParameters<typeof PostSyncService>[0] = {
@@ -182,8 +187,8 @@ describe("PostSyncService", () => {
 
   it.each([
     ["새 글을 추가하면", null],
-    ["기존 글을 수정하면", { id: 7, path: "AI/new.md", sha: "old-sha", isActive: true }],
-    ["내려간 글을 되살리면", { id: 7, path: "AI/new.md", sha: "sha", isActive: false }],
+    ["기존 글을 수정하면", { id: 7, path: "AI/new.md", sha: "old-sha", isActive: true, ...storedSource }],
+    ["내려간 글을 되살리면", { id: 7, path: "AI/new.md", sha: "sha", isActive: false, ...storedSource }],
   ])("%s 뒤 단계가 실패해도 변경을 알린다", async (_name, state) => {
     const { postRepo, githubApi } = makeMocks();
     const onPostsChanged = vi.fn();
@@ -210,6 +215,7 @@ describe("PostSyncService", () => {
       path: "AI/a.md",
       sha: "sha",
       isActive: true,
+      ...storedSource,
     });
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "# 제목",
@@ -309,6 +315,7 @@ describe("PostSyncService", () => {
       path: "AI/intro.md",
       sha: "old-sha",
       isActive: true,
+      ...storedSource,
     });
 
     await new PostSyncService(postRepo, githubApi).syncChanged(
@@ -353,6 +360,7 @@ describe("PostSyncService", () => {
       path: "AI/intro.md",
       sha: "old-sha",
       isActive: true,
+      ...storedSource,
     });
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "---\nthumbnail: https://example.com/cover.png\n---\n# 제목",
@@ -467,6 +475,9 @@ type StoredPost = {
   slug: string;
   sha: string | null;
   isActive: boolean;
+  content: string | null;
+  updatedAt: Date;
+  description?: string | null;
 };
 
 /** 운영 DB처럼 경로의 대소문자를 구분하지 않는 저장소. */
@@ -482,6 +493,8 @@ function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
         slug: post.slug,
         sha: post.sha ?? null,
         isActive: true,
+        content: post.content ?? null,
+        updatedAt: post.updatedAt ?? new Date(),
       });
     },
     deactive: async (path) => {
@@ -515,6 +528,8 @@ describe("PostSyncService 글 유실 방지", () => {
     slug: "AI/intro.md",
     sha: "same-sha",
     isActive: true,
+    content: "# 소개",
+    updatedAt: new Date("2026-01-02T03:04:05Z"),
   };
 
   function makeGithubApi(path: string) {
@@ -643,6 +658,153 @@ describe("PostSyncService 글 유실 방지", () => {
     expect(postRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({ title: "소개", categories }),
     );
+  });
+});
+
+describe("PostSyncService 수정일", () => {
+  const path = "AI/intro.md";
+  const storedDate = new Date("2026-01-02T03:04:05Z");
+  const commitDate = new Date("2026-12-01T00:00:00Z");
+  const body = "# 소개\n\n본문이다.\n\n![그림](./images/a.png)\n\n---\n\n끝.\n";
+  const fields = "title: 소개\ntags: [java]\ncategories: [db]\nseries: 입문\nseriesOrder: 1";
+  const withFields = (extra = "") => `---\n${fields}\n${extra}---\n\n${body}`;
+
+  function setup(before: string, after: string, stored: Partial<StoredPost> = {}) {
+    const storedPath = stored.path ?? path;
+    const row: StoredPost = {
+      id: 1,
+      path: storedPath,
+      slug: storedPath,
+      sha: "old-sha",
+      isActive: true,
+      content: rewriteImagePaths(before, storedPath),
+      updatedAt: storedDate,
+      ...stored,
+    };
+    const { githubApi } = makeMocks();
+    vi.mocked(githubApi.getDirectoryContents).mockResolvedValue([
+      { name: "intro.md", path, sha: "new-sha", type: "file" },
+    ]);
+    vi.mocked(githubApi.getFileContent).mockResolvedValue({ content: after, sha: "new-sha" });
+    vi.mocked(githubApi.getFileCommitDates).mockResolvedValue({
+      createdAt: storedDate,
+      updatedAt: commitDate,
+    });
+    const onPostsChanged = vi.fn();
+    const postRepo = makeCaseInsensitivePostRepo([row]);
+    const service = new PostSyncService(postRepo, githubApi, { onPostsChanged });
+    const syncModified = () =>
+      service.syncChanged([{ status: "modified", filename: path }], "head-sha");
+    return { row, postRepo, service, syncModified, onPostsChanged };
+  }
+
+  it.each([
+    ["요약을 더하면", withFields(), withFields("description: 새 요약\n")],
+    ["요약을 고치면", withFields("description: 옛 요약\n"), withFields("description: 새 요약\n")],
+    ["요약을 지우면", withFields("description: 옛 요약\n"), withFields()],
+    ["frontmatter 가 없던 글에 요약만 붙이면", body, `---\ndescription: 새 요약\n---\n\n${body}`],
+    ["빈 줄로 시작하던 글에 요약만 붙이면", `\n${body}`, `---\ndescription: 새 요약\n---\n${body}`],
+    ["요약만 있던 frontmatter 를 통째로 지우면", `---\ndescription: 옛 요약\n---\n\n${body}`, body],
+    ["요약만 지우고 빈 frontmatter 를 남기면", `---\ndescription: 옛 요약\n---\n\n${body}`, `---\n---\n\n${body}`],
+    ["콜론이 든 요약을 >- 로 여러 줄에 쓰면", withFields(), withFields("description: >-\n  첫 줄: 설명\n  note: 둘째 줄\n")],
+    ["빈 줄이 든 요약을 | 로 쓰면", withFields("description: 옛 요약\n"), withFields("description: |\n  첫 줄\n\n  title: 둘째 줄\n")],
+    ["따옴표로 감싼 요약을 다음 줄로 이어 쓰면", withFields(), withFields('description: "첫 줄\n  title: 둘째 줄"\n')],
+  ])("%s 저장된 수정일을 지키고 캐시를 비우도록 알린다", async (_name, before, after) => {
+    const { row, syncModified, onPostsChanged } = setup(before, after);
+
+    const result = await syncModified();
+
+    expect(row.updatedAt).toEqual(storedDate);
+    expect(row.content).toBe(rewriteImagePaths(after, path));
+    expect(row.description).toBe(extractDescription(after));
+    expect(result.changedPosts).toEqual([{ path, operation: "upsert" }]);
+    expect(onPostsChanged).toHaveBeenCalledOnce();
+  });
+
+  it("전체 동기화에서도 요약만 더한 글의 수정일을 지킨다", async () => {
+    const { row, service } = setup(withFields(), withFields("description: 새 요약\n"));
+
+    await service.syncAll("head-sha");
+
+    expect(row).toMatchObject({ sha: "new-sha", updatedAt: storedDate });
+  });
+
+  const summarized = withFields("description: 새 요약\n");
+  it.each([
+    ["본문", summarized.replace("본문이다", "고친 본문이다")],
+    ["이미지", summarized.replace("a.png", "b.png")],
+    ["제목", summarized.replace("title: 소개", "title: 새 소개")],
+    ["태그", summarized.replace("[java]", "[java, spring]")],
+    ["카테고리", summarized.replace("[db]", "[db, java]")],
+    ["시리즈", summarized.replace("series: 입문", "series: 심화")],
+    ["시리즈 순서", summarized.replace("seriesOrder: 1", "seriesOrder: 2")],
+  ])("요약과 함께 %s도 바뀌면 커밋 시각을 쓴다", async (_name, after) => {
+    const { row, syncModified } = setup(withFields(), after);
+
+    await syncModified();
+
+    expect(row.updatedAt).toEqual(commitDate);
+  });
+
+  it("저장된 원문이 없으면 커밋 시각을 쓴다", async () => {
+    const { row, syncModified } = setup(body, body, { content: null });
+
+    await syncModified();
+
+    expect(row.updatedAt).toEqual(commitDate);
+  });
+
+  it.each([
+    ["내용이 그대로인", withFields()],
+    ["요약만 더한", withFields("description: 새 요약\n")],
+  ])("%s 비활성 글을 되살려도 저장된 수정일을 지킨다", async (_name, after) => {
+    const { row, service } = setup(withFields(), after, { isActive: false });
+
+    await service.syncAll("head-sha");
+
+    expect(row).toMatchObject({ isActive: true, updatedAt: storedDate });
+  });
+
+  it("비활성 글을 되살리면서 본문이 바뀌면 커밋 시각을 쓴다", async () => {
+    const { row, service } = setup(withFields(), `${withFields()}\n덧붙임`, { isActive: false });
+
+    await service.syncAll("head-sha");
+
+    expect(row).toMatchObject({ isActive: true, updatedAt: commitDate });
+  });
+
+  it.each(["전체", "증분"])(
+    "%s 동기화에서 경로의 대소문자만 바뀌고 요약을 더한 글은 이미지가 있어도 수정일을 지킨다",
+    async (mode) => {
+      const oldPath = "ai/intro.md";
+      const { row, service } = setup(withFields(), withFields("description: 새 요약\n"), {
+        path: oldPath,
+      });
+
+      await (mode === "전체"
+        ? service.syncAll("head-sha")
+        : service.syncChanged(
+            [{ status: "renamed", filename: path, previous_filename: oldPath }],
+            "head-sha",
+          ));
+
+      expect(row).toMatchObject({ path, isActive: true, updatedAt: storedDate });
+      expect(row.content).toContain("/AI/images/a.png");
+    },
+  );
+
+  it("글을 저장한 뒤 실패한 동기화를 다시 돌려도 지킨 수정일이 커밋 시각으로 돌아가지 않는다", async () => {
+    const { row, postRepo, syncModified } = setup(
+      withFields(),
+      withFields("description: 새 요약\n"),
+    );
+    vi.spyOn(postRepo, "getAllWithContent").mockRejectedValueOnce(new Error("실패"));
+
+    await expect(syncModified()).rejects.toThrow("실패");
+    expect(row).toMatchObject({ sha: "new-sha", updatedAt: storedDate });
+
+    await syncModified();
+    expect(row.updatedAt).toEqual(storedDate);
   });
 });
 
