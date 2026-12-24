@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getRepositories: vi.fn(),
   getPost: vi.fn(),
   getFolderContents: vi.fn(),
+  getCrossCategoryPosts: vi.fn(),
 }));
 
 vi.mock("@/infra/db/repositories", () => ({
@@ -50,20 +51,19 @@ function expectUncachedError(response: Response) {
 
 describe("공유 이미지의 상태 코드와 캐시 머리말", () => {
   beforeEach(() => {
-    // next/og 는 이모지를 외부 CDN 에서 받는다. 테스트가 네트워크에 기대지 않게 한다.
-    // 자체 wasm 도 fetch 로 읽으므로 외부 주소만 바꾼다.
+    // next/og 는 글꼴에 없는 글자를 외부에서 받는다. 외부가 막혀도 그려지는지 보려고 외부 주소만 실패시킨다.
+    // 자체 wasm 도 fetch 로 읽으므로 외부 주소가 아니면 그대로 둔다.
     const originalFetch = globalThis.fetch;
     vi.stubGlobal("fetch", (async (input, init) => {
       const url = input instanceof Request ? input.url : String(input);
       if (!/^https?:/.test(url)) return originalFetch(input, init);
-      return new Response(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>',
-      );
+      throw new TypeError("fetch failed");
     }) satisfies typeof fetch);
     mocks.getPost.mockReset();
     mocks.getFolderContents.mockReset();
+    mocks.getCrossCategoryPosts.mockReset().mockResolvedValue([]);
     mocks.getRepositories.mockReset().mockReturnValue({
-      post: { getPost: mocks.getPost },
+      post: { getPost: mocks.getPost, getCrossCategoryPosts: mocks.getCrossCategoryPosts },
       folder: { getFolderContents: mocks.getFolderContents },
     });
   });
@@ -75,6 +75,23 @@ describe("공유 이미지의 상태 코드와 캐시 머리말", () => {
   it("글: 정상 이미지", async () => {
     mocks.getPost.mockResolvedValue({ content: "# 글\n\n본문", post });
     await expectImage(await postImage());
+  });
+
+  it("글: 제목에 이모지와 기호가 있어도 외부에서 받지 않고 그린다", async () => {
+    mocks.getPost.mockResolvedValue({ content: "# C++ → O(n²) 🚀 👨‍👩‍👧 1️⃣", post });
+    await expectImage(await postImage());
+  });
+
+  it("글: 글꼴에 없는 글자를 외부에서 받지 못해도 나머지를 그린다", async () => {
+    mocks.getPost.mockResolvedValue({ content: "# 뷁과 漢字", post });
+    await expectImage(await postImage());
+  });
+
+  it("글: 그리지 못하면 깨진 이미지 대신 500", async () => {
+    mocks.getPost.mockResolvedValue({ content: "# 글", post: { ...post, category: null } });
+    const response = await postImage();
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).not.toContain("image/");
   });
 
   it("글: 없는 글은 대체 이미지", async () => {
@@ -107,6 +124,12 @@ describe("공유 이미지의 상태 코드와 캐시 머리말", () => {
 
   it("카테고리: 조회 실패는 캐시에 남지 않는 오류", async () => {
     mocks.getFolderContents.mockRejectedValue(new Error("DB down"));
+    expectUncachedError(await categoryImage());
+  });
+
+  it("카테고리: 다른 폴더의 글을 조회하지 못해도 캐시에 남지 않는 오류", async () => {
+    mocks.getFolderContents.mockResolvedValue({ folders: [], posts: [post], readme: null });
+    mocks.getCrossCategoryPosts.mockRejectedValue(new Error("DB down"));
     expectUncachedError(await categoryImage());
   });
 

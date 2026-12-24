@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/infra/db/repositories", () => ({
   getRepositories: vi.fn(() => ({
-    post: { getPost: mocks.getPost },
+    post: { getPost: mocks.getPost, getCrossCategoryPosts: vi.fn().mockResolvedValue([]) },
     folder: { getFolderContents: mocks.getFolderContents },
   })),
 }));

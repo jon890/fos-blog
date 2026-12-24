@@ -1,135 +1,46 @@
-import { ImageResponse } from "next/og";
-import logger from "@/lib/logger";
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
-import {
-  OG_WIDTH,
-  OG_HEIGHT,
-  OG_COLORS,
-  OG_LAYOUT,
-  loadOgFont,
-  loadOgLogoDataUrl,
-} from "@/lib/og";
-
-const log = logger.child({ module: "app/categories/opengraph-image" });
+import { TOPICS, topicKeyOf, type TopicKey } from "@/lib/category-meta";
+import { OG_HEIGHT, OG_WIDTH } from "@/lib/og";
+import { coverPicture, OG_TOKENS, renderShareImage } from "@/lib/og/share-image";
+import { PAGES, shareTitle } from "@/lib/site";
 
 export const runtime = "nodejs";
 export const revalidate = 60;
 export const size = { width: OG_WIDTH, height: OG_HEIGHT };
 export const contentType = "image/png";
-export const alt = "카테고리 | FOS Study";
+export const alt = shareTitle(PAGES.topics.title);
 
+const COLUMNS = 3;
+/** 오른쪽 끝에 붙는 그림 칸의 폭. 글이 쓰는 왼쪽 자리와 겹치지 않는다. */
+const TILE_WIDTH = 160;
+
+/** 글이 있는 주제를 글이 많은 순서로 채운다. */
+function topicTiles(topics: readonly TopicKey[]) {
+  const rows = Math.max(1, Math.ceil(topics.length / COLUMNS));
+  const frame = { width: TILE_WIDTH, height: OG_HEIGHT / rows };
+  return topics.map((key, index) => {
+    const { name, color, scene } = TOPICS[key];
+    const left = OG_WIDTH - TILE_WIDTH * (COLUMNS - (index % COLUMNS));
+    const top = Math.floor(index / COLUMNS) * frame.height;
+    return coverPicture({ title: name, path: key, background: color, topicScene: scene }, frame, left, top);
+  });
+}
+
+// 조회하거나 그리지 못하면 잡지 않고 던진다. 앞서 만든 이미지가 있으면 그대로 나간다.
 export default async function CategoriesOgImage() {
   if (isBuildPrerender()) return new Response(null);
 
   const { category } = getRepositories();
   const categories = await category.getCategories();
+  const topics = [...new Set(categories.map(({ name }) => topicKeyOf(name)))];
+  const postCount = categories.reduce((sum, { count }) => sum + count, 0);
 
-  let font: ArrayBuffer | null = null;
-  let logo: string | null = null;
-  const [fontResult, logoResult] = await Promise.allSettled([
-    loadOgFont(),
-    loadOgLogoDataUrl(),
-  ]);
-  font = fontResult.status === "fulfilled" ? fontResult.value : null;
-  logo = logoResult.status === "fulfilled" ? logoResult.value : null;
-  if (fontResult.status === "rejected") {
-    log.warn(
-      {
-        component: "og-categories",
-        operation: "loadFont",
-        err: fontResult.reason instanceof Error ? fontResult.reason : new Error(String(fontResult.reason)),
-      },
-      "font load failed"
-    );
-  }
-  if (logoResult.status === "rejected") {
-    log.warn(
-      {
-        component: "og-categories",
-        operation: "loadLogo",
-        err: logoResult.reason instanceof Error ? logoResult.reason : new Error(String(logoResult.reason)),
-      },
-      "logo load failed"
-    );
-  }
-
-  try {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            alignItems: "flex-start",
-            background: OG_COLORS.bgBase,
-            padding: OG_LAYOUT.padding,
-            position: "relative",
-          }}
-        >
-          <div
-            style={{
-              fontSize: 28,
-              color: OG_COLORS.textSecondary,
-              marginBottom: 24,
-            }}
-          >
-            FOS Study
-          </div>
-          <div
-            style={{
-              fontSize: 72,
-              fontWeight: 700,
-              color: OG_COLORS.textPrimary,
-              lineHeight: 1.1,
-              marginBottom: 24,
-            }}
-          >
-            📂 카테고리
-          </div>
-          <div
-            style={{
-              fontSize: 36,
-              color: OG_COLORS.textSecondary,
-            }}
-          >
-            {`${categories.length}개의 카테고리`}
-          </div>
-          {logo && (
-            <img
-              src={logo}
-              alt="FOS Study"
-              width={OG_LAYOUT.logoSize}
-              height={OG_LAYOUT.logoSize}
-              style={{
-                position: "absolute",
-                bottom: OG_LAYOUT.logoBottom,
-                left: OG_LAYOUT.logoLeft,
-                borderRadius: OG_LAYOUT.logoBorderRadius,
-              }}
-            />
-          )}
-        </div>
-      ),
-      {
-        ...size,
-        fonts: font
-          ? [{ name: "Pretendard", data: font, weight: 700, style: "normal" }]
-          : [],
-      }
-    );
-  } catch (e) {
-    log.error(
-      {
-        component: "og-categories",
-        operation: "ImageResponse",
-        err: e instanceof Error ? e : new Error(String(e)),
-      },
-      "OG image render failed"
-    );
-    return new Response("Internal Server Error", { status: 500 });
-  }
+  return renderShareImage({
+    title: PAGES.topics.title,
+    description: PAGES.topics.description,
+    meta: [`글 ${postCount.toLocaleString("ko")}편`],
+    background: OG_TOKENS.field,
+    draw: () => topicTiles(topics),
+  });
 }
