@@ -23,6 +23,7 @@ import { env } from "@/env";
 import { createGlossaryService } from "@/services";
 import logger from "@/lib/logger";
 import { decodePathSegment } from "@/lib/path-utils";
+import { AUTHOR } from "@/lib/site";
 
 const log = logger.child({ module: "app/posts/[...slug]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -219,8 +220,8 @@ export default async function PostPage({ params }: PostPageProps) {
         description={desc}
         datePublished={postData.createdAt?.toISOString()}
         dateModified={postData.updatedAt?.toISOString()}
-        authorName="jon890"
-        authorUrl="https://github.com/jon890"
+        authorName={AUTHOR.name}
+        authorUrl={AUTHOR.url}
       />
       <BreadcrumbJsonLd items={breadcrumbJsonLdItems} />
 

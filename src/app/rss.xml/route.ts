@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createDefaultRSSService } from "@/services";
 import { extractDescription } from "@/lib/markdown";
 import { escapeXml } from "@/lib/xml";
+import { SITE } from "@/lib/site";
 import { env } from "@/env";
 import { isBuildPrerender } from "@/lib/build-prerender";
 
@@ -9,8 +10,6 @@ export const runtime = "nodejs";
 export const revalidate = 600;
 
 const SITE_URL = env.NEXT_PUBLIC_SITE_URL;
-const SITE_TITLE = "FOS Study";
-const SITE_DESCRIPTION = "한 명의 백엔드 엔지니어가 매일 쌓는 학습 노트";
 
 export async function GET() {
   if (isBuildPrerender()) return new NextResponse(null);
@@ -41,9 +40,9 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(SITE_TITLE)}</title>
+    <title>${escapeXml(SITE.name)}</title>
     <link>${escapeXml(SITE_URL)}</link>
-    <description>${escapeXml(SITE_DESCRIPTION)}</description>
+    <description>${escapeXml(SITE.description)}</description>
     <language>ko-KR</language>
     <lastBuildDate>${escapeXml(new Date().toUTCString())}</lastBuildDate>
     <atom:link href="${escapeXml(SITE_URL)}/rss.xml" rel="self" type="application/rss+xml" />${items}

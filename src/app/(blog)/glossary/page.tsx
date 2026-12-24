@@ -5,6 +5,7 @@ import {
   type GlossaryIndexItem,
 } from "@/components/glossary/GlossaryIndex";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 import { formatDate } from "@/lib/date-utils";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { createGlossaryService, type GlossaryPageTerm } from "@/services";
@@ -14,14 +15,14 @@ const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "개발 용어집",
-  description: "개발 블로그에 등장하는 전문 용어의 정의와 사용 문맥을 찾아보세요.",
+  title: PAGES.glossary.title,
+  description: PAGES.glossary.description,
   alternates: {
     canonical: `${siteUrl}/glossary`,
   },
   openGraph: {
-    title: "개발 용어집 | FOS Study",
-    description: "개발 블로그에 등장하는 전문 용어의 정의와 사용 문맥을 찾아보세요.",
+    title: shareTitle(PAGES.glossary.title),
+    description: PAGES.glossary.description,
     url: `${siteUrl}/glossary`,
     type: "website",
   },

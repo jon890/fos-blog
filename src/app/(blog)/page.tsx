@@ -12,6 +12,7 @@ import { ArrowRight, Flame, Layers } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
+import { SITE } from "@/lib/site";
 import { metadata as blogMetadata } from "./layout";
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
       width: OG_WIDTH,
       height: OG_HEIGHT,
       type: "image/png",
-      alt: "FOS Study — 개발 학습 블로그",
+      alt: SITE.title,
     }],
   },
 };

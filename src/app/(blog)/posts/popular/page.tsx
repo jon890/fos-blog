@@ -1,6 +1,7 @@
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { PAGES } from "@/lib/site";
 import { PostsInfiniteList, type PostItem } from "@/components/PostsInfiniteList";
 import { BackToTopButton } from "@/components/BackToTopButton";
 import { PostsListSubHero } from "@/components/PostsListSubHero";
@@ -10,8 +11,8 @@ const INITIAL_LIMIT = DEFAULT_PAGE_SIZE;
 export const revalidate = 600;
 
 export const metadata = {
-  title: "인기 글 — FOS Study",
-  description: "개발 공부 기록 블로그의 방문수 기준 인기 글 목록입니다.",
+  title: PAGES.popular.title,
+  description: PAGES.popular.description,
   robots: { index: false, follow: true },
 };
 

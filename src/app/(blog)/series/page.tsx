@@ -4,18 +4,19 @@ import { isBuildPrerender } from "@/lib/build-prerender";
 import { PostsListSubHero } from "@/components/PostsListSubHero";
 import { SeriesCard } from "@/components/SeriesCard";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "시리즈",
-  description: "FOS Study 블로그의 모든 시리즈 모음",
+  title: PAGES.series.title,
+  description: PAGES.series.description,
   alternates: { canonical: `${siteUrl}/series` },
   openGraph: {
-    title: "시리즈 | FOS Study",
-    description: "FOS Study 블로그의 모든 시리즈 모음",
+    title: shareTitle(PAGES.series.title),
+    description: PAGES.series.description,
     url: `${siteUrl}/series`,
     type: "website",
   },

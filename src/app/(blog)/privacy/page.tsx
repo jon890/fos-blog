@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 
 export const revalidate = 86400;
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: "개인정보처리방침",
-  description: "FOS Study 블로그의 개인정보처리방침을 안내합니다.",
+  title: PAGES.privacy.title,
+  description: PAGES.privacy.description,
   alternates: {
     canonical: `${siteUrl}/privacy`,
   },
@@ -16,8 +17,8 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "개인정보처리방침 | FOS Study",
-    description: "FOS Study 블로그의 개인정보처리방침을 안내합니다.",
+    title: shareTitle(PAGES.privacy.title),
+    description: PAGES.privacy.description,
     url: `${siteUrl}/privacy`,
     type: "website",
   },
