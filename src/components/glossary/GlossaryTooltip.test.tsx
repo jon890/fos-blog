@@ -123,4 +123,16 @@ describe("GlossaryTooltip", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });
+
+  it("trigger와 tooltip 상자 사이의 간격도 tooltip에 속해 마우스를 옮겨도 닫히지 않는다", async () => {
+    const user = userEvent.setup();
+    renderTooltip();
+    await user.hover(screen.getByTitle(/Large Language Model/));
+
+    // margin 은 요소의 영역이 아니라서 지나는 순간 mouseleave 가 난다. padding 으로 띄워야 한다.
+    const classNames = screen.getByRole("tooltip").className.split(" ");
+    expect(classNames).toContain("bottom-full");
+    expect(classNames).toContain("pb-2");
+    expect(classNames.some((name) => name.startsWith("mb-"))).toBe(false);
+  });
 });
