@@ -11,6 +11,7 @@ import rehypePrettyCode from "rehype-pretty-code";
 import rehypeSanitize from "rehype-sanitize";
 import type { Element, Root as HastRoot } from "hast";
 import { PRETTY_CODE_OPTIONS } from "./pretty-code-options";
+import { rehypeGroupCodeTabs, rehypeMarkCodeTabs } from "./rehype-code-tabs";
 import { rehypeGithubAlert } from "./rehype-github-alert";
 import { sanitizeSchema } from "./sanitize-schema";
 import { REMARK_MATH_OPTIONS } from "@/lib/markdown-math";
@@ -48,8 +49,10 @@ async function buildProcessor() {
     .use(rehypeGithubAlert) // sanitize 전에 callout class 를 부여 (sanitize-schema 가 blockquote class 허용)
     .use(rehypeSlug) // KaTeX 전에 붙인다. 뒤에 붙이면 수식이 든 제목의 id 가 조판 순서대로 만들어져 목차 slug 와 어긋난다.
     .use(rehypeKatex, { output: "html" }) // throwOnError: rehype-katex 7.x 가 내부 기본값 false 로 고정 (Options 타입에서 Omit)
+    .use(rehypeMarkCodeTabs) // pretty-code 가 metastring 을 지우기 전에 탭 이름을 옮긴다
     .use(rehypePrettyCode, PRETTY_CODE_OPTIONS)
-    .use(rehypeSanitize, sanitizeSchema); // ← chain 말미 (slug + pretty-code 출력 검증)
+    .use(rehypeSanitize, sanitizeSchema) // slug 와 pretty-code 의 출력까지 거른다. 뒤에는 원문의 HTML 을 되살리지 않는 단계만 둔다
+    .use(rehypeGroupCodeTabs);
 }
 
 type UnifiedProcessor = Awaited<ReturnType<typeof buildProcessor>>;

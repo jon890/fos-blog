@@ -1,90 +1,84 @@
 import Link from "next/link";
+import { getTopic, topicKeyOf } from "@/lib/category-meta";
+import { cn } from "@/lib/utils";
 
-interface ArticleFooterProps {
-  tags?: string[];
-  series?: string | null;
-  prevInSeries?: { title: string; slug: string } | null;
-  nextInSeries?: { title: string; slug: string } | null;
+interface SeriesPost {
+  title: string;
+  slug: string;
 }
 
-export function ArticleFooter({
-  tags,
-  series,
-  prevInSeries,
-  nextInSeries,
-}: ArticleFooterProps) {
-  const hasTags = tags && tags.length > 0;
-  const hasNav = prevInSeries || nextInSeries;
+interface ArticleFooterProps {
+  /** 글이 놓인 폴더와 글 머리에 더 적은 폴더 */
+  categories: string[];
+  tags?: string[];
+  prevInSeries?: SeriesPost | null;
+  nextInSeries?: SeriesPost | null;
+}
 
-  if (!hasTags && !series && !hasNav) return null;
-
+function SeriesLink({ label, post, className }: { label: string; post: SeriesPost; className?: string }) {
   return (
-    <footer className="mx-auto mt-16 max-w-[880px] border-t border-[var(--color-border-subtle)] px-6 py-12">
-      {(hasTags || series) && (
-        <>
-          <div className="mb-3 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--color-fg-muted)]">
-            tags
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {hasTags &&
-              tags.map((tag) => (
-                <Link
-                  key={tag}
-                  href={`/tag/${encodeURIComponent(tag)}`}
-                  className="rounded border border-[var(--color-border-subtle)] px-2.5 py-1 font-mono text-[11px] tracking-tight text-[var(--color-fg-secondary)] transition-colors hover:border-[var(--color-brand-400)] hover:text-[var(--color-brand-400)]"
-                >
-                  #{tag}
-                </Link>
-              ))}
-            {series && (
-              <Link
-                href={`/series/${encodeURIComponent(series)}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] px-3 py-1 font-mono text-[13px] transition-colors hover:border-[var(--color-brand-400)]"
-              >
-                📚 {series}
-              </Link>
-            )}
-          </div>
-        </>
-      )}
+    <Link
+      href={`/posts/${post.slug.split("/").map(encodeURIComponent).join("/")}`}
+      className={cn("group block border-b border-line py-5", className)}
+    >
+      <span className="block text-[15px] text-mut">{label}</span>
+      <span className="mt-1 block font-serif text-[18.5px] leading-[1.52] font-bold tracking-[-0.022em] decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
+        {post.title}
+      </span>
+    </Link>
+  );
+}
 
-      {hasNav && (
+function LinkRow({ label, links }: { label: string; links: { text: string; href: string }[] }) {
+  if (links.length === 0) return null;
+  return (
+    <div className="flex gap-5">
+      <dt className="w-9 flex-none font-semibold">{label}</dt>
+      <dd className="flex flex-wrap gap-x-4 gap-y-1">
+        {links.map(({ text, href }) => (
+          <Link
+            key={href}
+            href={href}
+            className="text-mut decoration-amber decoration-2 underline-offset-[6px] hover:text-ink hover:underline"
+          >
+            {text}
+          </Link>
+        ))}
+      </dd>
+    </div>
+  );
+}
+
+/** 주제 표에 없는 폴더와 하위 폴더는 폴더 이름으로 보인다. */
+function categoryName(category: string): string {
+  return category.includes("/") || topicKeyOf(category) === "etc" ? category : getTopic(category).name;
+}
+
+/** 본문 끝. 시리즈의 이전 글과 다음 글, 글의 주제와 태그를 보인다. */
+export function ArticleFooter({ categories, tags = [], prevInSeries, nextInSeries }: ArticleFooterProps) {
+  return (
+    <footer className="mt-[72px]">
+      {(prevInSeries || nextInSeries) && (
         <nav
-          aria-label="In this series"
-          className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2"
+          aria-label="시리즈의 이전 글과 다음 글"
+          className="mb-9 grid grid-cols-2 gap-x-9 border-t-2 border-ink phone:grid-cols-1"
         >
-          {prevInSeries ? (
-            <Link
-              href={`/posts/${prevInSeries.slug.split("/").map(encodeURIComponent).join("/")}`}
-              className="block rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] p-5 transition-colors hover:border-[var(--color-brand-400)]"
-            >
-              <span className="mb-1 block font-mono text-[11px] tracking-wider text-[var(--color-fg-muted)]">
-                ← PREVIOUS
-              </span>
-              <span className="block line-clamp-2 text-[14px] font-medium text-[var(--color-fg-primary)]">
-                {prevInSeries.title}
-              </span>
-            </Link>
-          ) : (
-            <div />
-          )}
-          {nextInSeries ? (
-            <Link
-              href={`/posts/${nextInSeries.slug.split("/").map(encodeURIComponent).join("/")}`}
-              className="block rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] p-5 text-right transition-colors hover:border-[var(--color-brand-400)]"
-            >
-              <span className="mb-1 block font-mono text-[11px] tracking-wider text-[var(--color-fg-muted)]">
-                NEXT →
-              </span>
-              <span className="block line-clamp-2 text-[14px] font-medium text-[var(--color-fg-primary)]">
-                {nextInSeries.title}
-              </span>
-            </Link>
-          ) : (
-            <div />
+          {prevInSeries && <SeriesLink label="이전 글" post={prevInSeries} />}
+          {nextInSeries && (
+            <SeriesLink label="다음 글" post={nextInSeries} className="col-start-2 phone:col-start-1" />
           )}
         </nav>
       )}
+      <dl className="space-y-2 text-[16px]">
+        <LinkRow
+          label="주제"
+          links={categories.map((category) => ({
+            text: categoryName(category),
+            href: `/category/${category.split("/").map(encodeURIComponent).join("/")}`,
+          }))}
+        />
+        <LinkRow label="태그" links={tags.map((tag) => ({ text: `#${tag}`, href: `/tag/${encodeURIComponent(tag)}` }))} />
+      </dl>
     </footer>
   );
 }

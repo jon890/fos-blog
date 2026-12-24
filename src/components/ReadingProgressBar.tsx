@@ -24,7 +24,7 @@ export function ReadingProgressBar() {
 
   return (
     <div
-      className="fixed left-0 top-0 z-50 h-px w-full bg-transparent"
+      className="fixed left-0 top-0 z-50 h-[3px] w-full"
       role="progressbar"
       aria-label="읽기 진행률"
       aria-valuenow={Math.round(progress)}
@@ -32,7 +32,7 @@ export function ReadingProgressBar() {
       aria-valuemax={100}
     >
       <div
-        className="h-full bg-[var(--color-brand-400)] transition-[width] duration-150 ease-out"
+        className="h-full bg-link transition-[width] duration-150 ease-out"
         style={{ width: `${progress}%` }}
       />
     </div>

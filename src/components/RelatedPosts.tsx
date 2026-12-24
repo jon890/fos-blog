@@ -1,28 +1,44 @@
-import { PostCard } from "./PostCard";
 import type { PostData } from "@/infra/db/types";
+import { getTopic } from "@/lib/category-meta";
+import { RelatedPostsArt } from "./RelatedPostsArt";
+import { PostMeta } from "./ui/post-meta";
+import { PostRow } from "./ui/post-row";
+import { SectionTitle } from "./ui/section-title";
+import { Wrap } from "./ui/wrap";
 
-interface Props {
+interface RelatedPostsProps {
+  /** 지금 읽는 글의 주제. 관련 글은 같은 폴더에서 고른다 */
+  category: string;
   posts: PostData[];
 }
 
-export function RelatedPosts({ posts }: Props) {
+export function RelatedPosts({ category, posts }: RelatedPostsProps) {
   if (posts.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1180px] px-4 py-12 md:py-16 border-t border-[var(--color-border-subtle)]">
-      <div className="flex items-center gap-3 mb-8">
-        <span className="h-px w-6 bg-[var(--color-brand-400)]" />
-        <h2 className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--color-fg-muted)]">
-          이런 글도
-        </h2>
-      </div>
-      <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {posts.map((p) => (
-          <li key={p.path}>
-            <PostCard post={p} variant="grid" />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Wrap as="section" className="pt-[100px]">
+      <SectionTitle>{getTopic(category).name}, 이어서 읽기</SectionTitle>
+      {posts.map((post) => {
+        const topic = getTopic(post.category);
+        return (
+          <PostRow
+            key={post.path}
+            href={`/posts/${post.slug.split("/").map(encodeURIComponent).join("/")}`}
+            title={post.title}
+            description={post.description}
+            art={
+              <RelatedPostsArt
+                thumbnailUrl={post.thumbnailUrl}
+                title={post.title}
+                path={post.path}
+                background={topic.color}
+                topicScene={topic.scene}
+              />
+            }
+            meta={<PostMeta category={post.category} date={post.createdAt} />}
+          />
+        );
+      })}
+    </Wrap>
   );
 }

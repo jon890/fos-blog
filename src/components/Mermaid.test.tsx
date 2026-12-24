@@ -18,15 +18,40 @@ vi.mock("next-themes", () => ({
 
 const { Mermaid } = await import("./Mermaid");
 
+/** 다이어그램이 화면에 가까운지. jsdom 은 배치를 계산하지 않아 직접 정한다. */
+let isNear = true;
+
 beforeEach(() => {
+  isNear = true;
   renderMock.mockReset();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.callback([{ isIntersecting: isNear }]);
+      }
+      disconnect() {}
+    },
+  );
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Mermaid", () => {
+  it("화면에서 멀리 있으면 아직 그리지 않는다", async () => {
+    isNear = false;
+    renderMock.mockResolvedValue({ svg: "<svg><rect /></svg>" });
+
+    render(<Mermaid chart="flowchart LR\n A --> B" />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(renderMock).not.toHaveBeenCalled();
+  });
+
   it("렌더에 성공하면 확대 버튼을 함께 보여준다", async () => {
     renderMock.mockResolvedValue({ svg: "<svg><rect /></svg>" });
 

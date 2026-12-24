@@ -14,10 +14,11 @@ import { ReadingProgressBar } from "@/components/ReadingProgressBar";
 import { MobileTocButton } from "@/components/MobileTocButton";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/JsonLd";
 import { Comments } from "@/components/Comments";
-import { ArticleHero } from "@/components/ArticleHero";
+import { ArticleHeader } from "@/components/ArticleHeader";
 import { ArticleFooter } from "@/components/ArticleFooter";
 import { RelatedPosts } from "@/components/RelatedPosts";
 import { LightboxProvider } from "@/components/lightbox/LightboxProvider";
+import { Wrap } from "@/components/ui/wrap";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { env } from "@/env";
@@ -31,6 +32,8 @@ const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 // ISR - 60초마다 페이지 재생성
 export const revalidate = 60;
+
+const RELATED_POST_COUNT = 3;
 
 // 글이 없을 때의 메타데이터. 상태 코드는 본문의 notFound() 가 404 로 정한다.
 const NOT_FOUND_METADATA: Metadata = {
@@ -162,7 +165,7 @@ export default async function PostPage({ params }: PostPageProps) {
 
   const [viewCount, relatedPosts] = await Promise.all([
     visit.getVisitCount(postData.path),
-    postRepo.getRelatedPosts(postData.path, 4),
+    postRepo.getRelatedPosts(postData.path, RELATED_POST_COUNT),
   ]);
   let glossaryTerms: Awaited<
     ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>
@@ -201,17 +204,6 @@ export default async function PostPage({ params }: PostPageProps) {
     { name: title, url: postUrl },
   ];
 
-  const heroBreadcrumb = [
-    { label: "fos-blog", href: "/" },
-    {
-      label: postData.category,
-      href: `/category/${encodeURIComponent(postData.category)}`,
-    },
-    {
-      label: title.length > 24 ? `${title.slice(0, 24)}…` : title,
-    },
-  ];
-
   return (
     <>
       <ReadingProgressBar />
@@ -226,48 +218,52 @@ export default async function PostPage({ params }: PostPageProps) {
       />
       <BreadcrumbJsonLd items={breadcrumbJsonLdItems} />
 
-      <ArticleHero
-        category={postData.category}
-        categories={postData.categories}
-        title={title}
-        description={desc}
-        createdAt={postData.createdAt ?? null}
-        readTimeMinutes={readTime}
-        viewCount={viewCount}
-        breadcrumb={heroBreadcrumb}
-        series={seriesMeta}
-      />
+      <article>
+        <ArticleHeader
+          path={postData.path}
+          category={postData.category}
+          title={title}
+          createdAt={postData.createdAt ?? null}
+          readTimeMinutes={readTime}
+          viewCount={viewCount}
+          series={seriesMeta}
+        />
 
-      <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-6 py-12 md:grid-cols-[1fr_minmax(0,820px)_240px] md:gap-12 md:py-16">
-        <div className="hidden md:block" aria-hidden />
-        <article className="min-w-0">
-          <LightboxProvider>
-            <MarkdownRenderer
-              content={stripped}
-              basePath={slug}
-              glossaryTerms={glossaryTerms}
+        <Wrap className="grid grid-cols-[minmax(0,720px)_260px] justify-between gap-x-12 pt-16 narrow:grid-cols-[minmax(0,720px)] narrow:justify-center">
+          <div>
+            <div className="text-[18px] leading-[1.88] [--bleed:var(--pad)] phone:text-[17px]">
+              <LightboxProvider>
+                <MarkdownRenderer
+                  content={stripped}
+                  basePath={slug}
+                  glossaryTerms={glossaryTerms}
+                />
+              </LightboxProvider>
+            </div>
+            <ArticleFooter
+              categories={
+                postData.categories?.length ? postData.categories : [postData.category]
+              }
+              tags={frontMatter.tags}
+              prevInSeries={prevInSeries}
+              nextInSeries={nextInSeries}
             />
-          </LightboxProvider>
-        </article>
-        <aside className="hidden md:block">
-          <TableOfContents toc={tocItems} />
-        </aside>
-      </div>
+          </div>
+          <aside className="narrow:hidden">
+            <TableOfContents toc={tocItems} />
+          </aside>
+        </Wrap>
+      </article>
 
       <MobileTocButton toc={tocItems} />
 
-      <ArticleFooter
-        tags={frontMatter.tags}
-        series={postData.series}
-        prevInSeries={prevInSeries}
-        nextInSeries={nextInSeries}
-      />
+      <RelatedPosts category={postData.category} posts={relatedPosts} />
 
-      <RelatedPosts posts={relatedPosts} />
-
-      <div className="mx-auto max-w-[880px] px-6 pb-12">
-        <Comments postSlug={postData.path} />
-      </div>
+      <Wrap className="pt-[100px]">
+        <div className="max-w-[720px] narrow:mx-auto">
+          <Comments postSlug={postData.path} />
+        </div>
+      </Wrap>
     </>
   );
 }

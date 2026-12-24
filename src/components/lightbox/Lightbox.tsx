@@ -56,7 +56,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center"
+      className="fixed inset-0 z-[100] [--color-focus:var(--color-amber)] bg-black/90 flex items-center justify-center"
       role="dialog"
       aria-modal="true"
       aria-label="이미지 확대 보기"
@@ -67,7 +67,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
       {/* 닫기 버튼 */}
       <button
         ref={closeButtonRef}
-        className="absolute top-4 right-4 z-10 text-white/80 hover:text-white transition-colors"
+        className="absolute top-3 right-3 z-10 p-2 text-white hover:bg-white hover:text-black"
         onClick={onClose}
         aria-label="닫기"
       >
@@ -77,7 +77,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
       {/* prev 버튼 */}
       {hasMultiple && (
         <button
-          className="absolute left-4 top-1/2 -translate-y-1/2 z-10 text-white/80 hover:text-white transition-colors"
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 text-white hover:bg-white hover:text-black"
           onClick={() => onGoto(index - 1)}
           aria-label="이전 이미지"
         >
@@ -88,7 +88,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
       {/* next 버튼 */}
       {hasMultiple && (
         <button
-          className="absolute right-4 top-1/2 -translate-y-1/2 z-10 text-white/80 hover:text-white transition-colors"
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 text-white hover:bg-white hover:text-black"
           onClick={() => onGoto(index + 1)}
           aria-label="다음 이미지"
         >
@@ -98,7 +98,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
 
       {/* 카운터 */}
       {hasMultiple && (
-        <div className="absolute bottom-4 right-4 z-10 text-white/70 text-sm select-none">
+        <div className="absolute bottom-4 right-4 z-10 text-[15px] text-white select-none">
           {index + 1} / {images.length}
         </div>
       )}

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { CommentData } from "@/components/comments/types";
 import { CommentForm, type CommentFormValues } from "@/components/comments/CommentForm";
 import { CommentItem } from "@/components/comments/CommentItem";
 import { DeleteConfirmDialog } from "@/components/comments/DeleteConfirmDialog";
+import { SectionTitle } from "@/components/ui/section-title";
 
 const USER_FRIENDLY_ERRORS: Record<string, string> = {
   PASSWORD_MISMATCH: "비밀번호가 일치하지 않습니다",
@@ -131,14 +131,11 @@ export function Comments({ postSlug }: CommentsProps) {
   };
 
   return (
-    <section className="mt-12 pt-8 border-t border-[var(--color-border-subtle)]">
-      <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--color-fg-primary)] mb-6">
-        <MessageCircle className="w-5 h-5 text-[var(--color-brand-400)]" />
-        댓글 ({comments.length})
-      </h2>
+    <section>
+      <SectionTitle className="mb-6">댓글 ({comments.length})</SectionTitle>
 
       {editingComment && (
-        <div className="mb-8">
+        <div className="mb-9">
           <CommentForm
             key={editingComment.id}
             mode="edit"
@@ -150,25 +147,25 @@ export function Comments({ postSlug }: CommentsProps) {
         </div>
       )}
       {/* 수정하는 동안에도 쓰던 새 댓글을 잃지 않도록 숨기기만 한다. */}
-      <div className="mb-8" hidden={editingComment !== null}>
+      <div className="mb-9" hidden={editingComment !== null}>
         <CommentForm mode="create" onSubmit={handleCreate} />
       </div>
 
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="space-y-px">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="bg-[var(--color-bg-subtle)] animate-pulse h-24 rounded-[12px]"
+              className="h-24 animate-pulse bg-soft"
             />
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <p className="text-[var(--color-fg-muted)] text-center py-12">
+        <p className="border-t border-line py-10 text-mut">
           첫 댓글을 남겨주세요
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="border-b border-line">
           {comments.map((comment) => (
             <CommentItem
               key={comment.id}

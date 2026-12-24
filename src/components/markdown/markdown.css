@@ -1,0 +1,325 @@
+/* 마크다운 본문의 모양. MarkdownRenderer 가 감싸는 .markdown 안에만 적용한다.
+ * 글자 크기와 줄 높이는 감싸는 화면이 정하고, 여기서는 그 안의 요소만 꾸민다. */
+.markdown {
+  overflow-wrap: anywhere;
+}
+.markdown > * + *,
+.markdown :is(blockquote, details, li, section) > * + * {
+  margin-top: 1.35em;
+}
+.markdown li > :is(ul, ol),
+.markdown li > * + :is(ul, ol) {
+  margin-top: 0.35em;
+}
+
+/* 제목 */
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 40px;
+}
+.markdown h1 {
+  font-size: 36px;
+  line-height: 1.4;
+}
+.markdown h2 {
+  font-size: 31px;
+  line-height: 1.42;
+}
+.markdown h3 {
+  font-size: 22px;
+  line-height: 1.5;
+}
+.markdown :is(h4, h5, h6) {
+  font-weight: 600;
+}
+.markdown > * + :is(h1, h2) {
+  margin-top: 2.3em;
+}
+.markdown > * + :is(h3, h4, h5, h6) {
+  margin-top: 2em;
+}
+
+/* 글줄 */
+.markdown strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.markdown a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.markdown a:hover {
+  text-decoration-color: var(--color-amber);
+  text-decoration-thickness: 2px;
+}
+.markdown :not(pre) > code {
+  padding: 0.12em 0.36em;
+  background: var(--color-soft);
+  font-size: 0.88em;
+}
+.markdown abbr {
+  border-bottom: 2px solid var(--color-amber);
+  text-decoration: none;
+}
+.markdown hr {
+  margin-top: 2.6em;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+/* 목록 */
+.markdown ul {
+  padding-left: 1.3em;
+  list-style: disc;
+}
+.markdown ol {
+  padding-left: 1.6em;
+  list-style: decimal;
+}
+.markdown li + li {
+  margin-top: 0.35em;
+}
+.markdown li::marker {
+  color: var(--color-mut);
+}
+.markdown .task-list-item {
+  list-style: none;
+}
+.markdown .task-list-item input {
+  margin: 0 0.5em 0 -1.3em;
+  accent-color: var(--color-field);
+}
+
+/* 인용과 알림 상자(`> [!NOTE]`) */
+.markdown blockquote {
+  padding-left: 22px;
+  border-left: 4px solid var(--color-amber);
+  color: var(--color-mut);
+}
+.markdown .callout {
+  --callout: var(--color-link);
+  padding: 14px 18px;
+  border-left-color: var(--callout);
+  background: var(--color-soft);
+  font-size: 0.89em;
+  line-height: 1.7;
+}
+.markdown .callout::before {
+  display: block;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.markdown .callout-note::before { content: "참고"; }
+.markdown .callout-tip::before { content: "도움말"; }
+.markdown .callout-important::before { content: "중요"; }
+.markdown .callout-warning::before { content: "주의"; }
+.markdown .callout-caution::before { content: "위험"; }
+.markdown .callout-warning { --callout: var(--color-amber); }
+.markdown .callout-caution { --callout: var(--color-red); }
+.markdown .callout :not(pre) > code {
+  background: var(--color-bg);
+}
+
+/* 접는 글 */
+.markdown details {
+  border-block: 1px solid var(--color-line);
+}
+.markdown details + details {
+  margin-top: -1px;
+}
+.markdown summary {
+  padding-block: 0.5em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.markdown details[open] {
+  padding-bottom: 1.1em;
+}
+.markdown details > summary + * {
+  margin-top: 0.5em;
+}
+
+/* 표. 넓으면 표 안에서만 옆으로 움직인다 */
+.markdown .table-scroll {
+  overflow-x: auto;
+}
+.markdown table {
+  width: 100%;
+  min-width: 32rem;
+  border-collapse: collapse;
+  /* 본문의 anywhere 를 물려받으면 칸이 글자 하나 폭까지 줄어 단어가 끊긴다. 좁으면 표가 옆으로 움직인다. */
+  overflow-wrap: break-word;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.markdown th {
+  border-bottom: 2px solid var(--color-ink);
+  font-weight: 600;
+  text-align: left;
+}
+.markdown :is(th, td) {
+  padding: 11px 16px 11px 0;
+  vertical-align: top;
+}
+.markdown td {
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* 그림과 설명 */
+.markdown figcaption {
+  margin-top: 10px;
+  color: var(--color-mut);
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+
+/* 코드 블록. 바탕이 두 테마에서 모두 어두워 글자색도 어두운 바탕용 하나만 쓴다 */
+.markdown .code-card {
+  --color-focus: var(--color-amber);
+  background: var(--color-code);
+  color: var(--color-code-ink);
+}
+.markdown .code-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 8px 12px 0 28px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.markdown .code-card-head .lang {
+  color: color-mix(in srgb, var(--color-code-ink) 70%, var(--color-code));
+}
+.markdown .code-card-head button {
+  flex: none;
+  margin-left: auto;
+  color: inherit;
+}
+.markdown .code-card-head button:hover {
+  background: color-mix(in srgb, var(--color-code-ink) 16%, var(--color-code));
+}
+.markdown .code-card figcaption {
+  margin: 0;
+  padding: 0 28px 16px;
+  color: color-mix(in srgb, var(--color-code-ink) 70%, var(--color-code));
+}
+.markdown pre {
+  overflow-x: auto;
+  tab-size: 2;
+}
+.markdown .code-card pre {
+  padding: 6px 0 24px;
+  font-size: 15px;
+  line-height: 1.75;
+  outline-offset: -3px;
+}
+.markdown .code-card code {
+  display: grid;
+  counter-reset: line;
+  color: inherit;
+}
+.markdown .code-card [data-line] {
+  padding-inline: 28px;
+}
+.markdown .code-card [data-line] span {
+  color: var(--shiki-dark);
+}
+.markdown .code-card [data-highlighted-line] {
+  background: color-mix(in srgb, var(--color-code-ink) 12%, var(--color-code));
+  box-shadow: inset 4px 0 var(--color-amber);
+}
+.markdown .code-card code[data-line-numbers] [data-line] {
+  counter-increment: line;
+}
+.markdown .code-card code[data-line-numbers] [data-line]::before {
+  content: counter(line);
+  display: inline-block;
+  width: 2.5ch;
+  margin-right: 2ch;
+  color: color-mix(in srgb, var(--color-code-ink) 60%, var(--color-code));
+  text-align: right;
+}
+
+/* 언어 탭 */
+.markdown .code-tabs {
+  --color-focus: var(--color-amber);
+  background: var(--color-code);
+  color: var(--color-code-ink);
+}
+.markdown .code-tabs-list {
+  display: flex;
+  gap: 22px;
+  padding: 8px 28px 0;
+  overflow-x: auto;
+}
+.markdown .code-tabs-list button {
+  flex: none;
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  color: color-mix(in srgb, var(--color-code-ink) 75%, var(--color-code));
+  font-size: 16px;
+  outline-offset: -3px;
+}
+.markdown .code-tabs-list button:hover {
+  color: var(--color-code-ink);
+}
+.markdown .code-tabs-list button[aria-selected="true"] {
+  border-color: var(--color-amber);
+  color: var(--color-code-ink);
+  font-weight: 600;
+}
+.markdown .code-tabs-name {
+  padding: 14px 28px 0;
+  font-weight: 600;
+}
+.markdown .code-tabs .lang {
+  display: none;
+}
+
+/* 수식과 각주 */
+.markdown .katex-display {
+  overflow: auto hidden;
+}
+.markdown .katex-error {
+  color: var(--color-red) !important;
+}
+.markdown .footnotes {
+  margin-top: 3.5em;
+  padding-top: 1.35em;
+  border-top: 1px solid var(--color-line);
+  font-size: 0.89em;
+}
+
+/* 누를 수 없는 단추는 자바스크립트를 껐을 때 숨긴다 */
+@media (scripting: none) {
+  .markdown .code-card-head button {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .markdown h1 {
+    font-size: 30px;
+  }
+  .markdown h2 {
+    font-size: 26px;
+  }
+  /* 화면 끝까지 채운다. 좌우 여백이 --pad 인 화면만 --bleed 를 정한다 */
+  .markdown > :is(.code-card, .code-tabs) {
+    margin-inline: calc(var(--bleed, 0px) * -1);
+  }
+  .markdown .code-card-head,
+  .markdown .code-tabs-list,
+  .markdown .code-tabs-name {
+    padding-left: 20px;
+  }
+  .markdown .code-card [data-line],
+  .markdown .code-card figcaption {
+    padding-inline: 20px;
+  }
+  .markdown .code-card code[data-line-numbers] [data-line]::before {
+    display: none;
+  }
+}

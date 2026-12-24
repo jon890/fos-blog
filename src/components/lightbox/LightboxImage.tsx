@@ -28,9 +28,9 @@ export function LightboxImage({ src, alt }: { src: string; alt: string }) {
       alt={alt}
       width={0}
       height={0}
-      sizes="100vw"
+      sizes="(max-width: 780px) 100vw, 720px"
       unoptimized={isUnoptimizable(src)}
-      className="my-4 rounded-lg shadow-lg w-full h-auto"
+      className="h-auto w-full"
     />
   );
 
