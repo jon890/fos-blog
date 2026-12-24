@@ -2,7 +2,6 @@ import { eq, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { comments } from "../schema";
 import { BaseRepository } from "./BaseRepository";
-import { escapeHtml } from "@/lib/escape-html";
 
 export interface CommentData {
   id: number;
@@ -50,7 +49,7 @@ export class CommentRepository extends BaseRepository {
       postSlug: input.postSlug,
       nickname: input.nickname,
       password: hashedPassword,
-      content: escapeHtml(input.content),
+      content: input.content,
       createdAt: now,
       updatedAt: now,
     });
@@ -95,7 +94,7 @@ export class CommentRepository extends BaseRepository {
 
     await this.db
       .update(comments)
-      .set({ content: escapeHtml(content), updatedAt: new Date() })
+      .set({ content, updatedAt: new Date() })
       .where(eq(comments.id, id));
 
     const updated = await this.db
