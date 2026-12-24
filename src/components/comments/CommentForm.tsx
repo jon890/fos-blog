@@ -67,8 +67,8 @@ export function CommentForm(props: CommentFormProps) {
     <Form {...form}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {isEdit ? (
-          <p className="text-sm text-[var(--color-fg-muted)]">
-            수정 중: <span className="font-medium text-[var(--color-fg-primary)]">{props.initialNickname}</span>
+          <p className="text-[16px] text-mut">
+            수정 중: <span className="font-semibold text-ink">{props.initialNickname}</span>
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-4">
