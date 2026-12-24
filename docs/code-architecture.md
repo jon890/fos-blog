@@ -393,6 +393,10 @@ TypeScript strict와 `@/*` 경로 별칭을 유지한다.
 컴포넌트는 PascalCase와 이름 있는 export를 기본으로 한다.
 Next.js가 default export를 요구하는 페이지와 레이아웃 등은 프레임워크 계약을 따른다.
 
+화면에 날짜를 보일 때는 [date-utils](../src/lib/date-utils.ts)의 `formatDate`와 `DISPLAY_TIME_ZONE`을 써서 한국 시간으로 맞춘다.
+`getFullYear()`처럼 실행 환경의 시간대를 따르는 함수로 날짜를 만들지 않는다.
+구조화 데이터, sitemap, RSS처럼 검색 엔진과 구독 도구가 읽는 시각은 UTC를 유지한다.
+
 Tailwind 탐색 범위는 [globals.css](../src/app/globals.css)의 `@source`가 정한다.
 이미 등록된 패턴 밖에 Tailwind class를 추가할 때 탐색 경로를 등록한다.
 

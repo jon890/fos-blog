@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
+import { getDisplayYear } from "@/lib/date-utils";
 import logger from "@/lib/logger";
 import { fetchGitHubProfile } from "@/services/GitHubProfileService";
 import { createDefaultStatsService } from "@/services/StatsService";
@@ -98,7 +99,7 @@ export default async function AboutPage() {
         </Section>
         <div className="ab-end">
           <span>fos-blog · /about</span>
-          <span>© {new Date().getFullYear()} jon890</span>
+          <span>© {getDisplayYear()} jon890</span>
         </div>
       </main>
     </div>

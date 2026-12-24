@@ -43,11 +43,16 @@ export class CommentRepository extends BaseRepository {
   async createComment(input: CreateCommentInput): Promise<CommentData> {
     const hashedPassword = await bcrypt.hash(input.password, this.SALT_ROUNDS);
 
+    // DB 기본값은 DB 서버의 시간대로 저장된다. 읽을 때는 UTC 로 해석하므로 앱이 시각을 넣는다.
+    const now = new Date();
+
     const result = await this.db.insert(comments).values({
       postSlug: input.postSlug,
       nickname: input.nickname,
       password: hashedPassword,
       content: escapeHtml(input.content),
+      createdAt: now,
+      updatedAt: now,
     });
 
     const insertId = result[0].insertId;
@@ -88,7 +93,10 @@ export class CommentRepository extends BaseRepository {
       throw new Error("비밀번호가 일치하지 않습니다.");
     }
 
-    await this.db.update(comments).set({ content: escapeHtml(content) }).where(eq(comments.id, id));
+    await this.db
+      .update(comments)
+      .set({ content: escapeHtml(content), updatedAt: new Date() })
+      .where(eq(comments.id, id));
 
     const updated = await this.db
       .select({

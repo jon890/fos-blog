@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DISPLAY_TIME_ZONE } from "@/lib/date-utils";
 import type { RecommendationRunSummary } from "@/lib/study/contracts";
 
 type Props = {
@@ -12,7 +13,7 @@ type Props = {
 function formatGeneratedAt(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "생성일 정보 없음";
-  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "UTC" }).format(date);
+  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: DISPLAY_TIME_ZONE }).format(date);
 }
 
 export function RecommendationList({
