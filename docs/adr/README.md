@@ -6,12 +6,14 @@
 
 **운영 규칙**: ADR 1개는 파일 1개(`docs/adr/NNN-slug.md`)와 이 INDEX 의 링크 한 줄로 이뤄진다.
 새 ADR 은 `docs/adr/NNN-slug.md` 를 만들고 아래 적절한 분류에 링크를 추가한다.
+파일을 나누는 이유는 여러 작업이 한 파일의 끝을 함께 고쳐 충돌하는 일을 줄이려는 것이다.
+이 INDEX 는 공유 파일이라 여전히 충돌할 수 있으므로, 실제 본문 파일과 링크를 대조해 합친다.
 결번은 재사용하지 않는다.
 
 **지운 기록**: 기술 선택이 아닌 아래 기록은 필요한 규칙을 책임 문서로 옮기고 지웠다.
 원문은 커밋 `1860a3907b3206d9908d6f95cd98c14a7edcfcf8`의 `docs/adr/`에서 볼 수 있다.
 
-- 지운 번호: 003, 005, 010, 013, 014, 022, 028, 034, 035, 036
+- 지운 번호: 003, 005, 010, 013, 014, 022, 028, 031, 034, 035, 036
 - 그 전부터 비어 있던 번호: 006, 012
 
 ---
@@ -43,7 +45,7 @@
 
 ## 보안 & 안정성
 
-- [ADR-015](./015-visit-tracking.md) — Visit tracking 경로 유효성과 middleware 분리
+- [ADR-015](./015-visit-tracking.md) — 방문 기록 전에 글이 있는지 DB에서 확인하고 `waitUntil`로 응답과 분리
 - [ADR-016](./016-rate-limiting.md) — 메모리 기반 요청 제한과 IP·UA 우회 조건의 운영 전제
 - [ADR-018](./018-db-migration-auto.md) — DB 마이그레이션 자동화 (컨테이너 부팅 시 drizzle migrator 실행)
 
@@ -56,14 +58,10 @@
 
 - [ADR-019](./019-code-highlight.md) — 코드 블록 하이라이팅 (rehype-pretty-code, shiki dual theme)
 - [ADR-020](./020-markdown-unified-async.md) — 마크다운 변환 react-markdown → unified async (server component, plan014)
-- [ADR-021](./021-comment-design.md) — 댓글 폼, 오류 code 매핑, 번들 분리와 저장 이스케이프의 표시 한계
+- [ADR-021](./021-comment-design.md) — 댓글 폼은 react-hook-form과 zod, 알림은 sonner
 - [ADR-026](./026-markdown-sanitize.md) — 원시 HTML을 HAST 단계에서 정제하고 필요한 속성만 허용
 - [ADR-027](./027-katex.md) — KaTeX 수식 렌더링 도입 (remark-math, rehype-katex output:"html", plan044)
 - [ADR-032](./032-glossary-sync-and-mentions.md) — 콘텐츠 용어집 동기화, 언급 페이지 사전 계산, sanitize 이후 요청별 HAST 변환 (plan054)
-
-## 메타 / 문서 구조
-
-- [ADR-031](./031-adr-file-split.md) — ADR별 파일 분리와 공유 인덱스에 남는 병합 비용
 
 ## 개인 학습자료
 

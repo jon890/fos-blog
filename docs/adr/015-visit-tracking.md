@@ -1,18 +1,23 @@
-## ADR-015. Visit tracking 경로 유효성 + middleware 분리
+# ADR-015. 방문 기록은 경로에 해당하는 글이 DB에 있을 때만 남긴다
 
-**Context**: SQL injection 시도 등 비유효 경로(`interview/...XOR(sleep(15))...`)가 `visit_stats` 에 누적되어 통계 과대 계상. 기존 `proxy.ts` 가 정규식 매칭 외 글 존재 검증 없이 모든 요청 기록.
+## 맥락
 
-**Decision**:
+SQL injection 시도처럼 글이 없는 경로가 `visit_stats`에 쌓여 통계가 실제보다 커졌다.
+`/posts/`로 시작하는 모양만 정규식으로 확인하고 글이 있는지는 확인하지 않았기 때문이다.
 
-- **DB 존재 검증**: `posts.path` 가 실제 존재할 때만 기록 (비활성 글 `is_active=0` 도 보존)
-- **Skip**: `/posts/latest`, `/posts/popular` 는 noindex 리스트 → DB 조회 없이 early return
-- **길이 가드**: `pathname.length > 300` 차단
-- **파일 분리**: 방문 기록은 `src/middleware/visit.ts`, 요청 제한은 `src/middleware/rateLimit.ts`로 나눈다 (ADR-016).
-  `src/proxy.ts`는 두 처리를 조합한다.
-- **Cleanup**: `drizzle-kit generate --custom` 일회성 마이그레이션. 활성/비활성 무관 `posts.path` 매치 row 보존, 그 외(홈 `/` 제외) 삭제
+## 결정
 
-**Why**: 잘못된 방문 기록을 차단하고 middleware의 책임을 분리한다.
-middleware는 이미 Node Runtime에서 `crypto`와 `getDb`를 직접 사용하므로 DB 조회가 가능하다.
-`getPostId` 추가 쿼리는 `waitUntil` 내부에서 실행해 응답 전에 기다리지 않는다.
-오류는 [구조화 로그](../development-rules.md#로깅과-오류)로 기록한다.
-존재하지 않는 글도 통과하는 정규식 허용 목록만 사용하는 대안은 기각했다.
+방문을 기록하기 전에 `posts.path`를 DB에서 조회하고, 행이 있을 때만 기록한다.
+비활성 글도 행이 남아 있으므로 기록 대상이다. 홈(`/`)은 조회 없이 기록한다.
+
+조회와 기록은 [방문 처리](../../src/middleware/visit.ts)의 `waitUntil` 안에서 실행해 응답이 기다리지 않게 한다.
+이 코드는 Node.js 런타임에서 실행되므로 DB 연결과 `crypto`를 직접 쓸 수 있다.
+
+## 기각한 대안
+
+정규식 허용 목록만 쓰는 방식은 모양이 맞으면 존재하지 않는 글도 통과시킨다.
+
+## 남는 비용
+
+글 경로의 요청마다 존재를 확인하는 쿼리가 하나 늘어난다.
+기록하지 않는 경로와 길이 제한은 방문 처리 코드의 주석, 처리 순서는 [요청 보호](../development-rules.md#요청-보호)를 따른다.
