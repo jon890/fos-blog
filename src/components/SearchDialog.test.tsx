@@ -85,4 +85,18 @@ describe("SearchDialog", () => {
       expect(container.ownerDocument.querySelector(".animate-spin")).toBeNull();
     });
   });
+
+  it("검색어를 바꾸고 바로 Enter 를 눌러도 이전 검색 결과의 글로 이동하지 않는다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(createResponse("react 글", "react 둘째 글")));
+    render(<SearchDialog isOpen onClose={vi.fn()} />);
+    await search("react");
+
+    type("redis");
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    expect(push).not.toHaveBeenCalled();
+
+    // 선택이 없는 상태에서 위쪽 화살표는 마지막 결과를 고른다.
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "ArrowUp" });
+    expect(selectedTitle()).toContain("react 둘째 글");
+  });
 });

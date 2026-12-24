@@ -115,7 +115,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
         setSelectedIndex((prev) => (prev + 1) % results.length);
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        setSelectedIndex((prev) => (prev - 1 + results.length) % results.length);
+        setSelectedIndex((prev) => (prev <= 0 ? results.length : prev) - 1);
       } else if (e.key === "Enter") {
         const idx = selectedIndexRef.current;
         if (idx >= 0 && idx < results.length) {
@@ -170,7 +170,10 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(-1);
+            }}
             placeholder="게시글 검색..."
             className="flex-1 bg-transparent text-lg outline-none placeholder:text-[var(--color-fg-faint)] text-[var(--color-fg-primary)]"
             autoFocus
