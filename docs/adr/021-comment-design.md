@@ -21,7 +21,7 @@
 
 저장 단계와 JSX 출력 단계가 모두 이스케이프하므로 이 방식은 이중 변환을 피하지 않는다.
 예를 들어 `<b>`를 입력하면 DB에는 `&lt;b&gt;`가 저장되고 화면에도 `&lt;b&gt;`라는 문자열이 보인다.
-저장 구조는 [댓글 스키마](../data-schema.md#comments),
+저장 구조는 [댓글 스키마](../../src/infra/db/schema/comments.ts),
 출력은 [CommentItem](../../src/components/comments/CommentItem.tsx)에서 확인할 수 있다.
 
 현재 정책의 표시 영향을 기록한 것이며, 저장 형식이나 기존 댓글 데이터의 변환을 결정한 것은 아니다.

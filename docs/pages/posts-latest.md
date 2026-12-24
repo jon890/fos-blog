@@ -18,10 +18,10 @@
 
 ## 공통 목록 동작
 
-로딩, 재시도, 종료 안내와 접근성은 [공통 글 목록 동작](../flow.md#글-목록의-공통-동작)을 따른다.
-최초 조회가 실패하면 빈 목록으로 렌더링하지 않는다. 처리 기준은 [캐시와 갱신](../code-architecture.md#캐시와-갱신)을 따른다.
+로딩, 재시도, 종료 안내와 접근성은 [공통 글 목록 동작](../features/post-list-browsing/design.md#글-목록의-공통-동작)을 따른다.
+최초 조회가 실패하면 빈 목록으로 렌더링하지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다.
 
-카드·대표 이미지 규칙은 [코드 아키텍처](../code-architecture.md#글-대표-이미지),
+카드·대표 이미지 규칙은 [글 카드 설계](../features/post-cards/design.md#대표-이미지-선택),
 목록 상태 처리는 [PostsInfiniteList](../../src/components/PostsInfiniteList.tsx)가 담당한다.
 
 ## 색인과 갱신
