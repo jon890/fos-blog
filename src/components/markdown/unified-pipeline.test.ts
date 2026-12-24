@@ -102,6 +102,17 @@ describe("KaTeX math rendering", () => {
     expect(html).toMatch(/katex-error|color\s*:\s*#?cc0000/i);
   });
 
+  it("근호, 중괄호, 취소선은 svg 로 그려지므로 sanitize 뒤에도 남는다", async () => {
+    const html = toHtml(
+      await parseMarkdownToHast(
+        "$$\\sqrt{x}$$ 와 $$\\overbrace{a+b}$$ 와 $$\\cancel{y}$$",
+      ),
+    );
+    expect(html).toMatch(/class="mord sqrt".*?<svg[^>]* viewBox="[^"]+"[^>]*><path d="[^"]+"/);
+    expect(html.match(/<svg/g)).toHaveLength(5);
+    expect(html).toMatch(/<line x1="0"[^>]* stroke-width="[^"]+"/);
+  });
+
   it("KaTeX 출력 className 이 sanitize 통과 (katex prefix)", async () => {
     const md = "$$a + b$$";
     const tree = await parseMarkdownToHast(md);
