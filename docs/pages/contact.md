@@ -2,7 +2,7 @@
 
 ## 목적
 
-AdSense 승인 요건 충족 ([ADR-014](../adr/014-adsense-approval.md)). privacy / about 과 함께 운영자 신뢰성 표시 필수 3페이지 중 하나. 이메일과 GitHub Issues 두 채널 안내. Footer 링크나 직접 주소로 들어온다.
+운영자에게 연락할 방법을 알린다. AdSense 심사 때문에 함께 두는 페이지의 구성은 [개인정보처리방침 페이지](./privacy.md#목적)에 있다. 이메일과 GitHub Issues 두 채널 안내. Footer 링크나 직접 주소로 들어온다.
 
 ## 컴포넌트 구성
 
@@ -18,5 +18,5 @@ container max-width 2xl (`max-w-2xl mx-auto`), 카드 2개 (`border rounded-lg`)
 
 ## Notes
 
-- `robots: { index: true }` — AdSense 심사 봇이 접근 가능해야 함 ([ADR-014](../adr/014-adsense-approval.md))
+- `robots: { index: true }` — AdSense 심사 봇이 접근 가능해야 함
 - 이메일 주소 변경 시 이 파일이 아니라 `src/app/(blog)/contact/page.tsx` 직접 수정
