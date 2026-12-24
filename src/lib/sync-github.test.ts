@@ -1,6 +1,43 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { shouldSyncFile } from "@/infra/github/file-filter";
 import { resolveThumbnailUrl, rewriteImagePaths } from "@/infra/github/image-rewrite";
+import { syncGitHubToDatabase } from "./sync-github";
+
+const syncMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/services", () => ({
+  createSyncService: () => ({ sync: syncMock }),
+}));
+
+describe("syncGitHubToDatabase", () => {
+  it("동기화 요청이 겹치면 앞 동기화가 끝난 뒤 다음 동기화를 실행한다", async () => {
+    let running = 0;
+    let maxRunning = 0;
+    syncMock.mockImplementation(async () => {
+      maxRunning = Math.max(maxRunning, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running--;
+    });
+
+    await Promise.all([syncGitHubToDatabase(), syncGitHubToDatabase()]);
+
+    expect(syncMock).toHaveBeenCalledTimes(2);
+    expect(maxRunning).toBe(1);
+  });
+
+  it("앞 동기화가 실패해도 다음 동기화는 실행한다", async () => {
+    syncMock
+      .mockReset()
+      .mockRejectedValueOnce(new Error("앞 동기화 실패"))
+      .mockResolvedValueOnce({ commitSha: "head-sha" });
+
+    const first = syncGitHubToDatabase();
+    const second = syncGitHubToDatabase();
+
+    await expect(first).rejects.toThrow("앞 동기화 실패");
+    await expect(second).resolves.toEqual({ commitSha: "head-sha" });
+  });
+});
 
 describe("shouldSyncFile", () => {
   // ===== 정상 동기화 대상 =====
