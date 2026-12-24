@@ -15,6 +15,12 @@ interface Props {
   params: Promise<{ name: string }>;
 }
 
+// 빈 목록이라도 선언해야 ISR 로 동작한다.
+// 없으면 요청마다 스트리밍해 loading 화면이 200 을 먼저 보내고, 없는 태그도 200 이 된다.
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { name } = await params;
   const tag = decodeURIComponent(name);

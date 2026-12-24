@@ -55,3 +55,13 @@ describe("시리즈 페이지 generateMetadata", () => {
     expect(metadata.robots).toBeUndefined();
   });
 });
+
+describe("시리즈 페이지 generateStaticParams", () => {
+  // 이 선언이 없으면 요청마다 스트리밍해 loading 화면이 200 을 먼저 보낸다.
+  it("ISR 로 동작하도록 빈 경로 목록을 선언해 없는 시리즈가 404 로 나가게 한다", async () => {
+    const page = await import("./page");
+
+    expect(page).toHaveProperty("generateStaticParams");
+    expect(page.generateStaticParams()).toEqual([]);
+  });
+});
