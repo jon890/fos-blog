@@ -18,8 +18,9 @@ export function VisitorCount() {
         if (res.ok) {
           const json = await res.json();
           setData({
-            totalCount: json.totalCount,
-            todayCount: json.todayCount,
+            // 합계는 MySQL 의 DECIMAL 이라 문자열로 온다.
+            totalCount: Number(json.totalCount),
+            todayCount: Number(json.todayCount),
           });
         }
       } catch {

@@ -36,7 +36,13 @@ export function Comments({ postSlug }: CommentsProps) {
         const data = await res.json();
         if (isMounted) {
           if (res.ok) {
-            setComments(data.comments);
+            // 불러오는 중에 등록한 댓글은 이 목록에 아직 없을 수 있다.
+            const loaded: CommentData[] = data.comments;
+            const loadedIds = new Set(loaded.map((c) => c.id));
+            setComments((prev) => [
+              ...prev.filter((c) => c.postSlug === postSlug && !loadedIds.has(c.id)),
+              ...loaded,
+            ]);
           } else {
             toast.error("댓글을 불러오는데 실패했습니다. 잠시 후 다시 시도해주세요.");
           }
@@ -53,7 +59,7 @@ export function Comments({ postSlug }: CommentsProps) {
     return () => { isMounted = false; };
   }, [postSlug]);
 
-  const handleCreate = async (values: CommentFormValues) => {
+  const handleCreate = async (values: CommentFormValues): Promise<boolean> => {
     try {
       const res = await fetch("/api/comments", {
         method: "POST",
@@ -62,15 +68,19 @@ export function Comments({ postSlug }: CommentsProps) {
       });
       const data = await res.json();
       if (res.ok) {
-        setComments((prev) => [data.comment, ...prev]);
+        setComments((prev) => [
+          data.comment,
+          ...prev.filter((c) => c.id !== data.comment.id),
+        ]);
         toast.success("댓글이 등록되었습니다");
-      } else {
-        toast.error(friendlyError(data.code));
+        return true;
       }
+      toast.error(friendlyError(data.code));
     } catch (error) {
       console.error("[comments] create failed", error);
       toast.error("댓글 등록에 실패했습니다. 잠시 후 다시 시도해주세요.");
     }
+    return false;
   };
 
   const handleEdit = async (values: CommentFormValues) => {
@@ -86,7 +96,7 @@ export function Comments({ postSlug }: CommentsProps) {
         setComments((prev) =>
           prev.map((c) => (c.id === editingComment.id ? data.comment : c))
         );
-        setEditingComment(null);
+        setEditingComment((current) => (current?.id === editingComment.id ? null : current));
         toast.success("댓글이 수정되었습니다");
       } else {
         toast.error(friendlyError(data.code));
@@ -108,7 +118,8 @@ export function Comments({ postSlug }: CommentsProps) {
       const data = await res.json();
       if (res.ok) {
         setComments((prev) => prev.filter((c) => c.id !== deletingComment.id));
-        setDeletingComment(null);
+        setDeletingComment((current) => (current?.id === deletingComment.id ? null : current));
+        setEditingComment((current) => (current?.id === deletingComment.id ? null : current));
         toast.success("댓글이 삭제되었습니다");
       } else {
         toast.error(friendlyError(data.code));
@@ -126,9 +137,10 @@ export function Comments({ postSlug }: CommentsProps) {
         댓글 ({comments.length})
       </h2>
 
-      {editingComment ? (
+      {editingComment && (
         <div className="mb-8">
           <CommentForm
+            key={editingComment.id}
             mode="edit"
             initialContent={editingComment.content}
             initialNickname={editingComment.nickname}
@@ -136,11 +148,11 @@ export function Comments({ postSlug }: CommentsProps) {
             onCancel={() => setEditingComment(null)}
           />
         </div>
-      ) : (
-        <div className="mb-8">
-          <CommentForm mode="create" onSubmit={handleCreate} />
-        </div>
       )}
+      {/* 수정하는 동안에도 쓰던 새 댓글을 잃지 않도록 숨기기만 한다. */}
+      <div className="mb-8" hidden={editingComment !== null}>
+        <CommentForm mode="create" onSubmit={handleCreate} />
+      </div>
 
       {isLoading ? (
         <div className="space-y-4">
