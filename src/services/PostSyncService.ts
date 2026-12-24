@@ -377,7 +377,11 @@ export class PostSyncService {
       }
 
       if (Object.keys(updates).length > 0) {
-        await this.postRepo.update(post.id, updates);
+        // 글을 고친 것이 아니므로 수정일을 지킨다. 넘기지 않으면 지금 시각이 되어 최신 글 맨 위로 올라온다.
+        await this.postRepo.update(post.id, {
+          ...updates,
+          updatedAt: post.updatedAt,
+        });
       }
     }
 

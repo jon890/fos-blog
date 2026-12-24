@@ -216,6 +216,51 @@ function collectExcludedLines(
   }
 }
 
+// 링크 글자의 대괄호와 주소의 괄호는 한 겹까지 짝을 맞춘다.
+const MARKDOWN_LINK_RE =
+  /\[((?:[^[\]]|\[[^[\]]*\])*)\]\((?:[^()]|\([^()]*\))+\)/g;
+const NAVIGATION_LABEL = String.raw`(?:이전|다음)\s*(?:글|편)|시리즈\s*(?:전체\s*)?(?:목차|목록)`;
+const NAVIGATION_LABEL_RE = new RegExp(NAVIGATION_LABEL, "g");
+/** 이름표 뒤에 조사가 붙은 "이전 글에서 다룬" 같은 글 제목은 이동 링크로 보지 않는다. */
+const NAVIGATION_LINK_TEXT_RE = new RegExp(
+  String.raw`^[\s\p{P}\p{S}]*(?:${NAVIGATION_LABEL})(?![\p{L}\p{N}])`,
+  "u",
+);
+const PROSE_CHARACTER_RE = /[\p{L}\p{N}]/u;
+
+/** 이전 글, 다음 글, 시리즈 목차로 가는 링크만 있는 줄인지 본다. */
+function isNavigationLine(line: string): boolean {
+  let linkCount = 0;
+  let hasLabel = false;
+  const outsideLinks = stripLeadingMarkers(line)
+    .replace(MARKDOWN_LINK_RE, (_, text: string) => {
+      linkCount++;
+      hasLabel ||= NAVIGATION_LINK_TEXT_RE.test(text);
+      return " ";
+    })
+    .replace(NAVIGATION_LABEL_RE, () => {
+      hasLabel = true;
+      return " ";
+    })
+    .replace(/없음/g, " "); // 첫 글과 마지막 글의 "이전 글: 없음"
+
+  return linkCount > 0 && hasLabel && !PROSE_CHARACTER_RE.test(outsideLinks);
+}
+
+/** 문장 중간에서 줄이 바뀌어 링크만 남은 줄은 넣지 않는다. */
+function findNavigationLines(lines: string[]): Set<number> {
+  const navigationLines = new Set<number>();
+  lines.forEach((line, index) => {
+    const startsBlock =
+      index === 0 ||
+      lines[index - 1].trim() === "" ||
+      navigationLines.has(index - 1) ||
+      stripLeadingMarkers(line) !== line;
+    if (startsBlock && isNavigationLine(line)) navigationLines.add(index);
+  });
+  return navigationLines;
+}
+
 function collectProseLines(markdown: string): string[] {
   const tree = descriptionParser.parse(markdown) as PositionedMarkdownNode;
   const excludedLines = new Set<number>();
@@ -226,8 +271,17 @@ function collectProseLines(markdown: string): string[] {
     excludedLines.has(index + 1) || /^ {0,3}\|/.test(line) ? "" : line,
   );
 
-  const firstBlockStart = proseLines.findIndex((line) => line.trim() !== "");
-  if (firstBlockStart === -1) return proseLines;
+  const navigationLines = findNavigationLines(proseLines);
+  const withoutNavigation = () =>
+    proseLines.filter((_, index) => !navigationLines.has(index));
+
+  // 이동 링크 줄 뒤의 인용도 첫머리 인용이다. 인용 안의 이동 링크는 인용 전체를 뺄지 정하는 데 쓰므로 건너뛰지 않는다.
+  const isQuote = (line: string) => /^ {0,3}>/.test(line);
+  const firstBlockStart = proseLines.findIndex(
+    (line, index) =>
+      line.trim() !== "" && (!navigationLines.has(index) || isQuote(line)),
+  );
+  if (firstBlockStart === -1) return withoutNavigation();
 
   let firstBlockEnd = firstBlockStart;
   while (
@@ -238,16 +292,16 @@ function collectProseLines(markdown: string): string[] {
   }
 
   const firstBlock = proseLines.slice(firstBlockStart, firstBlockEnd);
-  const isOpeningQuote = /^ {0,3}>/.test(firstBlock[0]);
+  const isOpeningQuote = isQuote(firstBlock[0]);
   const hasLink = /(^|[^!])\[[^\]\n]+\]\([^)]+\)/.test(
     firstBlock.join("\n"),
   );
 
   if (isOpeningQuote && hasLink) {
-    proseLines.splice(firstBlockStart, firstBlock.length);
+    proseLines.fill("", firstBlockStart, firstBlockEnd);
   }
 
-  return proseLines;
+  return withoutNavigation();
 }
 
 function stripLeadingMarkers(line: string): string {

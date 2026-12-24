@@ -538,6 +538,7 @@ export class PostRepository extends BaseRepository {
       title: string;
       description: string | null;
       content: string | null;
+      updatedAt: Date;
     }>
   > {
     return this.db
@@ -547,6 +548,7 @@ export class PostRepository extends BaseRepository {
         title: posts.title,
         description: posts.description,
         content: posts.content,
+        updatedAt: posts.updatedAt,
       })
       .from(posts);
   }
