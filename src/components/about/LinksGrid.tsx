@@ -1,38 +1,28 @@
-import { Github, Code } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { AUTHOR, SITE } from "@/lib/site";
 
-const LINKS: Array<{
-  ttl: string;
-  sub: string;
-  href: string;
-  ico: LucideIcon;
-}> = [
-  { ttl: "GitHub",  sub: "@jon890",          href: "https://github.com/jon890",           ico: Github },
-  { ttl: "Source",  sub: "jon890/fos-blog",  href: "https://github.com/jon890/fos-blog",  ico: Code },
-  { ttl: "Content", sub: "jon890/fos-study", href: "https://github.com/jon890/fos-study", ico: Code },
-] as const;
+const LINKS = [
+  { label: "GitHub", href: AUTHOR.url },
+  { label: "블로그 코드", href: "https://github.com/jon890/fos-blog" },
+  { label: "글 원본", href: SITE.repository },
+];
 
 export function LinksGrid() {
   return (
-    <div className="ab-chip-grid col3">
-      {LINKS.map((l) => (
-        <a
-          key={l.ttl}
-          className="ab-chip link"
-          href={l.href}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span className="ico">
-            <l.ico size={16} />
-          </span>
-          <span className="ab-chip-link-body">
-            <span className="ttl">{l.ttl}</span>
-            <span className="sub">{l.sub}</span>
-          </span>
-          <span className="key">↗</span>
-        </a>
+    <ul>
+      {LINKS.map((link) => (
+        <li key={link.href} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5">
+          <span className="font-semibold">{link.label}</span>
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[16px] text-link underline underline-offset-[5px] hover:decoration-2"
+          >
+            {link.href.replace("https://", "")}
+            <span className="sr-only"> (새 창에서 열림)</span>
+          </a>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
