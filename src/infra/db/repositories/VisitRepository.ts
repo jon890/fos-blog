@@ -5,14 +5,27 @@ import logger from "@/lib/logger";
 
 const log = logger.child({ module: "infra/db/repositories/VisitRepository" });
 
+// sv-SE 로케일은 날짜를 DB 의 date 형식과 같은 YYYY-MM-DD 로 쓴다.
+const visitDateFormat = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** 한국 시간 기준 오늘 날짜(YYYY-MM-DD). 방문을 저장할 때와 셀 때 함께 쓴다. */
+function getTodayVisitDate(): string {
+  return visitDateFormat.format(new Date());
+}
+
 export class VisitRepository extends BaseRepository {
   /**
-   * 방문 기록 처리 (하루 1회 IP 기반 중복 방지)
+   * 방문 기록 처리 (한국 시간 하루 1회 IP 기반 중복 방지)
    * @returns 새로운 방문이면 true, 이미 기록된 방문이면 false
    */
   async recordVisit(pagePath: string, ipHash: string): Promise<boolean> {
     try {
-      const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+      const today = getTodayVisitDate();
 
       const existing = await this.db
         .select({ id: visitLogs.id })
@@ -166,7 +179,7 @@ export class VisitRepository extends BaseRepository {
 
   async getTodayVisitorCount(): Promise<number> {
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = getTodayVisitDate();
 
       const result = await this.db
         .select({

@@ -233,7 +233,7 @@ Drizzle 스키마로 표현하지 못하는 인덱스라 커스텀 마이그레�
 | `id` | int | PK, autoincrement | |
 | `page_path` | varchar(500) | NOT NULL | |
 | `ip_hash` | varchar(64) | NOT NULL | SHA-256 해시 (원본 IP 복원 불가) |
-| `visited_date` | date | NOT NULL | 날짜 단위 중복 키 |
+| `visited_date` | date | NOT NULL | 한국 시간(`Asia/Seoul`) 기준 방문 날짜. 중복 판별과 오늘 방문자 집계에 쓴다 |
 | `created_at` | timestamp | DEFAULT NOW | |
 
 인덱스:
