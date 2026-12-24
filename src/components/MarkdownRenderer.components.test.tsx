@@ -59,4 +59,17 @@ describe("MarkdownRenderer 컴포넌트 매핑", () => {
     expect(html).toContain('<span class="filename">Redis 설정</span>');
     expect(html).toContain('title="Redis: 저장소"');
   });
+
+  it("이름이 http로 시작하는 상대 경로 글도 블로그 글로 연결한다", async () => {
+    const html = await renderMarkdown("[캐시](http-cache.md#etag)");
+
+    expect(html).toContain('href="/posts/java/spring/http-cache.md#etag"');
+    expect(html).not.toContain('target="_blank"');
+  });
+
+  it(".md 로 끝나는 메일 주소를 글 경로로 바꾸지 않는다", async () => {
+    expect(await renderMarkdown("[메일](mailto:me@example.md)")).toContain(
+      'href="mailto:me@example.md"',
+    );
+  });
 });

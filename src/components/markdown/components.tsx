@@ -243,10 +243,11 @@ export function createMarkdownComponents(
       </li>
     ),
     a: ({ children, href, ...props }) => {
-      const isExternal = href?.startsWith("http");
+      const isExternal = /^https?:\/\//i.test(href ?? "");
+      const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(href ?? "");
       const isAnchor = href?.startsWith("#");
       const isRelativeMd =
-        !isExternal && !isAnchor && /\.mdx?($|#)/.test(href ?? "");
+        !hasScheme && !isAnchor && /\.mdx?($|#)/.test(href ?? "");
 
       const resolvedHref =
         isRelativeMd && basePath && href
