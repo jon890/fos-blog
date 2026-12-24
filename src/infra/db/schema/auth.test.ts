@@ -59,18 +59,21 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("인증 MySQL 스키마", () =
     const journal = JSON.parse(await readFile(path.join(migrationsFolder, "meta/_journal.json"), "utf8")) as {
       entries: { idx: number; tag: string }[];
     };
-    const previous = { ...journal, entries: journal.entries.filter((e) => e.idx <= 10) };
-    const temporaryFolder = await mkdtemp(path.join(tmpdir(), "fos-blog-auth-migrations-"));
-    try {
-      await mkdir(path.join(temporaryFolder, "meta"));
-      await writeFile(path.join(temporaryFolder, "meta/_journal.json"), JSON.stringify(previous));
-      await Promise.all(previous.entries.map((entry) =>
-        copyFile(path.join(migrationsFolder, `${entry.tag}.sql`), path.join(temporaryFolder, `${entry.tag}.sql`)),
-      ));
-      await migrate(fixture.db, { migrationsFolder: temporaryFolder });
-    } finally {
-      await rm(temporaryFolder, { recursive: true, force: true });
-    }
+    const migrateThrough = async (lastIdx: number) => {
+      const entries = journal.entries.filter((entry) => entry.idx <= lastIdx);
+      const temporaryFolder = await mkdtemp(path.join(tmpdir(), "fos-blog-auth-migrations-"));
+      try {
+        await mkdir(path.join(temporaryFolder, "meta"));
+        await writeFile(path.join(temporaryFolder, "meta/_journal.json"), JSON.stringify({ ...journal, entries }));
+        await Promise.all(entries.map((entry) =>
+          copyFile(path.join(migrationsFolder, `${entry.tag}.sql`), path.join(temporaryFolder, `${entry.tag}.sql`)),
+        ));
+        await migrate(fixture!.db, { migrationsFolder: temporaryFolder });
+      } finally {
+        await rm(temporaryFolder, { recursive: true, force: true });
+      }
+    };
+    await migrateThrough(10);
 
     await fixture.db.insert(posts).values({
       path: postPath, title: "보존할 공개 글", slug: "auth-schema-preserved", category: "fixture",
@@ -83,13 +86,16 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("인증 MySQL 스키마", () =
       return { table, definition, rows };
     }));
     const before = await snapshot();
-    await migrate(fixture.db, { migrationsFolder });
+    // 뒤의 마이그레이션은 posts 구조를 바꾸므로 인증과 학습자료 테이블을 추가한 0012 까지만 비교한다.
+    await migrateThrough(12);
     expect(await snapshot()).toEqual(before);
+    await migrate(fixture.db, { migrationsFolder });
+    const latest = await snapshot();
     const [applied] = await fixture.connection.query("SELECT * FROM __drizzle_migrations ORDER BY id");
     await migrate(fixture.db, { migrationsFolder });
     const [repeated] = await fixture.connection.query("SELECT * FROM __drizzle_migrations ORDER BY id");
     expect(repeated).toEqual(applied);
-    expect(await snapshot()).toEqual(before);
+    expect(await snapshot()).toEqual(latest);
   }, 30_000);
 
   afterEach(async () => {
