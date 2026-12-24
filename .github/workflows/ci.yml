@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # design/blog-hall 은 새 디자인을 모으는 브랜치다. 개편이 끝나면 지운다.
+    branches: [main, design/blog-hall]
 
 env:
   NODE_VERSION: "24"
