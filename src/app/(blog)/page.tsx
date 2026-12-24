@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { describePostIndex } from "@/components/hall/hero/post-index";
 import { HomeAside } from "@/components/home/HomeAside";
 import { HomeHero, type RelatedPosts } from "@/components/home/HomeHero";
-import { countTopics, postHref, sortByVisits, toHeroPosts, toHeroTopics } from "@/components/home/home-posts";
+import { sortByVisits, toHeroPosts, toHeroTopics } from "@/components/home/home-posts";
 import { RecentPosts } from "@/components/home/RecentPosts";
 import { SeriesGrid } from "@/components/home/SeriesGrid";
 import { WebsiteJsonLd } from "@/components/JsonLd";
+import { listTopics, postHref } from "@/components/lists/archive";
 import { Wrap } from "@/components/ui/wrap";
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
@@ -44,35 +45,31 @@ export const metadata: Metadata = {
 
 async function loadHome() {
   const { post, visit } = getRepositories();
-  const [postCount, visitedPageCount, series] = await Promise.all([
-    post.getActivePostCount(),
+  const [posts, visitedPageCount, series] = await Promise.all([
+    post.getAllPostsForList(),
     visit.getPopularPostPathsTotal(),
     post.getAllSeries(SERIES_COUNT),
   ]);
-  const [posts, visitedPages] = await Promise.all([
-    post.getRecentActiveLite({ limit: postCount }),
+  const recentPaths = posts.slice(0, RECENT_COUNT).map(({ path }) => path);
+  const [recentPosts, visitedPages] = await Promise.all([
+    post.getPostsByPaths(recentPaths),
     visit.getPopularPostPathsOffset({ limit: visitedPageCount, offset: 0 }),
-  ]);
-  const recentPosts = posts.slice(0, RECENT_COUNT);
-  const withThumbnail = await post.getPostsByPaths([
-    ...new Set([...recentPosts, ...series.map(({ firstPost }) => firstPost)].map(({ path }) => path)),
   ]);
 
   return {
     posts,
-    recentPosts,
+    recentPosts: recentPosts.sort((a, b) => recentPaths.indexOf(a.path) - recentPaths.indexOf(b.path)),
     series,
     visits: new Map(visitedPages.map(({ path, visitCount }) => [path, visitCount])),
-    thumbnails: new Map(withThumbnail.map(({ path, thumbnailUrl }) => [path, thumbnailUrl])),
   };
 }
 
 export default async function HomePage() {
   if (isBuildPrerender()) return null;
 
-  const { posts, recentPosts, series, visits, thumbnails } = await loadHome();
+  const { posts, recentPosts, series, visits } = await loadHome();
   const postsByVisits = sortByVisits(posts, visits);
-  const topics = countTopics(posts);
+  const topics = listTopics(posts);
   const related: RelatedPosts = {};
   for (const scene of ["pile", "queue"] as const) {
     const found = posts.find(({ path }) => path === RELATED_PATHS[scene]);
@@ -93,16 +90,13 @@ export default async function HomePage() {
         related={related}
       />
       <Wrap className="grid grid-cols-[minmax(0,1fr)_300px] gap-x-[88px] pt-[76px] narrow:grid-cols-1 phone:pt-[52px]">
-        <RecentPosts
-          posts={recentPosts.map((post) => ({ ...post, thumbnailUrl: thumbnails.get(post.path) }))}
-          totalCount={posts.length}
-        />
+        <RecentPosts posts={recentPosts} totalCount={posts.length} />
         <HomeAside
           popularPosts={postsByVisits.slice(0, POPULAR_COUNT).filter(({ path }) => visits.has(path))}
           topics={topics}
         />
       </Wrap>
-      <SeriesGrid series={series} thumbnails={thumbnails} />
+      <SeriesGrid series={series} />
     </>
   );
 }

@@ -729,7 +729,9 @@ export class PostRepository extends BaseRepository {
     }
   }
 
-  async getAllSeries(limit?: number): Promise<SeriesInfo[]> {
+  async getAllSeries(
+    limit?: number,
+  ): Promise<Array<SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> }>> {
     const baseQuery = this.db
       .select({
         series: posts.series,
@@ -757,6 +759,7 @@ export class PostRepository extends BaseRepository {
         category: posts.category,
         slug: posts.slug,
         path: posts.path,
+        thumbnailUrl: posts.thumbnailUrl,
         series: posts.series,
         seriesOrder: posts.seriesOrder,
       })
@@ -787,6 +790,7 @@ export class PostRepository extends BaseRepository {
             category: first.category,
             slug: first.slug,
             path: first.path,
+            thumbnailUrl: first.thumbnailUrl,
           },
         },
       ];

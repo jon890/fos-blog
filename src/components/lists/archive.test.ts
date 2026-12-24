@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { listEtcFolders, listSubfolders, listTopics, postsInFolder, toArchivePost } from "./archive";
+import { listEtcFolders, listSubfolders, listTopics, postHref, postsInFolder, toArchivePost, topicHref } from "./archive";
 
 function post(path: string, categories: string[] = []) {
   const category = path.split("/")[0];
@@ -56,6 +56,20 @@ describe("주제", () => {
     expect(etc?.count).toBe(3);
   });
 
+  it("폴더 이름에 대문자가 있어도 주제 링크는 canonical 과 같은 소문자 주소다", () => {
+    expect(topicHref("AI")).toBe("/category/ai");
+    expect(listTopics(posts).map(({ href }) => href)).toEqual(["/category/ai", "/category/database", "/categories#etc"]);
+  });
+
+  it("첫 폴더의 대소문자만 다른 글은 한 주제로 세고, 글 수가 같은 주제는 이름 순서로 놓는다", () => {
+    const mixed = [post("java/gc.md"), post("AI/a.md"), post("ai/b.md"), post("database/c.md")];
+    expect(listTopics(mixed).map(({ key, count }) => [key, count])).toEqual([
+      ["AI", 2],
+      ["database", 1],
+      ["java", 1],
+    ]);
+  });
+
   it("묶인 폴더마다 자기 화면의 주소와 글 수를 갖는다", () => {
     expect(listEtcFolders(posts)).toEqual([
       { name: "linux", href: "/category/linux", count: 2 },
@@ -85,6 +99,10 @@ describe("하위 폴더", () => {
 });
 
 describe("목록에 보낼 값", () => {
+  it("글 경로에 한글이나 기호가 있으면 주소에 쓸 수 있게 바꾼다", () => {
+    expect(postHref("java/동시성 #1.md")).toBe("/posts/java/%EB%8F%99%EC%8B%9C%EC%84%B1%20%231.md");
+  });
+
   it("쓴 날짜를 한국 시간의 날짜로 바꾼다", () => {
     const createdAt = new Date("2026-11-30T15:30:00.000Z");
     expect(toArchivePost({ path: "a/b.md", title: "글", createdAt })).toEqual({

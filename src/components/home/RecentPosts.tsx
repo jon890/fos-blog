@@ -1,12 +1,12 @@
 import Link from "next/link";
+import { postHref } from "@/components/lists/archive";
+import { PostArt } from "@/components/lists/PostArt";
 import { PostMeta } from "@/components/ui/post-meta";
 import { PostRow } from "@/components/ui/post-row";
 import { SectionTitle } from "@/components/ui/section-title";
 import type { PostData } from "@/infra/db/types";
 import { HOME_COPY } from "./copy";
-import { postHref } from "./home-posts";
 import { ALL_LINK_CLASS, HOVER_TITLE_CLASS } from "./link-styles";
-import { PostArt } from "./PostArt";
 
 interface RecentPostsProps {
   /** 새로 쓴 순서. 첫 글을 크게 보인다. */
@@ -22,11 +22,14 @@ export function RecentPosts({ posts, totalCount }: RecentPostsProps) {
       {lead ? (
         <>
           <Link href={postHref(lead.path)} className="group block pt-[18px] pb-[38px]">
-            <PostArt
-              post={lead}
-              sizes="(max-width: 1100px) 100vw, 812px"
-              className="aspect-[2.2] w-full phone:aspect-[1.6]"
-            />
+            <div className="relative aspect-[2.2] overflow-hidden bg-soft phone:aspect-[1.6]">
+              <PostArt
+                path={lead.path}
+                title={lead.title}
+                thumbnailUrl={lead.thumbnailUrl}
+                sizes="(max-width: 1100px) 100vw, 812px"
+              />
+            </div>
             <h3 className={`mt-6 text-[36px] leading-[1.36] phone:text-[27px] ${HOVER_TITLE_CLASS}`}>{lead.title}</h3>
             {lead.description && <p className="mt-3 max-w-[66ch] text-mut">{lead.description}</p>}
             <PostMeta category={lead.category} date={lead.createdAt} className="mt-3" />
@@ -37,7 +40,7 @@ export function RecentPosts({ posts, totalCount }: RecentPostsProps) {
               href={postHref(post.path)}
               title={post.title}
               description={post.description}
-              art={<PostArt post={post} sizes="184px" className="size-full" />}
+              art={<PostArt path={post.path} title={post.title} thumbnailUrl={post.thumbnailUrl} />}
               meta={<PostMeta category={post.category} date={post.createdAt} />}
             />
           ))}
