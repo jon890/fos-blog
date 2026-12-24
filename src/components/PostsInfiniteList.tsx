@@ -67,7 +67,11 @@ export function PostsInfiniteList(props: Props) {
 
       const data = await res.json();
 
-      setItems((prev) => [...prev, ...data.items]);
+      // 요청 사이에 순위가 바뀌면 이미 표시한 글이 다음 쪽에 다시 온다.
+      setItems((prev) => {
+        const shown = new Set(prev.map((item) => item.path));
+        return [...prev, ...data.items.filter((item: PostItem) => !shown.has(item.path))];
+      });
 
       if (props.mode === "latest") {
         setNextCursor(data.nextCursor);

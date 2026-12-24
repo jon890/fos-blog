@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PostItem } from "./PostsInfiniteList";
 import { PostsInfiniteList } from "./PostsInfiniteList";
@@ -202,5 +202,36 @@ describe("PostsInfiniteList", () => {
     await waitFor(() => expect(screen.getAllByTestId("post-card")).toHaveLength(2));
     expect(screen.getByRole("status").textContent).toContain("더 이상 글이 없습니다.");
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("다음 쪽에 이미 표시한 글이 섞여 와도 한 번만 표시한다", async () => {
+    // 인기 목록은 offset 으로 넘기므로 그사이 순위가 바뀌면 앞쪽 글이 다시 온다.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          items: [createItem(1), createItem(2)],
+          nextOffset: 3,
+          hasMore: false,
+        }),
+      }),
+    );
+    render(
+      <PostsInfiniteList
+        mode="popular"
+        initialItems={[createItem(1)]}
+        initialOffset={1}
+        initialHasMore
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+
+    await screen.findByText("글 2");
+    expect(screen.getAllByTestId("post-card").map((card) => card.textContent)).toEqual([
+      "글 1",
+      "글 2",
+    ]);
   });
 });
