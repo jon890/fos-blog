@@ -55,6 +55,17 @@ type DerivedFieldRefreshResult = {
   descriptions: { updated: number; skipped: number };
 };
 
+type PostSource = {
+  fileData: { content: string; sha: string };
+  commitDates: { createdAt: Date; updatedAt: Date } | null;
+};
+
+type UpsertResult = {
+  outcome: "added" | "updated" | "skipped";
+  /** 기존 행을 갱신했을 때만 있다. */
+  postId?: number;
+};
+
 type MarkdownFile = {
   path: string;
   sha: string;
@@ -171,28 +182,39 @@ export class PostSyncService {
     const existingPosts = await this.postRepo.getAllForSync();
     const existingPathMap = new Map(existingPosts.map((post) => [post.path, post]));
     const processedPaths = new Set<string>();
+    // DB 는 경로의 대소문자를 구분하지 않아, 대소문자만 바뀐 파일은 옛 경로의 행을 갱신한다.
+    // 그 행은 옛 경로로 조회돼 있어 id 로 기억해야 아래에서 비활성화하지 않는다.
+    const updatedPostIds = new Set<number>();
     const changedPosts: SyncedPageChange[] = [];
 
     for (const file of githubFiles) {
       processedPaths.add(file.path);
       const existing = existingPathMap.get(file.path);
-      if (existing?.sha === file.sha) continue;
+      if (existing?.isActive && existing.sha === file.sha) continue;
 
-      const result = await this.upsert(
+      const { outcome, postId } = await this.upsert(
         file.path,
+        await this.fetchSource(file.path),
         repositoryFolderPaths,
         existing?.id,
       );
-      if (result === "added") added++;
-      if (result === "updated") updated++;
-      if (result !== "skipped") {
+      if (postId !== undefined) updatedPostIds.add(postId);
+      if (outcome === "added") added++;
+      if (outcome === "updated") updated++;
+      if (outcome !== "skipped") {
         changedPosts.push({ path: file.path, operation: "upsert" });
-        log.info({ path: file.path, result }, `${result}: ${file.path}`);
+        log.info(
+          { path: file.path, result: outcome },
+          `${outcome}: ${file.path}`,
+        );
       }
     }
 
     const postsToDeactivate = existingPosts.filter(
-      (post) => post.isActive && !processedPaths.has(post.path),
+      (post) =>
+        post.isActive &&
+        !processedPaths.has(post.path) &&
+        !updatedPostIds.has(post.id),
     );
     const deleted = await this.postRepo.deactivateByIds(
       postsToDeactivate.map((post) => post.id),
@@ -237,6 +259,16 @@ export class PostSyncService {
       ? await this.githubApi.getRepositoryFolderPaths(headSha)
       : null;
 
+    // 조회를 모두 마친 뒤 DB 를 바꾼다. 중간에 조회가 실패하면 이름을 바꾼 글이
+    // 옛 경로만 비활성화된 채 다음 동기화까지 사라진다.
+    const sources = new Map<string, PostSource | null>();
+    for (const file of changedFiles) {
+      if (file.status === "removed" || !shouldSyncFile(file.filename)) continue;
+      sources.set(file.filename, await this.fetchSource(file.filename));
+    }
+
+    // 비활성화를 모두 끝낸 뒤 저장한다. 대소문자만 다른 두 경로는 DB 에서 같은 행이라,
+    // 저장한 뒤에 옛 경로를 비활성화하면 방금 저장한 글이 사라진다.
     for (const file of changedFiles) {
       if (file.status === "removed") {
         if (await this.postRepo.deactive(file.filename)) {
@@ -260,18 +292,25 @@ export class PostSyncService {
           `이름 변경(삭제): ${file.previous_filename}`,
         );
       }
+    }
 
-      if (!shouldSyncFile(file.filename)) continue;
+    for (const file of changedFiles) {
+      const source = sources.get(file.filename);
+      if (source === undefined) continue;
 
-      const result = await this.upsert(file.filename, repositoryFolderPaths);
-      if (result === "added") added++;
-      if (result === "updated") updated++;
-      if (result !== "skipped") {
+      const { outcome } = await this.upsert(
+        file.filename,
+        source,
+        repositoryFolderPaths,
+      );
+      if (outcome === "added") added++;
+      if (outcome === "updated") updated++;
+      if (outcome !== "skipped") {
         changedPosts.push({ path: file.filename, operation: "upsert" });
       }
       log.info(
-        { status: file.status, filename: file.filename, result },
-        `${file.status}: ${file.filename} → ${result}`,
+        { status: file.status, filename: file.filename, result: outcome },
+        `${file.status}: ${file.filename} → ${outcome}`,
       );
     }
 
@@ -328,16 +367,23 @@ export class PostSyncService {
     return { total: allPosts.length, titles, descriptions };
   }
 
-  private async upsert(
-    filePath: string,
-    repositoryFolderPaths: ReadonlySet<string> | null,
-    knownPostId?: number,
-  ): Promise<"added" | "updated" | "skipped"> {
+  /** 파일이 없으면 null 이다. */
+  private async fetchSource(filePath: string): Promise<PostSource | null> {
     const [fileData, commitDates] = await Promise.all([
       this.githubApi.getFileContent(filePath),
       this.githubApi.getFileCommitDates(filePath),
     ]);
-    if (!fileData) return "skipped";
+    return fileData && { fileData, commitDates };
+  }
+
+  private async upsert(
+    filePath: string,
+    source: PostSource | null,
+    repositoryFolderPaths: ReadonlySet<string> | null,
+    knownPostId?: number,
+  ): Promise<UpsertResult> {
+    if (!source) return { outcome: "skipped" };
+    const { fileData, commitDates } = source;
 
     const {
       category,
@@ -364,6 +410,8 @@ export class PostSyncService {
     if (existingPostId != null) {
       await this.postRepo.update(existingPostId, {
         title,
+        path: filePath,
+        slug: filePath,
         content,
         description,
         thumbnailUrl,
@@ -378,7 +426,7 @@ export class PostSyncService {
         isActive: true,
         updatedAt: commitDates?.updatedAt ?? new Date(),
       });
-      return "updated";
+      return { outcome: "updated", postId: existingPostId };
     } else {
       await this.postRepo.create({
         title,
@@ -400,7 +448,7 @@ export class PostSyncService {
           updatedAt: commitDates.updatedAt,
         }),
       });
-      return "added";
+      return { outcome: "added" };
     }
   }
 

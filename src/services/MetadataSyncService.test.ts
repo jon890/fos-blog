@@ -181,4 +181,57 @@ describe("MetadataSyncService.refresh", () => {
     expect(mocks.folderRepo.clearReadme).not.toHaveBeenCalled();
     expect(result.changedReadmes).toEqual([]);
   });
+
+  it("폴더 이름의 대소문자만 바뀌면 방금 저장한 README를 지우지 않는다", async () => {
+    const mocks = makeMocks();
+    vi.mocked(mocks.postRepo.getAllPostPaths).mockResolvedValue(["AI/intro.md"]);
+    vi.mocked(mocks.folderRepo.getAll).mockResolvedValue(
+      new Map([["ai", { id: 1, sha: "old-sha" }]]),
+    );
+    vi.mocked(mocks.githubApi.getFileContent).mockImplementation(async (path) =>
+      path === "AI/README.md" ? { content: "# AI", sha: "new-sha" } : null,
+    );
+
+    const result = await createService(mocks).refresh();
+
+    expect(mocks.folderRepo.upsert).toHaveBeenCalledWith("AI", "# AI", "new-sha");
+    expect(mocks.folderRepo.clearReadme).not.toHaveBeenCalled();
+    expect(result.changedReadmes).toEqual([
+      { path: "AI/README.md", operation: "upsert" },
+    ]);
+  });
+
+  it("글 경로에 대소문자가 다른 폴더가 섞여 있어도 README를 지우지 않는다", async () => {
+    const mocks = makeMocks();
+    vi.mocked(mocks.postRepo.getAllPostPaths).mockResolvedValue([
+      "ai/old.md",
+      "AI/intro.md",
+    ]);
+    vi.mocked(mocks.folderRepo.getAll).mockResolvedValue(
+      new Map([["ai", { id: 1, sha: "sha" }]]),
+    );
+    vi.mocked(mocks.githubApi.getFileContent).mockImplementation(async (path) =>
+      path === "AI/README.md" ? { content: "# AI", sha: "sha" } : null,
+    );
+
+    const result = await createService(mocks).refresh();
+
+    expect(mocks.folderRepo.clearReadme).not.toHaveBeenCalled();
+    expect(result.changedReadmes).toEqual([]);
+  });
+
+  it("README 하나의 조회가 실패하면 앞선 README도 저장하지 않아 재시도 때 변경으로 다시 잡힌다", async () => {
+    const mocks = makeMocks();
+    vi.mocked(mocks.postRepo.getAllPostPaths).mockResolvedValue([
+      "AI/intro.md",
+      "java/intro.md",
+    ]);
+    vi.mocked(mocks.githubApi.getFileContent).mockImplementation(async (path) => {
+      if (path === "AI/README.md") return { content: "# AI", sha: "sha" };
+      throw new Error("HTTP 403");
+    });
+
+    await expect(createService(mocks).refresh()).rejects.toThrow("HTTP 403");
+    expect(mocks.folderRepo.upsert).not.toHaveBeenCalled();
+  });
 });

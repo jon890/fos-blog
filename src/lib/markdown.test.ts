@@ -383,6 +383,29 @@ describe("generateTableOfContents", () => {
   });
 });
 
+describe("generateTableOfContents: 본문 제목과의 일치", () => {
+  it("코드 블록 안의 # 주석은 목차에 넣지 않고 뒤 제목의 slug도 바꾸지 않는다", () => {
+    const content = "```bash\n# 설치\n## 준비\n```\n\n## 설치\n\n## 준비";
+
+    expect(generateTableOfContents(content)).toEqual([
+      { level: 2, text: "설치", slug: "설치" },
+      { level: 2, text: "준비", slug: "준비" },
+    ]);
+  });
+
+  it("제목 안의 링크는 주소를 빼고 글자만 쓴다", () => {
+    expect(
+      generateTableOfContents("## 1. Look-Aside ([Cache-Aside](../cache-aside.md))"),
+    ).toEqual([
+      {
+        level: 2,
+        text: "1. Look-Aside (Cache-Aside)",
+        slug: "1-look-aside-cache-aside",
+      },
+    ]);
+  });
+});
+
 // ===== stripLeadingH1 =====
 describe("stripLeadingH1", () => {
   it("returns content unchanged when no leading h1", () => {
@@ -570,5 +593,55 @@ describe("parseFrontMatter — boolean coercion", () => {
       "---\ndescription: true\n---\n본문",
     );
     expect(frontMatter.description).toBe("true");
+  });
+});
+
+describe("parseFrontMatter: 목록과 문자열 필드", () => {
+  it("여러 줄로 쓴 tags와 categories를 목록으로 읽는다", () => {
+    const { frontMatter } = parseFrontMatter(
+      "---\ntags:\n  - java\n  - 'spring'\ncategories:\n- AI/RAG\ntitle: 제목\n---\n본문",
+    );
+
+    expect(frontMatter.tags).toEqual(["java", "spring"]);
+    expect(frontMatter.categories).toEqual(["AI/RAG"]);
+    expect(frontMatter.title).toBe("제목");
+  });
+
+  it("tags에 값 하나만 쓰면 항목 하나인 목록으로 읽는다", () => {
+    expect(parseFrontMatter("---\ntags: java\n---\n본문").frontMatter.tags).toEqual([
+      "java",
+    ]);
+  });
+
+  it.each([
+    ["대괄호 목록을 여러 줄로 나눈 경우", "tags: [a,\n  b]"],
+    ["대괄호를 다음 줄에서 여는 경우", "tags:\n  [\n    a,\n    b,\n  ]"],
+    ["항목 사이에 주석 줄이 있는 경우", "tags:\n  - a\n  # 주석\n  - b"],
+    ["값 뒤에 주석이 있는 경우", "tags: [a, b] # 주석"],
+  ])("tags를 빠짐없이 읽는다: %s", (_name, lines) => {
+    const { frontMatter } = parseFrontMatter(
+      `---\n${lines}\ntitle: 제목\n---\n본문`,
+    );
+
+    expect(frontMatter.tags).toEqual(["a", "b"]);
+    expect(frontMatter.title).toBe("제목");
+  });
+
+  it("닫히지 않은 대괄호 목록은 비우고 다음 필드는 그대로 읽는다", () => {
+    const { frontMatter } = parseFrontMatter(
+      "---\ntags: [a,\ntitle: 제목\ncategories: [b]\n---\n본문",
+    );
+
+    expect(frontMatter.tags).toEqual([]);
+    expect(frontMatter.title).toBe("제목");
+    expect(frontMatter.categories).toEqual(["b"]);
+  });
+
+  it("대괄호로 시작하고 끝나는 제목과 요약은 문자열로 유지한다", () => {
+    const content =
+      '---\ntitle: "[Java] 정리 [1편]"\ndescription: [요약]\n---\n본문';
+
+    expect(extractTitle(content)).toBe("[Java] 정리 [1편]");
+    expect(extractDescription(content)).toBe("[요약]");
   });
 });

@@ -137,7 +137,7 @@ export async function getRepositoryFolderPaths(
 
 /**
  * baseSha..headSha 사이의 변경 파일 목록 반환.
- * 변경 파일이 300개 이상이면 null을 반환 → full sync 폴백.
+ * 변경 파일이 300개 이상이거나 baseSha 가 headSha 의 이력에 없으면 null을 반환 → full sync 폴백.
  */
 export async function getChangedFilesSince(
   baseSha: string,
@@ -151,6 +151,16 @@ export async function getChangedFilesSince(
         basehead: `${baseSha}...${headSha}`,
       }),
     );
+
+    // compare 는 공통 조상부터 비교한다. 강제 push 로 baseSha 가 이력에서 빠지면
+    // 그 커밋이 추가했던 파일의 삭제가 목록에 나오지 않는다.
+    if (!["ahead", "identical"].includes(response.data.status)) {
+      log.info(
+        { status: response.data.status },
+        "마지막 sync 커밋이 HEAD 이력에 없음 → full sync 폴백",
+      );
+      return null;
+    }
 
     if (!response.data.files || response.data.files.length >= 300) {
       log.info("변경 파일이 300개 이상이거나 없음 → full sync 폴백");
@@ -220,6 +230,10 @@ export async function getFileCommitDates(
   }
 }
 
+/**
+ * 파일 내용을 반환한다. 파일이 없을 때만 null 이다.
+ * 그 밖의 조회 실패는 던진다. null 로 바꾸면 동기화가 "없는 파일" 로 보고 성공으로 끝난다.
+ */
 export async function getFileContent(
   path: string,
 ): Promise<{ content: string; sha: string } | null> {
@@ -247,10 +261,14 @@ export async function getFileContent(
       { err: error instanceof Error ? error : new Error(String(error)), path },
       "파일 내용 가져오기 실패",
     );
-    return null;
+    throw error;
   }
 }
 
+/**
+ * 디렉터리 항목을 반환한다. 조회 실패는 던진다.
+ * 빈 목록으로 바꾸면 전체 동기화가 그 폴더의 글을 모두 삭제된 것으로 본다.
+ */
 export async function getDirectoryContents(path: string = "") {
   try {
     const response = await withRetry(() =>
@@ -263,6 +281,6 @@ export async function getDirectoryContents(path: string = "") {
       { err: error instanceof Error ? error : new Error(String(error)), path },
       "디렉토리 내용 가져오기 실패",
     );
-    return [];
+    throw error;
   }
 }

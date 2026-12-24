@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 
 import type { Root, Element, RootContent } from "hast";
 import { toHtml } from "hast-util-to-html";
+import { generateTableOfContents } from "@/lib/markdown";
 import { parseMarkdownToHast } from "./unified-pipeline";
 
 // hast 트리 탐색 헬퍼 — Element.children(ElementContent[]) ⊂ RootContent[]
@@ -107,5 +108,34 @@ describe("KaTeX math rendering", () => {
     const html = toHtml(tree);
     // sanitize 후에도 katex 클래스 유지
     expect(html).toMatch(/class="[^"]*katex[^"]*"/);
+  });
+});
+
+describe("목차와 본문 제목", () => {
+  it("목차의 slug는 렌더링한 제목의 id와 같아 목차 링크가 이동한다", async () => {
+    const markdown = [
+      "```bash\n# 설치\n## 설치\n```",
+      "## 설치",
+      "## Redis ([Cache-Aside](../cache-aside.md))",
+      "### `@Transactional` **주의**",
+      "## List<String> 변환",
+      "> ## 요약",
+      "## 요약",
+      "## 설치",
+      "본문 각주[^b]",
+      "## 각주 제목[^a]",
+      "[^a]: 설명",
+      "[^b]: 설명",
+    ].join("\n\n");
+
+    const tree = await parseMarkdownToHast(markdown);
+    const headingIds = (tree.children as RootContent[])
+      .filter((node): node is Element => isElement(node) && /^h[1-6]$/.test(node.tagName))
+      .filter((heading) => heading.properties.id !== "footnote-label")
+      .map((heading) => heading.properties.id);
+
+    expect(generateTableOfContents(markdown).map(({ slug }) => slug)).toEqual(
+      headingIds,
+    );
   });
 });
