@@ -29,7 +29,7 @@ frontmatter `categories` 는 `AI` 같은 최상위 폴더뿐 아니라 `AI/RAG` 
 색상과 아이콘은 slash path의 첫 세그먼트 기준으로 fallback한다.
 
 **ISR:** `revalidate = 60`  
-**Static params:** `generateStaticParams()`에서 `computeFolderPaths(post.getAllPostPaths())` 로 생성
+**Static params:** `generateStaticParams`는 빈 목록을 반환하며, 처음 요청할 때 렌더링하고 결과를 캐시한다
 
 **에러 처리:**
 - `folders`, merged posts, `readme` 모두 없으면 `notFound()`

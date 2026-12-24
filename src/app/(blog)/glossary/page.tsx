@@ -6,10 +6,9 @@ import {
 } from "@/components/glossary/GlossaryIndex";
 import { env } from "@/env";
 import { formatDate } from "@/lib/date-utils";
-import logger from "@/lib/logger";
+import { isBuildPrerender } from "@/lib/build-prerender";
 import { createGlossaryService, type GlossaryPageTerm } from "@/services";
 
-const log = logger.child({ module: "app/glossary" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const revalidate = 60;
@@ -29,21 +28,9 @@ export const metadata: Metadata = {
 };
 
 export default async function GlossaryPage() {
-  let terms: GlossaryPageTerm[] = [];
+  if (isBuildPrerender()) return null;
 
-  try {
-    const data = await createGlossaryService().getGlossaryPageData();
-    terms = data.terms;
-  } catch (error) {
-    log.warn(
-      {
-        operation: "get-glossary-page-data",
-        err: error instanceof Error ? error : new Error(String(error)),
-      },
-      "Failed to load glossary page data",
-    );
-  }
-
+  const { terms } = await createGlossaryService().getGlossaryPageData();
   const items = await Promise.all(terms.map(renderGlossaryItem));
   const mentionedPageCount = new Set(
     terms.flatMap((term) =>
