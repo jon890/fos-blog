@@ -41,7 +41,12 @@ function transform(quote: Element) {
 
   const type = match[1].toLowerCase() as AlertType;
   first.value = first.value.slice(match[0].length);
-  if (first.value === "") paragraph.children.shift();
+  if (first.value === "") {
+    paragraph.children.shift();
+    // 마커 뒤의 공백 두 칸은 줄바꿈이 되어 callout 첫머리에 빈 줄을 만든다.
+    const next = paragraph.children[0];
+    if (next && isElement(next) && next.tagName === "br") paragraph.children.shift();
+  }
   if (paragraph.children.length === 0) {
     quote.children.splice(quote.children.indexOf(paragraph), 1);
   }

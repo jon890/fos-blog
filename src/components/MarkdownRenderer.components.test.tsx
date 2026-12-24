@@ -79,4 +79,11 @@ describe("MarkdownRenderer 컴포넌트 매핑", () => {
     );
     expect(html).not.toContain("[object Object]");
   });
+
+  it("마커 뒤에 공백 두 칸이 있어도 callout 첫머리에 빈 줄을 만들지 않는다", async () => {
+    const html = await renderMarkdown("> [!NOTE]  \n> 본문");
+
+    expect(html).toContain('data-callout="note"');
+    expect(html).not.toContain("<br");
+  });
 });
