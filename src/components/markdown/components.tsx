@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Components } from "hast-util-to-jsx-runtime";
-import type { Element as HastElement } from "hast";
+import type { Element as HastElement, ElementContent } from "hast";
 import type { MatchableGlossaryTerm } from "@/infra/db/repositories/GlossaryRepository";
 
 // 시그니처는 baseline 부분형 그대로 유지 (hast ElementContent 강제 시 9개 test fixture 가
@@ -21,7 +21,6 @@ import { GlossaryTooltip } from "../glossary/GlossaryTooltip";
 import { resolveMarkdownLink } from "@/lib/resolve-markdown-link";
 import {
   extractRawText,
-  findChildText,
   findCodeProp,
 } from "@/lib/markdown";
 
@@ -72,6 +71,13 @@ function extractCodeText(figure: HastElement): string {
     .replace(/^ $/gm, "");
 }
 
+function isCodeTitle(node: ElementContent): boolean {
+  return (
+    node.type === "element" &&
+    node.properties["data-rehype-pretty-code-title"] !== undefined
+  );
+}
+
 function findElement(
   parent: HastElement,
   tagName: string,
@@ -114,7 +120,8 @@ export function createMarkdownComponents(
         return <Mermaid chart={chartText} />;
       }
 
-      const filename = findChildText(hastNode, "figcaption") ?? undefined;
+      const title = hastNode.children.find(isCodeTitle);
+      const filename = title && extractRawText(title);
       const rawCode = extractCodeText(hastNode);
       const variant: "code" | "diff" | "terminal" =
         language === "diff"
@@ -137,6 +144,12 @@ export function createMarkdownComponents(
         </CodeCard>
       );
     },
+
+    // 파일명은 CodeCard 머리에 표시하므로 본문에서는 뺀다.
+    figcaption: ({ children, node, ...props }) =>
+      node && isCodeTitle(node as HastElement) ? null : (
+        <figcaption {...props}>{children}</figcaption>
+      ),
 
     // --------------------------------------------------
     // pre — mermaid guard (pretty-code 거치지 않은 경우 대비)

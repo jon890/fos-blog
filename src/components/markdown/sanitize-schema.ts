@@ -36,6 +36,10 @@ export const sanitizeSchema: Schema = {
       "className",
       "data-language",
       "data-theme",
+      "data-line-numbers",
+      "data-line-numbers-max-digits",
+      // showLineNumbers{5} 의 시작 번호 (counter-set)
+      "style",
     ],
     span: [
       ...(defaultSchema.attributes?.span ?? []),
