@@ -248,6 +248,7 @@ export function FolderSidebar({ folderPaths, posts, categoryIcons = {} }: Folder
 
       {/* Drawer */}
       <aside
+        inert={!isOpen}
         className={`fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-[translate,box-shadow] duration-300 ease-in-out ${
           isOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}

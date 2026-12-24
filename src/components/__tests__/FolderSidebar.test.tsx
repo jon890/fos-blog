@@ -66,4 +66,18 @@ describe("FolderSidebar", () => {
       ).toContain("bg-blue-50");
     });
   });
+
+  it("닫힌 동안에는 가려진 링크로 Tab 이동을 할 수 없다", () => {
+    render(
+      <SidebarProvider>
+        <ToggleButton />
+        <FolderSidebar folderPaths={[["AI"]]} posts={[]} />
+      </SidebarProvider>,
+    );
+    const drawer = screen.getByRole("complementary");
+    expect(drawer.hasAttribute("inert")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "사이드바 열기" }));
+    expect(drawer.hasAttribute("inert")).toBe(false);
+  });
 });
