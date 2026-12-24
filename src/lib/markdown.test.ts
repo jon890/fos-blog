@@ -595,3 +595,29 @@ describe("parseFrontMatter — boolean coercion", () => {
     expect(frontMatter.description).toBe("true");
   });
 });
+
+describe("parseFrontMatter: 목록과 문자열 필드", () => {
+  it("여러 줄로 쓴 tags와 categories를 목록으로 읽는다", () => {
+    const { frontMatter } = parseFrontMatter(
+      "---\ntags:\n  - java\n  - 'spring'\ncategories:\n- AI/RAG\ntitle: 제목\n---\n본문",
+    );
+
+    expect(frontMatter.tags).toEqual(["java", "spring"]);
+    expect(frontMatter.categories).toEqual(["AI/RAG"]);
+    expect(frontMatter.title).toBe("제목");
+  });
+
+  it("tags에 값 하나만 쓰면 항목 하나인 목록으로 읽는다", () => {
+    expect(parseFrontMatter("---\ntags: java\n---\n본문").frontMatter.tags).toEqual([
+      "java",
+    ]);
+  });
+
+  it("대괄호로 시작하고 끝나는 제목과 요약은 문자열로 유지한다", () => {
+    const content =
+      '---\ntitle: "[Java] 정리 [1편]"\ndescription: [요약]\n---\n본문';
+
+    expect(extractTitle(content)).toBe("[Java] 정리 [1편]");
+    expect(extractDescription(content)).toBe("[요약]");
+  });
+});

@@ -16,6 +16,18 @@ const HTML_TAG_RE = /<[^>]+>/g;
  */
 const BOOLEAN_FRONT_MATTER_KEYS = new Set(["index"]);
 
+/** 값을 하나만 쓰거나 여러 줄로 써도 항상 목록으로 읽는 키. */
+const LIST_FRONT_MATTER_KEYS = new Set(["tags", "categories"]);
+
+/** `[요약]` 처럼 대괄호로 감싼 값도 문자열로 읽는 키. 목록이 되면 문자열을 기대하는 동기화가 실패한다. */
+const STRING_FRONT_MATTER_KEYS = new Set([
+  "title",
+  "date",
+  "description",
+  "thumbnail",
+  "series",
+]);
+
 export interface FrontMatter {
   title?: string;
   date?: string;
@@ -48,7 +60,15 @@ export function parseFrontMatter(content: string): {
 
   // Simple YAML-like parsing
   const lines = frontMatterStr.split("\n");
+  let openList: string[] | null = null;
   for (const line of lines) {
+    const listItem = openList && /^\s*-\s+(.+)$/.exec(line.trimEnd());
+    if (openList && listItem) {
+      openList.push(listItem[1].trim().replace(/['"]/g, ""));
+      continue;
+    }
+    if (line.trim() !== "") openList = null;
+
     const colonIndex = line.indexOf(":");
     if (colonIndex > 0) {
       const key = line.slice(0, colonIndex).trim();
@@ -63,11 +83,18 @@ export function parseFrontMatter(content: string): {
       }
 
       // Handle arrays (simple case)
-      if (value.startsWith("[") && value.endsWith("]")) {
+      if (
+        !STRING_FRONT_MATTER_KEYS.has(key) &&
+        value.startsWith("[") &&
+        value.endsWith("]")
+      ) {
         const arrayContent = value.slice(1, -1);
         frontMatter[key] = arrayContent
           .split(",")
           .map((item) => item.trim().replace(/['"]/g, ""));
+      } else if (LIST_FRONT_MATTER_KEYS.has(key)) {
+        openList = value ? [value] : [];
+        frontMatter[key] = openList;
       } else if (BOOLEAN_FRONT_MATTER_KEYS.has(key) && (value === "true" || value === "false")) {
         frontMatter[key] = value === "true";
       } else {
