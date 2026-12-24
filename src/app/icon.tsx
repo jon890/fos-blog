@@ -1,6 +1,6 @@
-import { ImageResponse } from "next/og";
+import { renderIcon } from "@/lib/og/icon-image";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 
 export const size = {
   width: 32,
@@ -9,25 +9,5 @@ export const size = {
 export const contentType = "image/png";
 
 export default function Icon() {
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          fontSize: 24,
-          background: "#3B82F6",
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 6,
-        }}
-      >
-        📚
-      </div>
-    ),
-    {
-      ...size,
-    }
-  );
+  return renderIcon(size.width);
 }
