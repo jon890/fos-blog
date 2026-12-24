@@ -41,6 +41,7 @@ AI 에이전트가 설계 철학을 빠르게 추론하기 위한 컨텍스트.
 - [ADR-014](./014-adsense-approval.md) — AdSense 승인 요건 (privacy/about/contact, GitHub 프로필 fetch)
 - [ADR-035](./035-category-url-canonical.md) — 카테고리 URL 소문자 정규화와 canonical 고정 (plan059)
 - [ADR-036](./036-thin-category-noindex.md) — 내용이 얇은 카테고리 페이지를 색인에서 제외 (plan060)
+- [ADR-039](./039-missing-vs-lookup-failure-indexing.md) — 없는 대상만 색인에서 제외하고 조회 실패에는 색인 여부를 단언하지 않음
 
 ## 보안 & 안정성
 
