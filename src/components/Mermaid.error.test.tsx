@@ -11,11 +11,23 @@ vi.mock("next-themes", () => ({
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  // 화면에 보이는 다이어그램으로 본다.
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() {
+        this.callback([{ isIntersecting: true }]);
+      }
+      disconnect() {}
+    },
+  );
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("Mermaid 문법 오류", () => {
