@@ -127,9 +127,10 @@ export function Comments({ postSlug }: CommentsProps) {
         댓글 ({comments.length})
       </h2>
 
-      {editingComment ? (
+      {editingComment && (
         <div className="mb-8">
           <CommentForm
+            key={editingComment.id}
             mode="edit"
             initialContent={editingComment.content}
             initialNickname={editingComment.nickname}
@@ -137,11 +138,11 @@ export function Comments({ postSlug }: CommentsProps) {
             onCancel={() => setEditingComment(null)}
           />
         </div>
-      ) : (
-        <div className="mb-8">
-          <CommentForm mode="create" onSubmit={handleCreate} />
-        </div>
       )}
+      {/* 수정하는 동안에도 쓰던 새 댓글을 잃지 않도록 숨기기만 한다. */}
+      <div className="mb-8" hidden={editingComment !== null}>
+        <CommentForm mode="create" onSubmit={handleCreate} />
+      </div>
 
       {isLoading ? (
         <div className="space-y-4">

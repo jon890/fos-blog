@@ -90,4 +90,26 @@ describe("Comments", () => {
     await screen.findByRole("heading", { name: "댓글 (2)" });
     await waitFor(() => expect(contentBox().value).toBe(""));
   });
+
+  describe("수정 폼의 내용", () => {
+    it("수정할 댓글의 내용으로 시작한다", async () => {
+      await renderWithComments(createComment(1, "첫 댓글"), createComment(2, "둘째 댓글"));
+
+      clickCommentAction("첫 댓글", "댓글 수정");
+      expect(contentBox().value).toBe("첫 댓글");
+
+      clickCommentAction("둘째 댓글", "댓글 수정");
+      expect(contentBox().value).toBe("둘째 댓글");
+    });
+
+    it("수정을 취소하면 쓰던 새 댓글이 남아 있다", async () => {
+      await renderWithComments(createComment(1, "첫 댓글"));
+      fillCreateForm("쓰던 댓글");
+
+      clickCommentAction("첫 댓글", "댓글 수정");
+      fireEvent.click(screen.getByRole("button", { name: "취소" }));
+
+      expect(contentBox().value).toBe("쓰던 댓글");
+    });
+  });
 });
