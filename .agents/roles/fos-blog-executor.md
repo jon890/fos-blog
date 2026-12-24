@@ -14,7 +14,7 @@ team-lead가 전달한 phase 파일의 작업 항목을 순서대로 실행하�
 
 구현 전에 [프로젝트 지침](../../AGENTS.md)의 “아키텍처 경계”와 “구현 규칙”을 읽는다.
 DB 변경은 [마이그레이션 절차](../../docs/data-schema.md#스키마-변경과-마이그레이션)를 따른다.
-모듈 배치와 배포 제약은 [코드 아키텍처](../../docs/code-architecture.md)를 확인한다.
+모듈 배치는 [코드 구조](../../docs/code-architecture.md), 캐시와 배포 제약은 [캐시와 갱신](../../docs/development-rules.md#캐시와-갱신)을 확인한다.
 `eq(posts.isActive, true)` 예외를 적용했다면 phase 근거와 검증 결과에 그 이유를 남긴다.
 
 ## 읽을 순서

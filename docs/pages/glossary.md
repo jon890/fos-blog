@@ -5,7 +5,7 @@
 **File:** `src/app/(blog)/glossary/page.tsx`
 
 **Status:** 구현 완료
-**Related:** plan054, ADR-032
+**Related:** plan054, [ADR-032](../adr/032-glossary-sync-and-mentions.md)
 
 ---
 
@@ -20,7 +20,7 @@ plan054에서 이 페이지와 본문 툴팁 진입 경로를 구현했다.
 
 `GlossaryService.getGlossaryPageData()`가 용어 정의와 언급 페이지를 반환한다.
 페이지는 서버 렌더링하고 60초 ISR을 사용한다.
-DB 조회가 실패하면 빈 상태로 렌더링하지 않는다. 처리 기준은 [캐시와 갱신](../code-architecture.md#캐시와-갱신)을 따른다.
+DB 조회가 실패하면 빈 상태로 렌더링하지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다.
 
 ## Layout
 
