@@ -4,7 +4,6 @@ import {
   extractDescription,
   extractRawText,
   extractTitle,
-  findChildText,
   findCodeProp,
   generateTableOfContents,
   getReadingTime,
@@ -574,39 +573,6 @@ describe("extractRawText", () => {
 
   it("children 이 없는 element 는 빈 문자열", () => {
     expect(extractRawText(makeElement("div"))).toBe("");
-  });
-});
-
-describe("findChildText", () => {
-  it("지정 tagName 의 첫 element text 를 반환", () => {
-    const tree = makeElement("figure", {}, [
-      makeElement("figcaption", {}, [makeText("file.ts")]),
-      makeElement("pre", {}, [makeText("code body")]),
-    ]);
-    expect(findChildText(tree, "figcaption")).toBe("file.ts");
-  });
-
-  it("nested 구조에서도 재귀 검색", () => {
-    const tree = makeElement("figure", {}, [
-      makeElement("div", {}, [
-        makeElement("span", {}, [
-          makeElement("figcaption", {}, [makeText("nested.ts")]),
-        ]),
-      ]),
-    ]);
-    expect(findChildText(tree, "figcaption")).toBe("nested.ts");
-  });
-
-  it("미존재 tagName 은 undefined", () => {
-    const tree = makeElement("figure", {}, [
-      makeElement("pre", {}, [makeText("body")]),
-    ]);
-    expect(findChildText(tree, "figcaption")).toBeUndefined();
-  });
-
-  it("element 가 children 없을 때 — 빈 문자열 반환 (text node 0개)", () => {
-    const tree = makeElement("figure", {}, [makeElement("figcaption")]);
-    expect(findChildText(tree, "figcaption")).toBe("");
   });
 });
 
