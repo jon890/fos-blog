@@ -100,110 +100,15 @@ const TOPIC_KEY_BY_FOLDER = new Map<string, TopicKey>(
   (Object.keys(TOPICS) as TopicKey[]).filter((key) => key !== "etc").map((key) => [key.toLowerCase(), key]),
 );
 
+function topFolderOf(category: string): string {
+  return category.trim().split("/")[0];
+}
+
 /** 폴더 경로나 분류 이름을 주제로 바꾼다. 주소는 소문자로 정규화되므로 대소문자를 가리지 않는다. */
 export function topicKeyOf(category: string): TopicKey {
-  return TOPIC_KEY_BY_FOLDER.get(getTopLevelCategory(category).toLowerCase()) ?? "etc";
+  return TOPIC_KEY_BY_FOLDER.get(topFolderOf(category).toLowerCase()) ?? "etc";
 }
 
 export function getTopic(category: string): Topic {
   return TOPICS[topicKeyOf(category)];
-}
-
-/*
- * 아래는 옛 배치의 화면이 쓰는 함수다. 새 코드에서는 getTopic 을 쓰고,
- * 새 디자인의 마지막 PR 에서 getTopLevelCategory 만 남기고 지운다.
- * 그때 PostSyncService 의 "모르는 분류" 경고는 TOPICS 를 기준으로 바꾼다.
- */
-
-export type CanonicalCategory =
-  | "ai"
-  | "algorithm"
-  | "db"
-  | "devops"
-  | "java"
-  | "js"
-  | "react"
-  | "next"
-  | "system";
-
-const RAW_TO_CANONICAL: Record<string, CanonicalCategory> = {
-  // raw → canonical (기존)
-  AI: "ai",
-  algorithm: "algorithm",
-  database: "db",
-  redis: "db",
-  devops: "devops",
-  java: "java",
-  javascript: "js",
-  html: "js",
-  css: "js",
-  react: "react",
-  next: "next",
-  // canonical → canonical self-map (Footer / 직접 호출 안전망)
-  ai: "ai",
-  db: "db",
-  js: "js",
-  // algorithm/devops/java/react/next 는 raw 값과 canonical 값이 동일하므로 위 라인이 그대로 self-map 역할
-  system: "system",
-};
-
-function normalizeCategoryKey(raw: string): string {
-  return raw.trim();
-}
-
-function getTopLevelCategory(raw: string): string {
-  return normalizeCategoryKey(raw).split("/")[0] ?? "";
-}
-
-function getKnownCanonicalCategory(raw: string): CanonicalCategory | undefined {
-  const key = normalizeCategoryKey(raw);
-  return RAW_TO_CANONICAL[key] ?? RAW_TO_CANONICAL[getTopLevelCategory(key)];
-}
-
-export function isKnownCategoryKey(raw: string): boolean {
-  const key = normalizeCategoryKey(raw);
-  return key in RAW_TO_CANONICAL || getTopLevelCategory(key) in RAW_TO_CANONICAL;
-}
-
-export function toCanonicalCategory(raw: string): CanonicalCategory {
-  return getKnownCanonicalCategory(raw) ?? "system";
-}
-
-export function getCategoryLabel(raw: string): string {
-  const key = normalizeCategoryKey(raw);
-  if (!key) return "system";
-  return getKnownCanonicalCategory(key) ?? key;
-}
-
-/** 카테고리별 생성 이미지가 쓰는 oklch hue (degrees) */
-const CANONICAL_TO_HUE: Record<CanonicalCategory, number> = {
-  ai: 285,
-  algorithm: 25,
-  db: 55,
-  devops: 145,
-  java: 180,
-  js: 90,
-  react: 220,
-  next: 0,
-  system: 250,
-};
-
-export function getCategoryHue(raw: string): number {
-  const knownCategory = getKnownCanonicalCategory(raw);
-  if (knownCategory) return CANONICAL_TO_HUE[knownCategory];
-
-  const topLevel = getTopLevelCategory(raw);
-  if (!topLevel) return CANONICAL_TO_HUE.system;
-
-  let hash = 2166136261;
-  for (const character of topLevel) {
-    hash ^= character.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0) % 360;
-}
-
-/** 글자에 쓰는 주제 색. 어두운 테마에서는 globals.css 의 --topic-ink 비율만큼 밝혀 읽히게 한다. */
-export function getCategoryColor(raw: string): string {
-  return `color-mix(in oklab, ${getTopic(raw).color} var(--topic-ink), var(--topic-mix))`;
 }
