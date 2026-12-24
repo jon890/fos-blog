@@ -294,6 +294,7 @@ DB 구조와 제약의 단일 소스는 `src/infra/db/schema/`다.
 - `SyncService`는 GitHub HEAD와 마지막 성공 커밋을 비교해 전체 또는 증분 동기화를 선택한다.
 - 글 변경이 없어도 제목과 요약 파생 필드, README 메타데이터, 용어집 역참조를 다시 계산할 수 있다.
 - 삭제된 글은 `posts.is_active`를 이용해 비활성화한다.
+- 글의 수정일은 파일의 마지막 커밋 시각이다. 요약만 고친 글은 [ADR-034](./adr/034-description-extraction.md)에 따라 저장된 수정일을 지킨다.
 - 같은 GitHub 상태를 반복 처리해도 글이 중복되거나 유실되지 않아야 한다.
 - `PostSyncService`는 `thumbnail` 앞표지의 상대 경로를 검증한 GitHub raw URL로 바꿔 `posts.thumbnail_url`에 저장한다.
 - `thumbnail` 누락이나 잘못된 값은 글 동기화를 막지 않고 `NULL`로 저장한다.

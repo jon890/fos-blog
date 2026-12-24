@@ -174,7 +174,7 @@ session 로그아웃은 해당 session 행 삭제로 철회한다. verification 
 | `series_order` | int | NULL | frontmatter seriesOrder. series 있는데 seriesOrder 누락 시 둘 다 NULL 로 두고 log.warn 후 drop (plan033, ADR-025) |
 | `thumbnail_url` | varchar(2048) | NULL | frontmatter `thumbnail` 상대 경로를 동기화 시점에 변환한 GitHub raw 절대 URL. 누락·무효 값은 NULL (plan056, ADR-033) |
 | `content` | mediumtext | | 마크다운 원문. `text` 의 한계인 64KB 를 넘는 글도 저장한다 |
-| `description` | text | | 발췌 설명. frontmatter `description`이 있으면 그 값, 없으면 본문 산문 블록에서 추출한 평문 200자. 마크다운 마커는 제거하고 링크가 있는 첫머리 인용문과 이동 링크 줄은 제외한다 (plan058, ADR-034) |
+| `description` | text | | 발췌 설명. frontmatter `description`이 있으면 그 값(자르지 않음), 없으면 본문 산문 블록에서 추출한 평문 200자. 마크다운 마커는 제거하고 링크가 있는 첫머리 인용문과 이동 링크 줄은 제외한다 (plan058, ADR-034) |
 | `sha` | varchar(64) | | GitHub file SHA (변경 감지용) |
 | `is_active` | boolean | NOT NULL DEFAULT true | soft delete 플래그 |
 | `created_at` | timestamp | NOT NULL DEFAULT NOW | |
@@ -200,7 +200,9 @@ Notes:
 신규 글의 `created_at`은 [동기화 서비스](../src/services/PostSyncService.ts)가 조회한 GitHub 커밋 날짜를 우선한다.
 [GitHub 조회](../src/infra/github/api.ts)는 최대 100개 커밋 중 가장 오래된 날짜를 사용하므로 전체 이력의 최초 날짜를 보장하지 않는다.
 커밋 날짜를 얻지 못하면 앱이 저장하는 시각을 넣는다.
-기존 글 갱신은 `created_at`을 유지하며 `updated_at`을 갱신한다.
+기존 글 갱신은 `created_at`을 유지하며 `updated_at`을 마지막 커밋 시각으로 바꾼다.
+내용이 그대로이거나 요약만 달라졌으면 `updated_at`도 유지한다([ADR-034](./adr/034-description-extraction.md)).
+비활성화도 `updated_at`을 유지한다. `ON UPDATE` 컬럼이라 값을 넣지 않으면 내린 시각으로 바뀌므로 제 값을 다시 넣는다.
 
 #### posts 검색 인덱스
 
