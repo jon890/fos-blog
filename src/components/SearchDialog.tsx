@@ -107,6 +107,8 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     if (!isOpen) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     inputRef.current?.focus();
+    // 앞서 찾던 낱말을 골라 두어, 바로 치면 새 낱말로 바뀌게 한다.
+    inputRef.current?.select();
 
     return () => previousFocus?.focus();
   }, [isOpen]);
