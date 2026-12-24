@@ -4,9 +4,7 @@ import { env } from "@/env";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
 import { AUTHOR, SITE } from "@/lib/site";
 import { Header } from "@/components/Header";
-import { SidebarProvider } from "@/components/SidebarContext";
 import { SiteFooter } from "@/components/SiteFooter";
-import { FolderSidebarWrapper } from "@/app/components/FolderSidebarWrapper";
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
@@ -99,14 +97,11 @@ export default function BlogLayout({ children }: Readonly<{ children: React.Reac
           strategy="afterInteractive"
         />
       )}
-      <SidebarProvider>
-        <div className="site relative min-h-screen">
-          <Header />
-          <FolderSidebarWrapper />
-          <main>{children}</main>
-          <SiteFooter />
-        </div>
-      </SidebarProvider>
+      <div className="site relative min-h-screen">
+        <Header />
+        <main>{children}</main>
+        <SiteFooter />
+      </div>
     </>
   );
 }
