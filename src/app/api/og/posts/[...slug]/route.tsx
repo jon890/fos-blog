@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ImageResponse } from "next/og";
 import logger from "@/lib/logger";
+import { decodePathSegment } from "@/lib/path-utils";
 import { getRepositories, PostRepository } from "@/infra/db/repositories";
 import { extractTitle, extractDescription } from "@/lib/markdown";
 import { getCategoryIcon } from "@/infra/db/constants";
@@ -26,7 +27,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string[] }> }
 ) {
   const { slug } = await params;
-  const decoded = slug.map(decodeURIComponent).join("/");
+  const decoded = slug.map(decodePathSegment).join("/");
 
   let font: ArrayBuffer | null = null;
   let logo: string | null = null;

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ImageResponse } from "next/og";
 import logger from "@/lib/logger";
+import { decodePathSegment } from "@/lib/path-utils";
 import { getRepositories } from "@/infra/db/repositories";
 import { getCategoryIcon } from "@/infra/db/constants";
 import {
@@ -25,7 +26,7 @@ export async function GET(
   { params }: { params: Promise<{ path: string[] }> }
 ) {
   const { path: segments } = await params;
-  const decoded = segments.map(decodeURIComponent);
+  const decoded = segments.map(decodePathSegment);
   if (decoded.length === 0) {
     return new Response("Not Found", { status: 404 });
   }
