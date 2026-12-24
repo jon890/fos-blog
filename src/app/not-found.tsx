@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Wrap } from "@/components/ui/wrap";
 import { SectionTitle } from "@/components/ui/section-title";
+import { TopicMark } from "@/components/ui/topic-mark";
 import { TOPICS } from "@/lib/category-meta";
 import { folderHref } from "@/lib/path-utils";
 import { SITE } from "@/lib/site";
@@ -67,7 +68,7 @@ export default function NotFound() {
                   href={topic.href}
                   className="flex min-h-12 items-center gap-3 text-[16px] decoration-amber decoration-2 underline-offset-[6px] hover:underline"
                 >
-                  <i aria-hidden className="size-3 shrink-0" style={{ backgroundColor: topic.color }} />
+                  <TopicMark color={topic.color} />
                   {topic.name}
                 </Link>
               </li>

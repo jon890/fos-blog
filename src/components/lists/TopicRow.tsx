@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { TopicMark } from "@/components/ui/topic-mark";
+
 interface TopicRowProps {
   name: string;
   color: string;
@@ -15,7 +17,7 @@ export function TopicRow({ name, color, href, count, description }: TopicRowProp
       href={href}
       className="group grid grid-cols-[12px_200px_minmax(0,1fr)_64px] items-baseline gap-x-[18px] border-b border-line py-5 tablet:grid-cols-[12px_minmax(0,1fr)_64px] phone:gap-x-3 phone:py-4"
     >
-      <span aria-hidden className="size-3" style={{ backgroundColor: color }} />
+      <TopicMark color={color} />
       <span className="font-serif text-[21px] leading-[1.46] font-bold tracking-[-0.022em] decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
         {name}
       </span>
