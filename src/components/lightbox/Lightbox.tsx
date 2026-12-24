@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { trapTabFocus } from "./trap-tab-focus";
 
 const ICON_SIZE_CLOSE = 28;
 const ICON_SIZE_NAV = 36;
@@ -16,6 +17,7 @@ type LightboxProps = {
 export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
   const current = images[index];
   const hasMultiple = images.length > 1;
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -37,6 +39,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
   // keyboard handler — index 변경 시 latest closure 반영
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      trapTabFocus(e, dialogRef.current);
       if (e.key === "Escape") {
         onClose();
       } else if (e.key === "ArrowLeft" && hasMultiple) {
@@ -52,6 +55,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-sm flex items-center justify-center"
       role="dialog"
       aria-modal="true"
