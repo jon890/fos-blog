@@ -215,8 +215,8 @@ function GlossaryEntry({ item }: { item: GlossaryIndexItem }) {
       ) : null}
       <p className="mt-3 max-w-[40em] text-[18px] font-medium phone:text-[17px]">{metadata.summary}</p>
 
-      {/* 설명 안의 소제목이 용어 이름보다 크지 않게 한다. globals.css 의 .prose h2 가 층 밖에 있어 ! 가 필요하다 */}
-      <div className="mt-3 max-w-[720px] [&_.prose]:text-[17px] [&_.prose]:leading-[1.8] [&_.prose_h2]:mt-7! [&_.prose_h2]:mb-3! [&_.prose_h2]:text-[21px]! [&_.prose_h2]:before:hidden">
+      {/* 설명 안의 소제목이 용어 이름보다 크지 않게 한다. markdown.css 의 규칙이 층 밖에 있어 ! 가 필요하다 */}
+      <div className="mt-3 max-w-[720px] [&_.markdown]:text-[17px] [&_.markdown]:leading-[1.8] [&_.markdown_h2]:mt-7! [&_.markdown_h2]:mb-3! [&_.markdown_h2]:text-[21px]!">
         {description}
       </div>
 

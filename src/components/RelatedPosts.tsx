@@ -1,6 +1,6 @@
 import type { PostData } from "@/infra/db/types";
 import { getTopic } from "@/lib/category-meta";
-import { RelatedPostsArt } from "./RelatedPostsArt";
+import { PostArt } from "./lists/PostArt";
 import { PostMeta } from "./ui/post-meta";
 import { PostRow } from "./ui/post-row";
 import { SectionTitle } from "./ui/section-title";
@@ -18,27 +18,16 @@ export function RelatedPosts({ category, posts }: RelatedPostsProps) {
   return (
     <Wrap as="section" className="pt-[100px]">
       <SectionTitle>{getTopic(category).name}, 이어서 읽기</SectionTitle>
-      {posts.map((post) => {
-        const topic = getTopic(post.category);
-        return (
-          <PostRow
-            key={post.path}
-            href={`/posts/${post.slug.split("/").map(encodeURIComponent).join("/")}`}
-            title={post.title}
-            description={post.description}
-            art={
-              <RelatedPostsArt
-                thumbnailUrl={post.thumbnailUrl}
-                title={post.title}
-                path={post.path}
-                background={topic.color}
-                topicScene={topic.scene}
-              />
-            }
-            meta={<PostMeta category={post.category} date={post.createdAt} />}
-          />
-        );
-      })}
+      {posts.map((post) => (
+        <PostRow
+          key={post.path}
+          href={`/posts/${post.slug.split("/").map(encodeURIComponent).join("/")}`}
+          title={post.title}
+          description={post.description}
+          art={<PostArt path={post.path} title={post.title} thumbnailUrl={post.thumbnailUrl} />}
+          meta={<PostMeta category={post.category} date={post.createdAt} />}
+        />
+      ))}
     </Wrap>
   );
 }
