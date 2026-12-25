@@ -415,6 +415,17 @@ describe("PostRepository.searchPosts", () => {
     },
   );
 
+  it.each([
+    ["100%", String.raw`%100\%%`],
+    ["user_id", String.raw`%user\_id%`],
+    ["%", String.raw`%\%%`],
+    ["C:\\temp", String.raw`%C:\\temp%`],
+  ])("퍼센트와 밑줄, 역슬래시는 아무 글자가 아니라 적은 그대로 찾는다: %s", async (query, pattern) => {
+    const { repo, db } = makeRepo([baseRow]);
+    await repo.searchPosts(query);
+    expect(flattenSqlTokens(db.where.mock.calls[0][0])).toContain(pattern);
+  });
+
   it("검색 인덱스가 없어 질의가 실패하면 LIKE 로 다시 찾는다", async () => {
     const { repo, db } = makeRepo([baseRow]);
     db.limit.mockRejectedValueOnce(new Error("Can't find FULLTEXT index matching the column list"));

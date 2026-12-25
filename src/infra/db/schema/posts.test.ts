@@ -92,4 +92,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("posts 본문 컬럼과 검색
       expect(result.map((post) => post.path)).toEqual([existingPath]);
     },
   );
+
+  it.each(["쀍_증", "쀍검증 %"])(
+    "본문에 없는 퍼센트나 밑줄이 든 검색어로는 글을 찾지 않는다: %s",
+    async (query) => {
+      expect(await new PostRepository(fixture!.db).searchPosts(query)).toEqual([]);
+    },
+  );
 });
