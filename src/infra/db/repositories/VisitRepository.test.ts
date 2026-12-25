@@ -20,6 +20,7 @@ function makeDb(rows: unknown[] = []) {
   return {
     select: vi.fn().mockReturnThis(),
     from: vi.fn().mockReturnThis(),
+    leftJoin: vi.fn().mockReturnThis(),
     orderBy: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
     offset: vi.fn().mockResolvedValue(rows),
@@ -52,11 +53,32 @@ describe("VisitRepository.getPopularPostPathsOffset", () => {
     expect(result[0].visitCount).toBe(10);
   });
 
+  it("방문 기록과 글의 경로가 대소문자만 다르면 글의 경로로 돌려준다", async () => {
+    const db = makeDb([
+      { pagePath: "java/a.md", postPath: "Java/a.md", visitCount: 10 },
+      { pagePath: "/", postPath: null, visitCount: 7 },
+    ]);
+    const repo = new VisitRepository(db as unknown as DbInstance);
+    expect(await repo.getPopularPostPathsOffset({ limit: 10, offset: 0 })).toEqual([
+      { path: "Java/a.md", visitCount: 10 },
+      { path: "/", visitCount: 7 },
+    ]);
+  });
+
   it("offset=20 일 때 offset 체인 호출", async () => {
     const db = makeDb([]);
     const repo = new VisitRepository(db as unknown as DbInstance);
     await repo.getPopularPostPathsOffset({ limit: 10, offset: 20 });
     expect(db.offset).toHaveBeenCalledWith(20);
+  });
+});
+
+describe("VisitRepository.getPostVisitCounts", () => {
+  it("방문 기록과 글의 경로가 대소문자만 달라도 물어본 경로로 조회수를 돌려준다", async () => {
+    const where = vi.fn().mockResolvedValue([{ pagePath: "java/a.md", visitCount: 3 }]);
+    const db = { select: vi.fn().mockReturnThis(), from: vi.fn().mockReturnThis(), where };
+    const repo = new VisitRepository(db as unknown as DbInstance);
+    expect(await repo.getPostVisitCounts(["Java/a.md", "Java/b.md"])).toEqual({ "Java/a.md": 3 });
   });
 });
 

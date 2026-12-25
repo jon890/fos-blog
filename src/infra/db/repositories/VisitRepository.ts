@@ -1,5 +1,5 @@
 import { eq, and, sql, inArray, desc, asc } from "drizzle-orm";
-import { visitLogs, visitStats } from "../schema";
+import { posts, visitLogs, visitStats } from "../schema";
 import { BaseRepository } from "./BaseRepository";
 import logger from "@/lib/logger";
 
@@ -111,9 +111,14 @@ export class VisitRepository extends BaseRepository {
         .from(visitStats)
         .where(inArray(visitStats.pagePath, pagePaths));
 
+      // DB 는 경로의 대소문자를 구분하지 않아, 기록된 경로의 대소문자가 물어본 경로와 다를 수 있다.
+      const countByPath = new Map(
+        results.map((row) => [row.pagePath.toLowerCase(), row.visitCount]),
+      );
       const counts: Record<string, number> = {};
-      for (const row of results) {
-        counts[row.pagePath] = row.visitCount;
+      for (const path of pagePaths) {
+        const count = countByPath.get(path.toLowerCase());
+        if (count !== undefined) counts[path] = count;
       }
       return counts;
     } catch {
@@ -121,6 +126,10 @@ export class VisitRepository extends BaseRepository {
     }
   }
 
+  /**
+   * 많이 본 순서의 경로. 글이 있으면 글의 경로로 돌려준다.
+   * 방문 기록에는 처음 열린 주소의 대소문자가 남아, 그대로 돌려주면 호출한 쪽이 글을 찾지 못해 목록에서 빠진다.
+   */
   async getPopularPostPathsOffset(params: {
     limit: number;
     offset: number;
@@ -128,12 +137,17 @@ export class VisitRepository extends BaseRepository {
     const { limit, offset } = params;
     try {
       const results = await this.db
-        .select({ pagePath: visitStats.pagePath, visitCount: visitStats.visitCount })
+        .select({
+          pagePath: visitStats.pagePath,
+          postPath: posts.path,
+          visitCount: visitStats.visitCount,
+        })
         .from(visitStats)
+        .leftJoin(posts, eq(posts.path, visitStats.pagePath))
         .orderBy(desc(visitStats.visitCount), asc(visitStats.pagePath))
         .limit(limit)
         .offset(offset);
-      return results.map((r) => ({ path: r.pagePath, visitCount: r.visitCount }));
+      return results.map((r) => ({ path: r.postPath ?? r.pagePath, visitCount: r.visitCount }));
     } catch (error) {
       log.error(
         {
