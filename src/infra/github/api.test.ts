@@ -180,6 +180,7 @@ describe("GitHub 조회 실패 전파", () => {
           { id: 1, path: "AI/intro.md", sha: "sha", isActive: true },
         ]),
       getAllWithContent: vi.fn().mockResolvedValue([]),
+      getPostId: vi.fn(),
       getSyncState: vi.fn(),
       update: vi.fn(),
     };
