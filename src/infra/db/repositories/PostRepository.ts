@@ -390,7 +390,7 @@ export class PostRepository extends BaseRepository {
 
     // LIKE 검색. 인덱스 검색과 같이 모든 낱말이 든 글을 찾는다.
     const wordConditions = words.map((word) => {
-      const searchTerm = `%${word}%`;
+      const searchTerm = `%${escapeLikePattern(word)}%`;
       return or(
         like(posts.title, searchTerm),
         like(posts.content, searchTerm),

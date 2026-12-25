@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createDefaultRSSService } from "@/services";
-import { extractDescription } from "@/lib/markdown";
 import { escapeXml } from "@/lib/xml";
 import { SITE } from "@/lib/site";
 import { env } from "@/env";
@@ -10,6 +9,14 @@ export const runtime = "nodejs";
 export const revalidate = 600;
 
 const SITE_URL = env.NEXT_PUBLIC_SITE_URL;
+const MAX_DESCRIPTION_LENGTH = 300;
+
+/** 저장된 요약은 이미 평문이다. 마크다운으로 다시 읽으면 `user_id` 나 `COUNT(*)` 의 기호가 지워진다. */
+function truncateDescription(description: string): string {
+  return description.length > MAX_DESCRIPTION_LENGTH
+    ? `${description.slice(0, MAX_DESCRIPTION_LENGTH).trim()}...`
+    : description;
+}
 
 export async function GET() {
   if (isBuildPrerender()) return new NextResponse(null);
@@ -23,7 +30,7 @@ export async function GET() {
         .split("/")
         .map(encodeURIComponent)
         .join("/")}`;
-      const desc = extractDescription(p.description ?? "", 300);
+      const desc = truncateDescription(p.description ?? "");
       const pubDate = (p.createdAt ?? new Date()).toUTCString();
       return `
     <item>
