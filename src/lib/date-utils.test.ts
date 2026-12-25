@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate, getDisplayYear } from "./date-utils";
+import { formatDate } from "./date-utils";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -30,8 +30,8 @@ describe.each([
 
   it("한국 시간으로 해가 바뀌면 새 연도를 보인다", () => {
     useTimeZone();
-    expect(getDisplayYear(new Date("2025-12-31T14:59:59Z"))).toBe("2025");
-    expect(getDisplayYear(new Date("2025-12-31T15:00:00Z"))).toBe("2026");
+    expect(formatDate(new Date("2025-12-31T14:59:59Z"))).toBe("2025.12.31");
+    expect(formatDate(new Date("2025-12-31T15:00:00Z"))).toBe("2026.01.01");
   });
 });
 

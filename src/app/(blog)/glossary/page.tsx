@@ -4,8 +4,10 @@ import {
   GlossaryIndex,
   type GlossaryIndexItem,
 } from "@/components/glossary/GlossaryIndex";
+import { SectionTitle } from "@/components/ui/section-title";
+import { Wrap } from "@/components/ui/wrap";
 import { env } from "@/env";
-import { formatDate } from "@/lib/date-utils";
+import { PAGES, shareTitle } from "@/lib/site";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { createGlossaryService, type GlossaryPageTerm } from "@/services";
 
@@ -14,14 +16,14 @@ const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "개발 용어집",
-  description: "개발 블로그에 등장하는 전문 용어의 정의와 사용 문맥을 찾아보세요.",
+  title: PAGES.glossary.title,
+  description: PAGES.glossary.description,
   alternates: {
     canonical: `${siteUrl}/glossary`,
   },
   openGraph: {
-    title: "개발 용어집 | FOS Study",
-    description: "개발 블로그에 등장하는 전문 용어의 정의와 사용 문맥을 찾아보세요.",
+    title: shareTitle(PAGES.glossary.title),
+    description: PAGES.glossary.description,
     url: `${siteUrl}/glossary`,
     type: "website",
   },
@@ -41,28 +43,17 @@ export default async function GlossaryPage() {
   ).size;
 
   return (
-    <main className="mx-auto w-full max-w-[980px] px-5 pb-24 pt-14 sm:px-8 sm:pt-20">
-      <header className="mb-10 border-b border-[var(--color-border-subtle)] pb-8 sm:mb-12 sm:pb-10">
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--color-brand-text)]">
-          field notes · glossary
+    <Wrap className="pt-16 phone:pt-10">
+      <header className="mb-8">
+        <SectionTitle size="page">{PAGES.glossary.title}</SectionTitle>
+        <p className="mt-2.5 text-[18px] text-mut">
+          {PAGES.glossary.description}
+          {mentionedPageCount > 0 && ` 용어가 쓰인 글과 폴더 소개는 모두 ${mentionedPageCount}곳입니다.`}
         </p>
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-balance text-3xl font-semibold tracking-[-0.035em] text-[var(--color-fg-primary)] sm:text-4xl">
-              개발 용어집
-            </h1>
-            <p className="mt-3 max-w-[58ch] text-sm leading-6 text-[var(--color-fg-secondary)] sm:text-[15px]">
-              본문에서 만난 전문 용어의 정의를 찾고, 실제로 등장한 글의 문맥까지 이어서 확인하세요.
-            </p>
-          </div>
-          <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--color-fg-muted)]">
-            {items.length} terms · {mentionedPageCount} pages
-          </span>
-        </div>
       </header>
 
       <GlossaryIndex items={items} />
-    </main>
+    </Wrap>
   );
 }
 
@@ -86,7 +77,7 @@ async function renderGlossaryItem(term: GlossaryPageTerm): Promise<GlossaryIndex
     mentions: term.mentions.map((mention) => ({
       pageType: mention.pageType,
       pageTitle: mention.pageTitle,
-      updatedAtLabel: formatDate(mention.pageUpdatedAt) || null,
+      updatedAt: mention.pageUpdatedAt?.toISOString() ?? null,
       url: mention.url,
     })),
   };

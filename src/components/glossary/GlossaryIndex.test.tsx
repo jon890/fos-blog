@@ -80,6 +80,9 @@ describe("GlossaryIndex", () => {
     const { rerender } = render(<GlossaryIndex items={[]} />);
 
     expect(screen.getByText("아직 등록된 용어가 없습니다")).toBeTruthy();
+    expect(screen.getByText(/전문 용어의 뜻을 모아 두는 곳/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "모든 글 보기" }).getAttribute("href")).toBe("/posts/latest");
+    expect(screen.getByRole("link", { name: "주제에서 찾기" }).getAttribute("href")).toBe("/categories");
     expect(screen.queryByRole("searchbox")).toBeNull();
 
     rerender(<GlossaryIndex items={baseItems} />);
@@ -87,8 +90,33 @@ describe("GlossaryIndex", () => {
     await user.type(screen.getByRole("searchbox", { name: "용어 검색" }), "없는용어");
 
     expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "전체 용어 보기" })).toBeTruthy();
     expect(screen.getByText("0개의 검색 결과")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "전체 용어 보기" }));
+    expect(screen.getByText("전체 2개 용어")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "용어 검색" }));
+  });
+
+  it("검색 결과가 있을 때도 단추로 검색어를 지워 전체 목록으로 돌아간다", async () => {
+    const user = userEvent.setup();
+    render(<GlossaryIndex items={baseItems} />);
+
+    expect(screen.queryByRole("button", { name: "검색어 지우기" })).toBeNull();
+    await user.type(screen.getByRole("searchbox", { name: "용어 검색" }), "vm");
+    await user.click(screen.getByRole("button", { name: "검색어 지우기" }));
+
+    expect(screen.getByText("전체 2개 용어")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "용어 검색" })).toHaveProperty("value", "");
+  });
+
+  it("언급 페이지는 날짜와 함께 보이고 폴더 소개는 글과 구분된다", () => {
+    render(
+      <GlossaryIndex items={[{ ...baseItems[0], mentions: [makeMention(0), { ...makeMention(1), updatedAt: null }] }]} />,
+    );
+
+    const [post, folder] = screen.getAllByRole("link", { name: /문맥/ });
+    expect(post.textContent).toBe("문맥 12026년 1월 1일");
+    expect(folder.textContent).toBe("문맥 2 (폴더 소개)");
   });
 
   it("언급 페이지는 최근 5개를 먼저 표시하고 버튼으로 나머지를 펼친다", async () => {
@@ -107,11 +135,17 @@ describe("GlossaryIndex", () => {
       />,
     );
 
-    expect(screen.getAllByRole("link", { name: /문맥/ })).toHaveLength(5);
-    expect(screen.queryByText("문맥 6")).toBeNull();
+    // jsdom 은 유틸리티 클래스를 해석하지 않아 접힌 줄의 클래스로 본다. 자바스크립트를 끄면 접힌 줄도 보인다.
+    const collapsed = () =>
+      screen
+        .getAllByRole("listitem")
+        .filter((line) => line.matches(".hidden.noscript\\:block"))
+        .map((line) => line.querySelector("a")?.getAttribute("href"));
+    expect(collapsed()).toEqual([mentions[5].url]);
 
     await user.click(screen.getByRole("button", { name: "1개 더 보기" }));
 
+    expect(collapsed()).toEqual([]);
     expect(screen.getAllByRole("link", { name: /문맥/ })).toHaveLength(6);
     expect(screen.getByRole("button", { name: "최근 5개만 보기" })).toHaveProperty(
       "ariaExpanded",
@@ -151,7 +185,7 @@ function makeMention(index: number): GlossaryMentionView {
   return {
     pageType: index % 2 === 0 ? "post" : "category-readme",
     pageTitle: `문맥 ${number}`,
-    updatedAtLabel: `2026.01.0${number}`,
+    updatedAt: `2026-01-0${number}T00:00:00.000Z`,
     url: index % 2 === 0 ? `/posts/context-${number}` : `/category/context-${number}`,
   };
 }

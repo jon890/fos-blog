@@ -66,6 +66,14 @@ afterEach(() => {
 });
 
 describe("Comments", () => {
+  it("HTML 처럼 생긴 댓글을 태그로 그리지 않고 입력한 글자 그대로 보인다", async () => {
+    const content = `<img src=x onerror="alert(1)"> a < b && c`;
+    await renderWithComments(createComment(1, content));
+
+    expect(screen.getByText(content).tagName).toBe("P");
+    expect(document.querySelector("img[src=x]")).toBeNull();
+  });
+
   it("등록에 실패하면 작성한 내용을 지우지 않는다", async () => {
     await renderWithComments(createComment(1, "첫 댓글"));
     fetchMock.mockResolvedValueOnce(respond({ error: "실패" }, false));

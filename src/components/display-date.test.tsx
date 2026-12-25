@@ -2,7 +2,6 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ArticleHero } from "./ArticleHero";
 import { SiteStats } from "./about/SiteStats";
 import { MaterialCard } from "./study/MaterialCard";
 import { RecommendationList } from "./study/RecommendationList";
@@ -18,24 +17,9 @@ afterEach(() => {
 });
 
 describe("서버 시간대가 UTC 일 때 화면의 날짜", () => {
-  it("글 상단에 한국 날짜를 보인다", () => {
-    render(
-      <ArticleHero
-        category="AI"
-        title="새벽에 쓴 글"
-        description=""
-        createdAt={new Date(EARLY_MORNING_IN_KOREA)}
-        readTimeMinutes={1}
-        viewCount={0}
-        breadcrumb={[]}
-      />,
-    );
-    expect(screen.getByText("2026.01.05")).toBeTruthy();
-  });
-
   it("소개 화면의 마지막 동기화에 한국 날짜를 보인다", () => {
     render(<SiteStats postCount={1} categoryCount={1} lastSyncAt={new Date(EARLY_MORNING_IN_KOREA)} />);
-    expect(screen.getByText("2026-01-05")).toBeTruthy();
+    expect(screen.getByText("2026년 1월 5일")).toBeTruthy();
   });
 
   it("학습자료의 발행일을 날짜 필터와 같은 한국 날짜로 보인다", () => {

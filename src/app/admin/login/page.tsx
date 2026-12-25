@@ -28,13 +28,13 @@ export default async function AdminLoginPage({ searchParams }: {
   return (
     <section aria-labelledby="admin-login-title" className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 px-6 py-12">
       <div className="space-y-3">
-        <p className="text-sm text-[var(--color-fg-secondary)]">FOS Study</p>
+        <p className="text-sm text-mut">FOS Study</p>
         <h1 id="admin-login-title" className="text-3xl font-semibold">관리자 로그인</h1>
-        <p className="text-[var(--color-fg-secondary)]">허용된 본인 GitHub 계정으로 로그인해 주세요.</p>
+        <p className="text-mut">허용된 본인 GitHub 계정으로 로그인해 주세요.</p>
       </div>
-      {message ? <p role="status" aria-live="polite" className="rounded-lg border border-[var(--color-border-default)] p-4 text-sm">{message}</p> : null}
+      {message ? <p role="status" aria-live="polite" className="border border-line p-4 text-sm">{message}</p> : null}
       <AdminLoginButton disabled={unavailable} />
-      {unavailable ? <a href="/admin/login" className="w-fit rounded underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">다시 확인</a> : null}
+      {unavailable ? <a href="/admin/login" className="w-fit underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">다시 확인</a> : null}
     </section>
   );
 }

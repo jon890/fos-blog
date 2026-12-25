@@ -1,69 +1,24 @@
-# 카테고리 목록 Page PRD
+# 주제 목록 페이지
 
-**Route:** `/categories`  
-**File:** `src/app/(blog)/categories/page.tsx`
-**Updated:** 2026-04-29
+**Route:** `/categories`
+**진입점:** [주제 목록 페이지](../../src/app/(blog)/categories/page.tsx)
 
----
+## 목적과 배치
 
-## Purpose
+블로그가 다루는 주제를 한눈에 보고 고르게 한다.
 
-블로그의 모든 카테고리를 두 섹션 (Most active top-3 featured와 All categories grid) 으로 보여주는 인덱스 페이지. plan015 (Claude Design 핸드오프) 기반 리디자인.
+- 주제마다 색, 이름, 설명, 글 수를 한 줄로 보인다. 글이 많은 주제가 먼저다.
+- 주제 이름과 설명, 색은 [category-meta.ts](../../src/lib/category-meta.ts)의 표에서 읽는다.
+- 표에 없는 폴더는 아래의 "그 밖의 글" 구역에 이름과 글 수로 나열한다.
+  이 구역의 주소는 `/categories#etc`이고, 다른 화면의 "그 밖의 글" 링크가 여기로 온다.
 
----
+글 수는 그 주제의 화면이 보여 주는 글의 수와 같다. 하위 폴더의 글과, 앞표지의 `categories`에 그 폴더를 적은 다른 폴더의 글을 포함한다.
 
-## Data
+## 오류
 
-| Source | Method | Returns |
-|--------|--------|---------|
-| CategoryRepository | `getCategoriesWithLatest()` | 카테고리 목록 + 카테고리별 max(`posts.updatedAt`) (LEFT JOIN + GROUP BY) |
+조회가 실패하면 빈 목록으로 렌더링하지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다.
 
-`postCount desc` 정렬 → `top3 = slice(0, 3)`, `rest = slice(3)`. sub-hero subline 의 `updated YYYY.MM.DD` 는 `max(latestUpdatedAt)` 로 계산.
+## 메타데이터와 갱신
 
-**ISR:** `revalidate = 60`  
-**Static params:** 없음
-
-**에러 처리:** DB 조회가 실패하면 빈 목록으로 렌더링하지 않는다. 처리 기준은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다.
-
----
-
-## Components
-
-| Component | Role |
-|-----------|------|
-| `Breadcrumb` | `fos-blog / categories` 네비 |
-| `CategoriesSubHero` | eyebrow + h1 + sublines (개수 / 글 수 / updated) |
-| `CategoriesSection` | 섹션 헤더 (idx + h2 + meta) helper |
-| `CategoryFeatured` | top-3 featured 카드 (rank 배지 + tinted gradient) |
-| `CategoryCard` | 일반 카테고리 카드 (좌 2px cat-color + hover blob) |
-
----
-
-## Interactions
-
-- **카테고리 카드 클릭**: `/category/<slug>` 이동 (각 카드 외곽 `<Link>`)
-- **hover**: `-translate-y-0.5` lift, cat-color border, (CategoryCard) `::after` radial blob
-
----
-
-## SEO
-
-- `export const metadata` (정적): title="카테고리", canonical=`/categories`, og type=website
-- JSON-LD 없음
-
----
-
-## Related Files
-
-- `src/app/(blog)/categories/page.tsx`
-- `src/components/Breadcrumb.tsx`
-- `src/components/CategoriesSubHero.tsx`
-- `src/components/CategoriesSection.tsx`
-- `src/components/CategoryFeatured.tsx`
-- `src/components/CategoryCard.tsx`
-- `src/lib/subline.ts` — `SublinePart` 공유 타입
-- `src/lib/time.ts` — `formatRelativeKo`, `formatYYYYMMDD`
-- `src/lib/category-meta.ts` — `getCategoryColor`, `getCategoryLabel`
-- `src/infra/db/repositories/CategoryRepository.ts` — `getCategoriesWithLatest()`
-- `src/infra/db/types.ts` — `CategoryData` 타입
-- `src/app/globals.css` — `.cat-card::after` radial blob
+- canonical은 `/categories`다. JSON-LD는 없다.
+- `revalidate = 60`을 사용한다.

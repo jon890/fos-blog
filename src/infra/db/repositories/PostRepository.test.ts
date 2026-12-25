@@ -423,3 +423,36 @@ describe("PostRepository.searchPosts", () => {
     expect([usesFulltext(db, 0), usesFulltext(db, 1)]).toEqual([true, false]);
   });
 });
+
+describe("PostRepository.searchPostPaths", () => {
+  function makePathRepo(where: ReturnType<typeof vi.fn>) {
+    const db = { select: vi.fn().mockReturnThis(), from: vi.fn().mockReturnThis(), where };
+    return new PostRepository(db as unknown as DbInstance);
+  }
+
+  it("검색 창과 같은 조건으로 찾아 활성 글의 경로를 개수 제한 없이 돌려준다", async () => {
+    const paths = Array.from({ length: 60 }, (_, index) => ({ path: `java/${index}.md` }));
+    const where = vi.fn().mockResolvedValue(paths);
+
+    expect(await makePathRepo(where).searchPostPaths("커넥션 풀장")).toHaveLength(60);
+    const tokens = flattenSqlTokens(where.mock.calls[0][0]);
+    expect(tokens).toContain("is_active");
+    expect(tokens).toContain("+커넥션* +풀장*");
+  });
+
+  it("검색 인덱스 질의가 실패하면 LIKE 로 다시 찾는다", async () => {
+    const where = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Can't find FULLTEXT index matching the column list"))
+      .mockResolvedValueOnce([{ path: "java/a.md" }]);
+
+    expect(await makePathRepo(where).searchPostPaths("커넥션")).toEqual(["java/a.md"]);
+    expect(flattenSqlTokens(where.mock.calls[1][0])).toContain("%커넥션%");
+  });
+
+  it("빈 낱말이면 조회하지 않는다", async () => {
+    const where = vi.fn();
+    expect(await makePathRepo(where).searchPostPaths("  ")).toEqual([]);
+    expect(where).not.toHaveBeenCalled();
+  });
+});

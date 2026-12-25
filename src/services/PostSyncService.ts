@@ -5,7 +5,7 @@ import type { FrontMatter } from "@/lib/markdown";
 import { resolveThumbnailUrl, rewriteImagePaths } from "@/infra/github/image-rewrite";
 import type { ChangedFile } from "@/infra/github/api";
 import logger from "@/lib/logger";
-import { isKnownCategoryKey } from "@/lib/category-meta";
+import { topicKeyOf } from "@/lib/category-meta";
 import { shouldSyncFile } from "@/infra/github/file-filter";
 
 const log = logger.child({ module: "PostSyncService" });
@@ -117,7 +117,7 @@ export function warnUnknownFrontMatterCategories(
     .filter((category) => category.length > 0)
     .filter((category) => category !== pathCategory)
     .filter((category) => !repositoryFolderPaths.has(category))
-    .filter((category) => !isKnownCategoryKey(category));
+    .filter((category) => topicKeyOf(category) === "etc");
 
   const uniqueUnknownCategories = Array.from(new Set(unknownCategories));
 

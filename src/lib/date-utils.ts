@@ -33,8 +33,3 @@ export function formatDate(value: Date | string | null | undefined): string {
   const { year, month, day } = getDateParts(date);
   return `${year}.${month}.${day}`;
 }
-
-/** 한국 시간 기준 연도 */
-export function getDisplayYear(date: Date = new Date()): string {
-  return getDateParts(date).year;
-}

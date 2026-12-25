@@ -16,7 +16,7 @@ export const comments = mysqlTable(
     postSlug: varchar("post_slug", { length: 500 }).notNull(), // posts.path 를 가리키는 논리적 참조
     nickname: varchar("nickname", { length: 100 }).notNull(),
     password: varchar("password", { length: 255 }).notNull(), // bcrypt 해시. 원본은 저장하지 않는다
-    // 저장할 때 escapeHtml() 을 한 번 적용하고 읽을 때 되돌리지 않는다.
+    // 입력한 글자 그대로 저장한다. HTML 로 바꾸는 일은 화면의 JSX 가 한다.
     content: text("content").notNull(),
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),

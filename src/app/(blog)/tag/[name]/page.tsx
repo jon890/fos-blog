@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { MissingPage } from "@/app/missing-page";
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
-import { PostsListSubHero } from "@/components/PostsListSubHero";
-import { PostCard } from "@/components/PostCard";
+import { toArchivePost } from "@/components/lists/archive";
+import { ListHeading } from "@/components/lists/ListHeading";
+import { MonthlyPosts } from "@/components/lists/MonthlyPosts";
+import { Wrap } from "@/components/ui/wrap";
 import logger from "@/lib/logger";
 import { decodePathSegment } from "@/lib/path-utils";
 
@@ -51,28 +53,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TagPage({ params }: Props) {
   const { name } = await params;
   const tag = decodePathSegment(name);
-  const { post } = getRepositories();
-  const [posts, total] = await Promise.all([
-    post.getPostsByTag(tag, { limit: 50 }),
-    post.countPostsByTag(tag),
-  ]);
-
-  if (total === 0) notFound();
+  const posts = await getRepositories().post.getPostsByTag(tag);
+  if (posts.length === 0) return <MissingPage />;
 
   return (
-    <div className="container mx-auto max-w-[1180px] px-4">
-      <PostsListSubHero
-        eyebrow="TAG"
-        title={`#${tag}`}
-        meta={`${total} POSTS`}
-      />
-      <ul className="grid grid-cols-1 gap-6 pb-16 md:grid-cols-2 xl:grid-cols-3">
-        {posts.map((p, index) => (
-          <li key={p.path}>
-            <PostCard post={p} variant="grid" preloadThumbnail={index === 0} />
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Wrap className="pt-16 phone:pt-10">
+      <header className="mb-10">
+        <ListHeading title={`#${tag}`} description={`이 태그가 달린 글 ${posts.length}편`} />
+      </header>
+      <MonthlyPosts posts={posts.map(toArchivePost)} />
+    </Wrap>
   );
 }

@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { env } from "@/env";
-import { getDisplayYear } from "@/lib/date-utils";
+import { PAGES, shareTitle } from "@/lib/site";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { fetchGitHubProfile } from "@/services/GitHubProfileService";
 import { createDefaultStatsService } from "@/services/StatsService";
 import { ProfileCard } from "@/components/about/ProfileCard";
 import { SiteStats } from "@/components/about/SiteStats";
-import { StackGrid, STACK } from "@/components/about/StackGrid";
+import { StackGrid } from "@/components/about/StackGrid";
 import { LinksGrid } from "@/components/about/LinksGrid";
-import "./about.css";
+import { FieldSection } from "@/components/ui/field-section";
+import { SectionTitle } from "@/components/ui/section-title";
+import { Wrap } from "@/components/ui/wrap";
 
 export const revalidate = 3600;
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: "소개",
-  description: "FOS Study 블로그와 운영자를 소개합니다.",
+  title: PAGES.about.title,
+  description: PAGES.about.description,
   alternates: {
     canonical: `${siteUrl}/about`,
   },
@@ -25,31 +28,19 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "소개 | FOS Study",
-    description: "FOS Study 블로그와 운영자를 소개합니다.",
+    title: shareTitle(PAGES.about.title),
+    description: PAGES.about.description,
     url: `${siteUrl}/about`,
     type: "website",
   },
 };
 
-interface SectionProps {
-  idx: string;
-  label: string;
-  right?: string;
-  children: React.ReactNode;
-}
-
-function Section({ idx, label, right, children }: SectionProps) {
+/** 왼쪽에 제목, 오른쪽에 내용을 둔다. 좁은 화면에서는 위아래로 놓인다. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="ab-section">
-      <div className="ab-section-head">
-        <span className="h2">
-          <span className="idx">{idx}</span>
-          <span>{label}</span>
-        </span>
-        {right && <span className="right">{right}</span>}
-      </div>
-      {children}
+    <section className="grid grid-cols-[220px_minmax(0,1fr)] gap-x-[72px] gap-y-5 border-t-2 border-ink pt-7 pb-16 tablet:grid-cols-1 phone:pb-12">
+      <SectionTitle className="mb-0 text-[25px] leading-[1.4]">{title}</SectionTitle>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
@@ -63,35 +54,43 @@ export default async function AboutPage() {
   ]);
 
   return (
-    <div className="ab-shell">
-      <header className="ab-subhero">
-        <div className="ab-container">
-          <span className="ab-eyebrow">ABOUT</span>
-          <h1 className="ab-title">FOS Study</h1>
-          <p className="ab-meta">
-            한 명의 백엔드 엔지니어가 매일 쌓는 학습 노트.
-            공부하면서 기록하고, 기록하면서 다시 배웁니다.
+    <>
+      <FieldSection as="header">
+        <Wrap className="pt-[148px] pb-16 phone:pt-[110px] phone:pb-11">
+          <h1 className="text-[54px] leading-[1.3] phone:text-[36px]">
+            왜 그렇게 돌아가는지 <br />
+            끝까지 따라갑니다
+          </h1>
+          <p className="mt-5 max-w-[35em] text-[19px] leading-[1.65] font-medium text-on-field-mut phone:text-[17px]">
+            FOS Study는 백엔드 개발자가 쓰는 기술 블로그입니다. 데이터베이스와 자바에서 시작해 지금은 쿠버네티스와 모델
+            서빙까지 다룹니다.
           </p>
-        </div>
-      </header>
-      <main className="ab-container">
-        <Section idx="01" label="profile">
+        </Wrap>
+      </FieldSection>
+      <Wrap className="pt-16 phone:pt-11">
+        <Section title="쓰는 사람">
           <ProfileCard {...profile} />
         </Section>
-        <Section idx="02" label="site stats" right="snapshot">
+        <Section title="글을 쓰는 이유">
+          <div className="max-w-[40em] space-y-[1.1em] text-[18px] leading-[1.88] phone:text-[17px]">
+            <p>공부하면서 기록하고, 기록하면서 다시 배웁니다.</p>
+            <p>
+              일하다 막힌 문제는 원인을 찾은 과정을 적고, 새로 배운 개념은 이미 아는 것에 빗대어 적습니다. 실제로 재 본
+              것은 조건과 결과를 함께 남깁니다.
+            </p>
+            <p>틀린 내용이 있으면 댓글로 알려 주세요. 확인하고 고치겠습니다.</p>
+          </div>
+        </Section>
+        <Section title="블로그 현황">
           <SiteStats {...stats} />
         </Section>
-        <Section idx="03" label="stack" right={`${STACK.length} packages`}>
+        <Section title="이 블로그를 만든 기술">
           <StackGrid />
         </Section>
-        <Section idx="04" label="links" right="external">
+        <Section title="다른 곳">
           <LinksGrid />
         </Section>
-        <div className="ab-end">
-          <span>fos-blog · /about</span>
-          <span>© {getDisplayYear()} jon890</span>
-        </div>
-      </main>
-    </div>
+      </Wrap>
+    </>
   );
 }

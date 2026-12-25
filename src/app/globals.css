@@ -1,299 +1,155 @@
-@import "pretendard/dist/web/static/pretendard.css";
 @import "katex/dist/katex.min.css";
 @import "tailwindcss" source(none);
+@import "./fonts/fonts.css";
 @source "./**/*.{ts,tsx}";
 @source "../components/**/*.{ts,tsx}";
 /* 자동 탐색을 끄고 실제 UI 디렉터리만 등록한다.
  * tasks/*.md 의 코드 예시가 utility 후보로 처리되는 것을 방지한다. */
 
 /* dark: prefix를 미디어쿼리가 아닌 .dark class 기반으로 동작하게 설정 */
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  /* Background — dark default */
-  --color-bg-base: #000000;
-  --color-bg-subtle: #070708;
-  --color-bg-elevated: #0d0d0f;
-  --color-bg-overlay: #141417;
-  --color-bg-inverse: #f7f7f8;
+/* 화면 폭 변형. 넓은 것부터 적어 좁은 화면의 값이 이긴다. */
+@custom-variant narrow (@media (max-width: 1100px));
+@custom-variant tablet (@media (max-width: 899px));
+@custom-variant phone (@media (max-width: 600px));
 
-  /* Foreground */
-  --color-fg-primary: #f4f4f5;
-  --color-fg-secondary: #a1a1aa;
-  --color-fg-muted: #71717a;
-  --color-fg-faint: #52525b;
-  --color-fg-on-brand: #04161a;
+/* === 토큰 ===
+ * 색 이름의 뜻은 docs/design.md 에 있다. 밝은 값이 기본이고 어두운 값은 아래 .dark 에 있다. */
+@theme static {
+  --color-bg: #f7f9f9;
+  --color-ink: #11161b;
+  --color-mut: #55616c;
+  --color-line: #d3dadd;
+  --color-soft: #e9eeef;
+  --color-field: #1b45ae;
+  --color-link: #1b45ae;
+  --color-red: #c93a27;
+  --color-amber: #f5b52d;
+  /* 포커스 테두리. 놓이는 바탕마다 값이 다르다. 아래 "포커스 색" 을 본다 */
+  --color-focus: #a86a00;
+  --color-code: #18202a;
+  --color-code-ink: #e3e9ef;
 
-  /* Border */
-  --color-border-subtle: #1a1a1d;
-  --color-border-default: #27272a;
-  --color-border-strong: #3f3f46;
+  /* 색 바탕(field, 주제 색) 위의 글자와 선. 두 테마가 같다. */
+  --color-on-field: #ffffff;
+  --color-on-field-mut: #dbe5ff;
+  --color-on-field-soft: #c3d2fb;
+  --color-on-field-line: #ffffff2e;
 
-  /* Brand — cyan-leaning teal (oklch 0.78 0.13 195) */
-  --color-brand-50: oklch(0.97 0.025 195);
-  --color-brand-100: oklch(0.93 0.05 195);
-  --color-brand-200: oklch(0.88 0.08 195);
-  --color-brand-300: oklch(0.83 0.11 195);
-  --color-brand-400: oklch(0.78 0.13 195);  /* PRIMARY */
-  --color-brand-500: oklch(0.72 0.13 195);
-  --color-brand-600: oklch(0.62 0.115 198);
-  --color-brand-700: oklch(0.5 0.095 200);
-  --color-brand-800: oklch(0.38 0.07 200);
-  --color-brand-900: oklch(0.26 0.05 200);
+  /* 첫 화면 그림의 이름표에 쓰는 글자. 바탕이 두 테마에서 모두 흰색이라 글자도 바뀌지 않는다. */
+  --color-label-ink: #11161b;
+  --color-label-mut: #55616c;
 
-  /* Brand text — light 에서 가시성이 필요한 brand 적용처 전용.
-   *   - 강조 텍스트: inline code, blockquote QUOTE 라벨, 코드블록 lang 라벨, 터미널 $ 프롬프트
-   *   - 기능적 경계: blockquote / 코드 하이라이트 라인의 left border (인용·강조 구분)
-   * brand-400 은 dark 배경 기준이라 흰 배경에선 대비 1.9:1 로 무너진다 (WCAG AA 미달).
-   * 순수 장식(옅은 배경 mix, hero caret, footer gradient)은 brand-400 을 유지한다.
-   * dark 기본값 = brand-400, light override 는 :root:not(.dark). */
-  --color-brand-text: oklch(0.78 0.13 195);
+  /* 기기 글꼴 앞에 폭을 맞춘 대체 글꼴을 둔다(fonts/fonts.css) */
+  --font-serif: "FOS Serif", "FOS Serif Apple", "FOS Serif Windows", "Noto Serif CJK KR", serif;
+  --font-sans: "FOS Sans", "FOS Sans Apple", "FOS Sans Windows", "Noto Sans CJK KR", sans-serif;
+  --font-mono: "FOS Mono", ui-monospace, Menlo, "FOS Sans", "FOS Sans Apple", monospace;
 
-  /* Categories 9 — chroma 0.09, lightness 0.74 (dark) — light variant 는 :root:not(.dark) 에서 override */
-  --color-cat-ai: oklch(0.74 0.09 285);
-  --color-cat-algorithm: oklch(0.74 0.09 25);
-  --color-cat-db: oklch(0.74 0.09 55);
-  --color-cat-devops: oklch(0.74 0.09 145);
-  --color-cat-java: oklch(0.74 0.09 180);
-  --color-cat-js: oklch(0.74 0.09 90);
-  --color-cat-react: oklch(0.74 0.09 220);
-  --color-cat-next: oklch(0.74 0.09 0);
-  --color-cat-system: oklch(0.74 0.09 250);
-
-  /* Semantic */
-  --color-success: oklch(0.74 0.13 150);
-  --color-warning: oklch(0.8 0.13 75);
-  --color-error: oklch(0.7 0.17 25);
-  --color-info: oklch(0.74 0.11 230);
-
-  /* Font families */
-  --font-sans: "Geist", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --font-kr: "Pretendard", -apple-system, sans-serif;
-
-  /* Radius */
+  /* 모서리는 모두 각지다 */
+  --radius: 0;
   --radius-none: 0;
-  --radius-sm: 4px;
-  --radius-default: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-full: 999px;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-default: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+  --radius-full: 0;
 }
 
 :root {
-  /* Mesh stops — Stripe-like cool */
-  --mesh-stop-01: oklch(0.7 0.16 230);   /* blue */
-  --mesh-stop-02: oklch(0.78 0.13 195);  /* cyan */
-  --mesh-stop-03: oklch(0.65 0.18 280);  /* violet */
-  --mesh-stop-04: oklch(0.72 0.14 250);  /* indigo */
-  --mesh-stop-05: oklch(0.68 0.15 175);  /* teal */
-  --mesh-stop-06: oklch(0.6 0.2 305);    /* magenta */
+  color-scheme: light;
 
-  /* Shadow — dark default */
-  --shadow-subtle: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px 0 rgb(0 0 0 / 0.4);
-  --shadow-default: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04);
-  --shadow-popover: 0 1px 0 0 rgb(255 255 255 / 0.08) inset, 0 12px 32px -4px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.06);
-  --shadow-modal: 0 1px 0 0 rgb(255 255 255 / 0.08) inset, 0 32px 64px -8px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.08);
+  /* 바깥 여백과 본문 최대 폭. ui/wrap.tsx 가 쓴다. */
+  --pad: 64px;
+  --max: 1200px;
 
-  /* Motion duration */
-  --duration-instant: 75ms;
-  --duration-fast: 150ms;
-  --duration-default: 250ms;
-  --duration-slow: 400ms;
-
-  /* Motion easing */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-linear: linear;
-
-  /* Density variables (default) — compact/spacious 변형 클래스는 별도 plan */
-  --d-section-y: 96px;
-  --d-card-pad: 24px;
-  --d-row-gap: 16px;
-
-  /* prose typography / spacing (plan031, issue #75)
-   * 의도: 반복되거나 의미 단위인 값만 토큰화. 1회성 값은 inline 유지. */
-  --prose-h2-size: 28px;
-  --prose-h2-margin-top: 56px;
-  --prose-h2-margin-bottom: 16px;
-  --prose-meta-size: 12px;          /* h2::before / code-card-head / line-number */
-  --prose-label-size: 10px;         /* blockquote QUOTE / .lang */
-  --prose-block-margin: 24px 0;     /* blockquote / code-card 외곽 vertical margin */
-  --prose-blockquote-padding: 8px 16px 8px 20px;
-  --prose-code-padding: 1px 6px;    /* inline code */
-  --prose-codeblock-header-padding: 10px 14px;
-  --prose-codeblock-padding: 16px 20px;
 }
 
-:root:not(.dark) {
-  --color-bg-base: #f7f7f8;
-  --color-bg-subtle: #ffffff;
-  --color-bg-elevated: #ffffff;
-  --color-bg-overlay: #ededef;
-  --color-bg-inverse: #0a0a0b;
-
-  --color-fg-primary: #0a0a0b;
-  --color-fg-secondary: #3f3f46;
-  --color-fg-muted: #71717a;
-  --color-fg-faint: #a1a1aa;
-
-  --color-border-subtle: #ececee;
-  --color-border-default: #d4d4d8;
-  --color-border-strong: #a1a1aa;
-
-  --color-cat-ai: oklch(0.5 0.11 285);
-  --color-cat-algorithm: oklch(0.5 0.11 25);
-  --color-cat-db: oklch(0.5 0.11 55);
-  --color-cat-devops: oklch(0.5 0.11 145);
-  --color-cat-java: oklch(0.5 0.11 180);
-  --color-cat-js: oklch(0.5 0.11 90);
-  --color-cat-react: oklch(0.5 0.11 220);
-  --color-cat-next: oklch(0.5 0.11 0);
-  --color-cat-system: oklch(0.5 0.11 250);
-
-  /* 강조 텍스트만 어둡게 — 흰 배경 대비 5.47:1 (AA 통과). cat 과 동일한 L=0.5 톤. */
-  --color-brand-text: oklch(0.5 0.11 195);
-
-  --shadow-subtle: 0 1px 2px 0 rgb(0 0 0 / 0.04);
-  --shadow-default: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 4px 12px -2px rgb(0 0 0 / 0.06);
-  --shadow-popover: 0 4px 8px -2px rgb(0 0 0 / 0.08), 0 12px 32px -4px rgb(0 0 0 / 0.12);
-  --shadow-modal: 0 8px 16px -4px rgb(0 0 0 / 0.1), 0 32px 64px -8px rgb(0 0 0 / 0.18);
+@media (max-width: 1100px) {
+  :root { --pad: 32px; }
+}
+@media (max-width: 600px) {
+  :root { --pad: 20px; }
 }
 
-body {
-  color: var(--color-fg-primary);
-  background: var(--color-bg-base);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.7;
-  letter-spacing: -0.005em;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.dark {
+  color-scheme: dark;
+  --color-bg: #10161d;
+  --color-ink: #e9edf0;
+  --color-mut: #9ba8b4;
+  --color-line: #2a3541;
+  --color-soft: #1a232d;
+  --color-field: #17357f;
+  --color-link: #9dbcff;
+  --color-red: #ff8a73;
+  --color-focus: #f5b52d;
+  --color-code: #0a0f15;
 }
 
-code, kbd, samp, pre {
-  font-family: var(--font-mono);
+/* 유틸리티 클래스가 이길 수 있게 base 층에 둔다 */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    color: var(--color-ink);
+    background: var(--color-bg);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.7;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    text-wrap: pretty;
+  }
+
+  code, kbd, samp, pre {
+    font-family: var(--font-mono);
+  }
+
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
 }
 
-/* Markdown content styles */
-
-/* prose 의 inline code / 긴 URL / 한글 단어 자동 줄바꿈
- * - overflow-wrap: anywhere — wrap 우선
- * - word-break: break-word — 한글/CJK 의 자연 줄바꿈 보장
- * 모바일 (375px) 에서 inline code <code class="bg-[...]">very-long-identifier</code> 같은
- * 토큰이 부모 폭 초과해 페이지 가로 스크롤 유발하는 사고 방지. */
-.prose {
-  overflow-wrap: anywhere;
-  word-break: break-word;
+/* 머리는 줄 위에 놓이는 모양이 기본이다.
+ * 화면이 색 바탕으로 시작하면(ui/field-section.tsx) 그 위에 겹치고 흰 글자가 된다. */
+.site:has([data-head="over"]) .site-head {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  border-bottom-color: transparent;
+  color: var(--color-on-field);
 }
 
-.prose img {
-  @apply rounded-lg shadow-lg;
+/* 포커스 색. 코발트 위에서는 amber, 주제 색 위에서는 흰색이다.
+ * 밝은 주제 색(java, architecture, javascript) 위의 amber 는 3:1 에 못 미친다. */
+[data-head="over"],
+.site:has([data-head="over"]) .site-head {
+  --color-focus: var(--color-amber);
 }
-
-.prose a {
-  @apply text-blue-600 dark:text-blue-400 hover:underline;
-}
-
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4 {
-  @apply scroll-mt-20;
-}
-
-/* mockup 톤 prose 확장 */
-.prose {
-  counter-reset: prose-h2;
-}
-.prose h2 {
-  font-size: var(--prose-h2-size);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  margin: var(--prose-h2-margin-top) 0 var(--prose-h2-margin-bottom);
-  color: var(--color-fg-primary);
-  scroll-margin-top: 80px;
-  counter-increment: prose-h2;
-}
-.prose h2::before {
-  content: counter(prose-h2, decimal-leading-zero);
-  font-family: var(--font-mono);
-  font-size: var(--prose-meta-size);
-  color: var(--color-fg-muted);
-  margin-right: 12px;
-  letter-spacing: 0.04em;
-}
-.prose blockquote {
-  border-left: 2px solid var(--color-brand-text);
-  padding: var(--prose-blockquote-padding);
-  margin: var(--prose-block-margin);
-  font-size: 16px;
-  color: var(--color-fg-primary);
-  font-style: normal;
-}
-.prose blockquote::before {
-  content: "QUOTE";
-  display: block;
-  font-family: var(--font-mono);
-  font-size: var(--prose-label-size);
-  letter-spacing: 0.08em;
-  color: var(--color-brand-text);
-  margin-bottom: 8px;
-}
-/* GitHub alert callout (`> [!TIP]` 등) — 종류별 accent 로 왼쪽 선·라벨·옅은 배경을 정한다.
- * 라벨(10px)이 본문 크기 미만이라 라벨 색은 callout 배경 위에서 WCAG AA 4.5:1 을 넘겨야 한다.
- * dark 기본값, light override 는 :root:not(.dark) (brand-text 와 같은 규칙). */
-.prose blockquote.callout {
-  --callout-accent: var(--color-brand-text);
-  border-left-color: var(--callout-accent);
-  background: color-mix(in oklab, var(--callout-accent) 18%, var(--color-bg-base));
-  border-radius: 0 var(--radius-default) var(--radius-default) 0;
-}
-/* 레이아웃과 타이포 토큰(display, font, size, letter-spacing, margin)은 .prose blockquote::before 에서 상속하고, 여기서는 라벨 문구와 색만 바꾼다. */
-.prose blockquote.callout::before {
-  content: attr(data-callout);
-  text-transform: uppercase;
-  color: var(--callout-accent);
-}
-.prose blockquote.callout > :first-child { margin-top: 0; }
-.prose blockquote.callout > :last-child { margin-bottom: 0; }
-.prose blockquote.callout-note { --callout-accent: oklch(0.78 0.11 250); }
-.prose blockquote.callout-tip { --callout-accent: oklch(0.8 0.15 150); }
-.prose blockquote.callout-important { --callout-accent: oklch(0.78 0.13 295); }
-.prose blockquote.callout-warning { --callout-accent: oklch(0.82 0.13 80); }
-.prose blockquote.callout-caution { --callout-accent: oklch(0.75 0.16 25); }
-:root:not(.dark) .prose blockquote.callout-note { --callout-accent: oklch(0.48 0.15 250); }
-:root:not(.dark) .prose blockquote.callout-tip { --callout-accent: oklch(0.45 0.12 150); }
-:root:not(.dark) .prose blockquote.callout-important { --callout-accent: oklch(0.48 0.17 295); }
-:root:not(.dark) .prose blockquote.callout-warning { --callout-accent: oklch(0.47 0.1 70); }
-:root:not(.dark) .prose blockquote.callout-caution { --callout-accent: oklch(0.5 0.17 25); }
-:root:not(.dark) .prose blockquote.callout { background: color-mix(in oklab, var(--callout-accent) 10%, var(--color-bg-base)); }
-/* inline code — token 단위 wrap 보존 (plan035 #136).
- * `word-break: keep-all` 로 식별자 (`EXPLAIN`, `created_at`) 가 글자 단위로 깨지지 않게.
- * `overflow-wrap: anywhere` 는 viewport 보다 긴 단일 token (200+ chars hash 등) fallback.
- * `pre code` (CodeCard / shiki 토큰) 와의 selector 충돌 회피. */
-.prose :not(pre) > code {
-  font-family: var(--font-mono);
-  font-size: 0.88em;
-  padding: var(--prose-code-padding);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 4px;
-  background: var(--color-bg-subtle);
-  color: var(--color-brand-text);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.prose ul li::marker {
-  content: "— ";
-  color: var(--color-fg-faint);
-}
-
-/* mermaid 격리 — pretty-code figure 안의 mermaid 는 components.figure 에서 처리되므로
-   CSS 격리는 fallback 용으로만 유지 */
-.prose pre[data-language="mermaid"] {
-  background: transparent !important;
-  border: none !important;
-  padding: 0;
+[data-head="over"][data-ground="topic"],
+.site:has([data-ground="topic"]) .site-head {
+  --color-focus: var(--color-on-field);
 }
 
 /* mermaid 확대 모달 — mermaid 가 svg 에 심는 인라인 max-width 를 풀어
@@ -305,156 +161,6 @@ code, kbd, samp, pre {
   height: auto;
 }
 
-/* === 코드 블록 frame (plan012) === */
-/* CodeCard (figure.code-card) 가 grid/flex item 안에 있을 때 부모를 늘리지 않도록
- * min-width: 0 강제. fig 자체는 .code-card-body 의 overflow-x: auto 에 의존. */
-.prose .code-card {
-  min-width: 0;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 8px;
-  background: var(--color-bg-subtle);
-  overflow: hidden;
-  margin: var(--prose-block-margin);
-}
-.prose .code-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--prose-codeblock-header-padding);
-  background: var(--color-bg-base);
-  border-bottom: 1px solid var(--color-border-subtle);
-  font-family: var(--font-mono);
-  font-size: var(--prose-meta-size);
-}
-.prose .code-card-head .left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--color-fg-secondary);
-}
-.prose .code-card-head .lang {
-  font-size: var(--prose-label-size);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 3px;
-  color: var(--color-brand-text);
-  background: color-mix(in oklch, var(--color-brand-400), transparent 88%);
-  border: 1px solid color-mix(in oklch, var(--color-brand-400), transparent 70%);
-}
-.prose .code-card-head .filename {
-  color: var(--color-fg-primary);
-}
-.prose .code-card-head .right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.prose .code-card-head .cb-btn {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-fg-muted);
-}
-
-/* code body */
-.prose .code-card-body {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.7;
-  overflow-x: auto;
-}
-.prose .code-card-body pre {
-  margin: 0;
-  padding: var(--prose-codeblock-padding);
-  background: transparent !important; /* keepBackground:false 와 결합 */
-  border: none !important;
-  /* plan035 #138 — pre 자체에 가로 스크롤 활성. 부모 .code-card 의 overflow:hidden 이
-   * .code-card-body 의 wrapping 만으로는 scrollWidth>clientWidth 케이스 (모바일 긴 SQL) 를
-   * 수용하지 못해 라인이 잘려 보이던 회귀를 회복. */
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  /* fallback color — shiki 가 처리하지 못한 영역 (data-line 외부, plain text 등).
-   * 토큰 span 은 아래 .code-card-body pre span 규칙이 var(--shiki-{light|dark}) 로 override. */
-  color: var(--color-fg-secondary);
-}
-
-/* line numbers — [data-line-numbers] 메타가 있을 때만 표시 (M5 fix) */
-.prose .code-card-body code {
-  display: grid;
-  counter-reset: line;
-}
-.prose .code-card-body code [data-line] {
-  display: inline-block;
-  width: 100%;
-  padding: 0 16px;
-}
-.prose .code-card-body code[data-line-numbers] [data-line] {
-  counter-increment: line;
-}
-.prose .code-card-body code[data-line-numbers] [data-line]::before {
-  content: counter(line);
-  display: inline-block;
-  width: 2.5ch;
-  margin-right: 1.5ch;
-  text-align: right;
-  color: var(--color-fg-faint);
-  font-size: var(--prose-meta-size);
-}
-@media (max-width: 767px) {
-  .prose .code-card-body code[data-line-numbers] [data-line]::before {
-    display: none; /* 모바일 line numbers 숨김 (Q9 i) */
-  }
-}
-
-/* line-highlight (Q6) */
-.prose .code-card-body code [data-highlighted-line] {
-  background: color-mix(in oklch, var(--color-brand-400), transparent 92%);
-  border-left: 2px solid var(--color-brand-text);
-}
-
-/* diff variant */
-.prose .code-card-body code [data-diff="add"] {
-  background: color-mix(in oklch, var(--color-success), transparent 88%);
-  border-left: 2px solid var(--color-success);
-}
-.prose .code-card-body code [data-diff="add"]::before {
-  content: "+";
-}
-.prose .code-card-body code [data-diff="remove"] {
-  background: color-mix(in oklch, var(--color-error), transparent 90%);
-  border-left: 2px solid var(--color-error);
-}
-.prose .code-card-body code [data-diff="remove"]::before {
-  content: "-";
-}
-
-/* terminal variant */
-.prose .code-card--terminal {
-  background: var(--color-bg-base);
-}
-.prose .code-card--terminal .code-card-body pre {
-  font-family: var(--font-mono);
-}
-/* 첫 라인에만 $ prompt 표시 (M5 후속: 전 라인 적용 부적절) */
-.prose .code-card--terminal .code-card-body [data-line]:first-child::before {
-  content: "$";
-  color: var(--color-brand-text);
-  font-weight: 500;
-  width: auto;
-  margin-right: 1ch;
-}
-
-/* shiki dual theme — rehype-pretty-code v14 는 .shiki className 부여하지 않으므로
- * .code-card-body 의 pre/code 후손 span 을 직접 타깃. html.dark 클래스로 토글.
- * keepBackground: false 와 결합되어 background-color 는 부모 (.code-card-body pre) 가 담당.
- * .prose 스코프는 다른 .code-card-body 규칙과 일관성 유지 — markdown 렌더러 외부 사용 시 의도치 않은 적용 차단. */
-html.dark .prose .code-card-body pre span {
-  color: var(--shiki-dark);
-}
-html:not(.dark) .prose .code-card-body pre span {
-  color: var(--shiki-light);
-}
-
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -462,268 +168,47 @@ html:not(.dark) .prose .code-card-body pre span {
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-gray-100 dark:bg-gray-900;
+  background: var(--color-soft);
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-300 dark:bg-gray-700 rounded-full;
+  background: var(--color-line);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-400 dark:bg-gray-600;
+  background: var(--color-mut);
 }
-
-/* Animation classes */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s ease-out forwards;
-}
-
-/* Category colors */
-.category-ai        { background: color-mix(in oklch, var(--color-cat-ai) 12%, transparent); color: var(--color-cat-ai); }
-.category-algorithm { background: color-mix(in oklch, var(--color-cat-algorithm) 12%, transparent); color: var(--color-cat-algorithm); }
-.category-db        { background: color-mix(in oklch, var(--color-cat-db) 12%, transparent); color: var(--color-cat-db); }
-.category-devops    { background: color-mix(in oklch, var(--color-cat-devops) 12%, transparent); color: var(--color-cat-devops); }
-.category-java      { background: color-mix(in oklch, var(--color-cat-java) 12%, transparent); color: var(--color-cat-java); }
-.category-js        { background: color-mix(in oklch, var(--color-cat-js) 12%, transparent); color: var(--color-cat-js); }
-.category-react     { background: color-mix(in oklch, var(--color-cat-react) 12%, transparent); color: var(--color-cat-react); }
-.category-next      { background: color-mix(in oklch, var(--color-cat-next) 12%, transparent); color: var(--color-cat-next); }
-.category-system    { background: color-mix(in oklch, var(--color-cat-system) 12%, transparent); color: var(--color-cat-system); }
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
-  --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
   --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  /* radius scale 은 상단 @theme 블록의 정적 값 (4/6/10/16px) 사용 — shadcn calc 재정의 제거 (review-fix #69) */
 }
 
+/* ui/ 의 기본 컴포넌트가 쓰는 이름 */
 :root {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --foreground: var(--color-ink);
+  --popover: var(--color-bg);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-field);
+  --primary-foreground: var(--color-on-field);
+  --muted: var(--color-soft);
+  --muted-foreground: var(--color-mut);
+  --destructive: var(--color-red);
+  --border: var(--color-line);
+  --ring: var(--color-focus);
 }
 
-:root:not(.dark) {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
   }
-}
-
-/* === Hero Mesh === */
-.hero-mesh {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  filter: blur(40px) saturate(140%);
-}
-.hero-mesh-svg {
-  width: 100%;
-  height: 100%;
-}
-.hero-mesh-svg .mesh-layer {
-  transform-origin: 50% 50%;
-}
-.hero-mesh--default .mesh-layer-1 { animation: mesh-rotate-slow 60s linear infinite; }
-.hero-mesh--default .mesh-layer-2 { animation: mesh-rotate-slow 90s linear infinite reverse; }
-.hero-mesh--default .mesh-layer-3 { animation: mesh-rotate-slow 75s linear infinite; }
-.hero-mesh--subtle .mesh-layer-1 { animation: mesh-rotate-slow 120s linear infinite; }
-.hero-mesh--subtle .mesh-layer-2 { animation: mesh-rotate-slow 180s linear infinite reverse; }
-.hero-mesh--subtle .mesh-layer-3 { animation: mesh-rotate-slow 150s linear infinite; }
-.hero-mesh--no-motion .mesh-layer { animation: none; }
-@keyframes mesh-rotate-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-mesh .mesh-layer { animation: none !important; }
-}
-:root:not(.dark) .hero-mesh { opacity: 0.55; }
-
-/* === Hero caret === */
-.hero-caret {
-  display: inline-block;
-  width: 8px;
-  height: 1em;
-  background: var(--color-brand-400);
-  margin-left: 4px;
-  vertical-align: text-bottom;
-  animation: hero-caret-blink 1.05s steps(1) infinite;
-}
-@keyframes hero-caret-blink {
-  50% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-caret { animation: none; opacity: 0.6; }
-}
-
-/* === Header brand-mark dot === */
-/* 인라인 className 으로 처리 — 별도 룰 불필요 */
-
-/* === CategoryCard radial blob (plan015) === */
-/* Tailwind v4 arbitrary 로 ::after { mix-blend-mode } 표현 불가 → 격리 룰 */
-.cat-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(60% 80% at 100% 0%, var(--cat-color), transparent 60%);
-  opacity: 0;
-  mix-blend-mode: screen;
-  pointer-events: none;
-  transition: opacity 200ms ease-out;
-}
-:root:not(.dark) .cat-card::after {
-  mix-blend-mode: multiply;
-}
-.cat-card:hover::after {
-  opacity: 0.07;
-}
-:root:not(.dark) .cat-card:hover::after {
-  opacity: 0.08;
-}
-
-/* === ReadmeFrame body code color (plan015) === */
-.readme-body :where(code):not(:where([class~="not-prose"] *)) {
-  color: var(--cat-color);
-}
-
-/* === Link underline draw (plan025) ===
-   적용은 별도 plan — 본 정의만 노출. prose 외 nav/card link 후보. */
-.link-draw {
-  text-decoration-line: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  transition: text-decoration-color var(--duration-fast) var(--ease-out);
-}
-.link-draw:hover {
-  text-decoration-color: currentColor;
-}
-@media (prefers-reduced-motion: reduce) {
-  .link-draw { transition: none; }
-}
-
-/* KaTeX 수식 색을 본문 텍스트 색으로 inherit (라이트/다크 양쪽 자연) */
-.prose .katex,
-.prose .katex * {
-  color: inherit;
-}
-/* 단 invalid LaTeX 오류 표시는 KaTeX 의 빨간색을 유지 — 위 inherit override 가 가려지는 것 복원 */
-.prose .katex-error,
-.prose .katex-error * {
-  color: #cc0000;
-}
-
-/* === Footer accent line === */
-.fbf-accent {
-  background: linear-gradient(
-    to right,
-    transparent,
-    color-mix(in oklch, var(--color-brand-400), transparent 60%) 30%,
-    var(--color-brand-400) 50%,
-    color-mix(in oklch, var(--color-brand-400), transparent 60%) 70%,
-    transparent
-  );
 }

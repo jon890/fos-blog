@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
-import { PostsListSubHero } from "@/components/PostsListSubHero";
+import { ListHeading } from "@/components/lists/ListHeading";
 import { SeriesCard } from "@/components/SeriesCard";
+import { Wrap } from "@/components/ui/wrap";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "시리즈",
-  description: "FOS Study 블로그의 모든 시리즈 모음",
+  title: PAGES.series.title,
+  description: PAGES.series.description,
   alternates: { canonical: `${siteUrl}/series` },
   openGraph: {
-    title: "시리즈 | FOS Study",
-    description: "FOS Study 블로그의 모든 시리즈 모음",
+    title: shareTitle(PAGES.series.title),
+    description: PAGES.series.description,
     url: `${siteUrl}/series`,
     type: "website",
   },
@@ -28,18 +30,14 @@ export default async function SeriesIndexPage() {
   const seriesList = await post.getAllSeries();
 
   return (
-    <div className="container mx-auto max-w-[1180px] px-4">
-      <PostsListSubHero
-        eyebrow="SERIES"
-        title="시리즈"
-        meta={`${seriesList.length} SERIES`}
-      />
+    <Wrap className="pt-16 phone:pt-10">
+      <header className="mb-10">
+        <ListHeading title={PAGES.series.title} description={PAGES.series.description} />
+      </header>
       {seriesList.length === 0 ? (
-        <div className="py-16 text-center text-[var(--color-fg-muted)]">
-          아직 등록된 시리즈가 없습니다.
-        </div>
+        <p className="py-10 text-mut">아직 등록된 시리즈가 없습니다.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-6 pb-16 md:grid-cols-2">
+        <ul className="grid grid-cols-3 gap-x-9 gap-y-11 tablet:grid-cols-2 phone:grid-cols-1">
           {seriesList.map((s) => (
             <li key={s.name}>
               <SeriesCard series={s} />
@@ -47,6 +45,6 @@ export default async function SeriesIndexPage() {
           ))}
         </ul>
       )}
-    </div>
+    </Wrap>
   );
 }

@@ -539,32 +539,6 @@ export function extractRawText(node: HastElement | ElementContent): string {
 }
 
 /**
- * hast 서브트리에서 지정 tagName 의 첫 번째 element 를 찾아 텍스트 content 반환.
- * pretty-code 의 figcaption (filename) 추출에 사용.
- */
-export function findChildText(
-  node: HastElement,
-  tagName: string,
-): string | undefined {
-  function search(n: HastElement | ElementContent): string | undefined {
-    if (n.type !== "element") return undefined;
-    const el = n as HastElement;
-    if (el.tagName === tagName) {
-      return (el.children ?? [])
-        .filter((c): c is Text => c.type === "text")
-        .map((c) => c.value)
-        .join("");
-    }
-    for (const child of el.children ?? []) {
-      const result = search(child);
-      if (result !== undefined) return result;
-    }
-    return undefined;
-  }
-  return search(node);
-}
-
-/**
  * hast 서브트리에서 첫 번째 <code> element 의 지정 data-* 속성 값 반환.
  * pretty-code 의 data-language / data-theme 추출에 사용.
  */

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, like, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, like, ne, or, sql, type SQL } from "drizzle-orm";
 import { NewPost, posts } from "../schema";
 import { UpdatePost } from "../schema/posts";
 import type { PostData, SeriesInfo } from "../types";
@@ -30,6 +30,12 @@ export function tagIntersectionSize(a: string[], b: string[]): number {
   for (const t of b) if (set.has(t.toLowerCase())) count++;
   return count;
 }
+
+/** 목록 한 줄과 주제별 글 수에 필요한 값. 목록 화면이 모든 글을 읽으므로 본문과 요약은 담지 않는다. */
+export type PostListRow = Pick<PostData, "title" | "path" | "category"> & {
+  categories: string[];
+  createdAt: Date;
+};
 
 export class PostRepository extends BaseRepository {
   async getPostsByCategory(category: string): Promise<PostData[]> {
@@ -292,6 +298,21 @@ export class PostRepository extends BaseRepository {
       .where(eq(posts.isActive, true));
   }
 
+  /** 모든 활성 글을 쓴 날짜의 역순으로 돌려준다. */
+  async getAllPostsForList(): Promise<PostListRow[]> {
+    return this.db
+      .select({
+        title: posts.title,
+        path: posts.path,
+        category: posts.category,
+        categories: posts.categories,
+        createdAt: posts.createdAt,
+      })
+      .from(posts)
+      .where(eq(posts.isActive, true))
+      .orderBy(desc(posts.createdAt), desc(posts.id));
+  }
+
   async getPostsByPaths(paths: string[]): Promise<PostData[]> {
     if (paths.length === 0) return [];
     const result = await this.db
@@ -311,21 +332,47 @@ export class PostRepository extends BaseRepository {
     return result.map((p) => ({ ...p, folders: p.folders || [] }));
   }
 
-  async getAllPostsForSidebar(): Promise<{ path: string; title: string }[]> {
-    const result = await this.db
-      .select({ path: posts.path, title: posts.title })
-      .from(posts)
-      .where(eq(posts.isActive, true))
-      .orderBy(posts.path);
-    return result;
+  async searchPosts(query: string, limit: number = 20): Promise<PostData[]> {
+    const result = await this.findMatches(query, (condition, order) =>
+      this.db
+        .select({
+          title: posts.title,
+          path: posts.path,
+          slug: posts.slug,
+          category: posts.category,
+          categories: posts.categories,
+          subcategory: posts.subcategory,
+          folders: posts.folders,
+          description: posts.description,
+        })
+        .from(posts)
+        .where(condition)
+        .orderBy(order)
+        .limit(limit),
+    );
+
+    return result.map((p) => ({
+      ...p,
+      folders: p.folders || [],
+    }));
   }
 
-  async searchPosts(query: string, limit: number = 20): Promise<PostData[]> {
-    if (!query.trim()) {
-      return [];
-    }
+  /** 검색어에 맞는 모든 글의 경로. 글 목록이 자기 글 가운데 맞는 것만 남기는 데 쓰므로 순서와 개수를 정하지 않는다. */
+  async searchPostPaths(query: string): Promise<string[]> {
+    const result = await this.findMatches(query, (condition) =>
+      this.db.select({ path: posts.path }).from(posts).where(condition),
+    );
+    return result.map(({ path }) => path);
+  }
 
+  /** 검색 인덱스로 찾고, 인덱스가 놓치는 검색어이거나 질의가 실패하면 LIKE 로 찾는다. */
+  private async findMatches<T>(
+    query: string,
+    select: (condition: SQL | undefined, order: SQL) => PromiseLike<T[]>,
+  ): Promise<T[]> {
     const searchQuery = query.trim();
+    if (!searchQuery) return [];
+
     const words = searchQuery.split(/\s+/);
     const useFulltextSearch =
       (env.USE_FULLTEXT_SEARCH ?? "true") !== "false" && canUseFulltextSearch(words);
@@ -334,40 +381,8 @@ export class PostRepository extends BaseRepository {
     if (useFulltextSearch) {
       try {
         const fulltextQuery = words.map((word) => `+${word}*`).join(" ");
-
-        const result = await this.db
-          .select({
-            title: posts.title,
-            path: posts.path,
-            slug: posts.slug,
-            category: posts.category,
-            categories: posts.categories,
-            subcategory: posts.subcategory,
-            folders: posts.folders,
-            description: posts.description,
-          })
-          .from(posts)
-          .where(
-            and(
-              eq(posts.isActive, true),
-              sql`MATCH(title, content, description) AGAINST(${fulltextQuery} IN BOOLEAN MODE)`,
-            ),
-          )
-          .orderBy(
-            sql`MATCH(title, content, description) AGAINST(${fulltextQuery} IN BOOLEAN MODE) DESC`,
-          )
-          .limit(limit);
-
-        return result.map((p) => ({
-          title: p.title,
-          path: p.path,
-          slug: p.slug,
-          category: p.category,
-          categories: p.categories,
-          subcategory: p.subcategory,
-          folders: p.folders || [],
-          description: p.description,
-        }));
+        const match = sql`MATCH(title, content, description) AGAINST(${fulltextQuery} IN BOOLEAN MODE)`;
+        return await select(and(eq(posts.isActive, true), match), sql`${match} DESC`);
       } catch (error) {
         log.warn({ err: error instanceof Error ? error : new Error(String(error)) }, "FULLTEXT search failed, falling back to LIKE search");
       }
@@ -382,29 +397,7 @@ export class PostRepository extends BaseRepository {
         like(posts.description, searchTerm),
       );
     });
-
-    const result = await this.db
-      .select({
-        title: posts.title,
-        path: posts.path,
-        slug: posts.slug,
-        category: posts.category,
-        categories: posts.categories,
-        subcategory: posts.subcategory,
-        folders: posts.folders,
-        description: posts.description,
-      })
-      .from(posts)
-      .where(
-        and(eq(posts.isActive, true), ...wordConditions),
-      )
-      .orderBy(desc(posts.updatedAt))
-      .limit(limit);
-
-    return result.map((p) => ({
-      ...p,
-      folders: p.folders || [],
-    }));
+    return select(and(eq(posts.isActive, true), ...wordConditions), desc(posts.updatedAt));
   }
 
   /** 활성 글을 내렸으면 true. 글이 없거나 이미 내려가 있으면 false. */
@@ -427,23 +420,16 @@ export class PostRepository extends BaseRepository {
     return result[0].affectedRows;
   }
 
-  async getPostsByTag(
-    tag: string,
-    { limit = 50, offset = 0 }: { limit?: number; offset?: number } = {},
-  ): Promise<PostData[]> {
+  /** 태그가 달린 모든 활성 글을 쓴 날짜의 역순으로 돌려준다. */
+  async getPostsByTag(tag: string): Promise<PostListRow[]> {
     const normalized = tag.trim().toLowerCase();
-    const result = await this.db
+    return this.db
       .select({
         title: posts.title,
         path: posts.path,
-        slug: posts.slug,
         category: posts.category,
-        subcategory: posts.subcategory,
-        folders: posts.folders,
-        description: posts.description,
-        thumbnailUrl: posts.thumbnailUrl,
+        categories: posts.categories,
         createdAt: posts.createdAt,
-        updatedAt: posts.updatedAt,
       })
       .from(posts)
       .where(
@@ -452,10 +438,7 @@ export class PostRepository extends BaseRepository {
           sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`,
         ),
       )
-      .orderBy(desc(posts.createdAt))
-      .limit(limit)
-      .offset(offset);
-    return result.map((p) => ({ ...p, folders: p.folders || [] }));
+      .orderBy(desc(posts.createdAt), desc(posts.id));
   }
 
   async getCrossCategoryPosts(folderPath: string): Promise<PostData[]> {
@@ -746,7 +729,9 @@ export class PostRepository extends BaseRepository {
     }
   }
 
-  async getAllSeries(limit?: number): Promise<SeriesInfo[]> {
+  async getAllSeries(
+    limit?: number,
+  ): Promise<Array<SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> }>> {
     const baseQuery = this.db
       .select({
         series: posts.series,
@@ -774,6 +759,7 @@ export class PostRepository extends BaseRepository {
         category: posts.category,
         slug: posts.slug,
         path: posts.path,
+        thumbnailUrl: posts.thumbnailUrl,
         series: posts.series,
         seriesOrder: posts.seriesOrder,
       })
@@ -804,6 +790,7 @@ export class PostRepository extends BaseRepository {
             category: first.category,
             slug: first.slug,
             path: first.path,
+            thumbnailUrl: first.thumbnailUrl,
           },
         },
       ];

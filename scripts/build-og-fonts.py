@@ -1,108 +1,66 @@
 #!/usr/bin/env python3
-"""
-Noto Sans KR Bold를 OG 이미지용으로 subset.
-- 대상: Unicode Hangul Syllables 블록 전체 (U+AC00-D7A3, 11,172자) + Basic Latin (U+0020-U+007E) + 일반 구두점
-- 결과:
-    public/fonts/NotoSansKR-Bold-subset.ttf    (next/og ImageResponse용 — woff2 미지원)
+"""공유 이미지용 글꼴을 public/fonts/web/ 의 화면 글꼴에서 만든다.
 
-의존성: pip install fonttools
+화면 글꼴은 여러 조각의 woff2 인데 next/og 는 woff2 를 읽지 못한다. 필요한 굵기의 조각을 합쳐 woff 로 저장한다.
+줄을 서버가 직접 나누므로 글자 폭도 src/lib/og/font-widths.json 에 함께 적는다.
+화면 글꼴을 다시 만들면 이 파일도 다시 실행한다.
+
+준비: pip install fonttools brotli
+실행: python3 scripts/build-og-fonts.py
 """
+import io
 import json
-import sys
-import tempfile
-import urllib.request
-import zipfile
 from pathlib import Path
 
-UNICODE_RANGE = "U+0020-007E,U+AC00-D7A3,U+2010-2026,U+3000-303F,U+FF00-FFEF"
-OUTPUT_TTF = Path("public/fonts/NotoSansKR-Bold-subset.ttf")
-RELEASES_API = "https://api.github.com/repos/notofonts/noto-cjk/releases"
-KNOWN_FONT_URL = "https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/06_NotoSansCJKkr.zip"
-MAX_SIZE_BYTES = 2097152  # 2MB
+from fontTools import merge, subset
+from fontTools.ttLib import TTFont
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB_DIR = ROOT / "public/fonts/web"
+OG_DIR = ROOT / "public/fonts/og"
+WIDTHS_FILE = ROOT / "src/lib/og/font-widths.json"
+
+# (이름, 합칠 조각, 만들 파일)
+FACES = [
+    ("serif", "fos-serif-600-*.woff2", "fos-serif-700.woff"),
+    ("sans", "fos-sans-500-*.woff2", "fos-sans-500.woff"),
+]
+HANGUL = range(0xAC00, 0xD7A4)
+
+
+def plain(path: Path) -> io.BytesIO:
+    """자간과 합자 표를 뺀다. 그래야 글자 폭의 합이 실제로 그려지는 폭과 같다."""
+    font = TTFont(path)
+    options = subset.Options(layout_features=[], hinting=False, name_IDs=[0, 1, 2, 4, 6, 13, 14], notdef_outline=True)
+    options.drop_tables += ["GSUB", "GPOS", "GDEF", "BASE", "STAT", "gasp"]
+    tool = subset.Subsetter(options)
+    tool.populate(unicodes=font.getBestCmap())
+    tool.subset(font)
+    font.flavor = None
+    buffer = io.BytesIO()
+    font.save(buffer)
+    buffer.seek(0)
+    return buffer
 
 
 def main() -> None:
-    OUTPUT_TTF.parent.mkdir(parents=True, exist_ok=True)
+    OG_DIR.mkdir(parents=True, exist_ok=True)
+    widths = {}
+    for name, pattern, output in FACES:
+        slices = sorted(WEB_DIR.glob(pattern))
+        font = merge.Merger().merge([plain(path) for path in slices])
+        font.recalcTimestamp = False
+        # 만든 시각을 원본에 맞춰 같은 입력이면 같은 파일이 나오게 한다
+        font["head"].created = font["head"].modified = TTFont(slices[0])["head"].created
+        font.flavor = "woff"
+        font.save(OG_DIR / output)
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        font_path = download_font(tmpdir)
-        subset_font(font_path, OUTPUT_TTF, flavor=None)
-
-    size = OUTPUT_TTF.stat().st_size
-    print(f"subset size (ttf): {size}")
-
-    if size > MAX_SIZE_BYTES:
-        print(f"ERROR: file size {size} exceeds limit {MAX_SIZE_BYTES}", file=sys.stderr)
-        sys.exit(1)
-
-
-def find_kr_font_url() -> tuple[str, str]:
-    req = urllib.request.Request(
-        RELEASES_API + "?per_page=5",
-        headers={"User-Agent": "build-og-fonts-script/1.0"},
-    )
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        releases = json.loads(resp.read())
-
-    for release in releases:
-        for asset in release.get("assets", []):
-            name: str = asset["name"]
-            if ("NotoSansCJKkr" in name or ("kr" in name.lower() and "Sans" in name)) and name.endswith(".zip"):
-                return asset["browser_download_url"], name
-
-    return KNOWN_FONT_URL, "06_NotoSansCJKkr.zip"
-
-
-def download_font(tmpdir: str) -> Path:
-    print("Downloading font from noto-cjk releases...", file=sys.stderr)
-
-    try:
-        url, filename = find_kr_font_url()
-    except Exception as e:
-        print(f"GitHub API lookup failed ({e}), using known URL", file=sys.stderr)
-        url, filename = KNOWN_FONT_URL, "06_NotoSansCJKkr.zip"
-
-    dest = Path(tmpdir) / filename
-    print(f"Fetching: {url}", file=sys.stderr)
-    urllib.request.urlretrieve(url, dest)
-
-    if filename.endswith(".zip"):
-        return extract_bold_otf(dest, tmpdir)
-    return dest
-
-
-def extract_bold_otf(zip_path: Path, tmpdir: str) -> Path:
-    with zipfile.ZipFile(zip_path) as zf:
-        names = zf.namelist()
-        target = next(
-            (n for n in names if "Bold" in n and (n.endswith(".otf") or n.endswith(".ttf"))),
-            None,
-        )
-        if target is None:
-            target = next((n for n in names if n.endswith(".otf") or n.endswith(".ttf")), None)
-        if target is None:
-            raise RuntimeError(f"No OTF/TTF found in zip. Contents: {names[:10]}")
-
-        print(f"Extracting: {target}", file=sys.stderr)
-        zf.extract(target, tmpdir)
-        return Path(tmpdir) / target
-
-
-def subset_font(font_path: Path, output_path: Path, flavor: str | None = "woff2") -> None:
-    from fontTools.subset import main as pyftsubset  # type: ignore[import-untyped]
-
-    args = [
-        str(font_path),
-        f"--unicodes={UNICODE_RANGE}",
-        f"--output-file={output_path}",
-        "--layout-features=*",
-        "--no-hinting",
-        "--desubroutinize",
-    ]
-    if flavor:
-        args.append(f"--flavor={flavor}")
-    print(f"Running pyftsubset ({flavor or 'ttf'}) with unicode range: {UNICODE_RANGE}", file=sys.stderr)
-    pyftsubset(args)
+        advance = {code: font["hmtx"][glyph][0] / font["head"].unitsPerEm for code, glyph in font.getBestCmap().items()}
+        (hangul,) = {width for code, width in advance.items() if code in HANGUL}
+        chars = {chr(code): width for code, width in sorted(advance.items()) if code not in HANGUL}
+        widths[name] = {"hangul": hangul, "chars": chars}
+        print(f"{output}: {len(advance)}자, {(OG_DIR / output).stat().st_size / 1024:.1f}KB")
+    WIDTHS_FILE.write_text(json.dumps(widths, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ export function AdminSignOutButton() {
       <Button type="button" variant="outline" size="lg" disabled={pending} onClick={signOut} aria-describedby="admin-signout-status">
         {pending ? "로그아웃 중…" : "로그아웃"}
       </Button>
-      <p id="admin-signout-status" role="status" aria-live="polite" className="min-h-6 text-sm text-[var(--color-fg-secondary)]">{message}</p>
+      <p id="admin-signout-status" role="status" aria-live="polite" className="min-h-6 text-sm text-mut">{message}</p>
     </div>
   );
 }

@@ -91,7 +91,7 @@ export function GlossaryTooltip({
     >
       <abbr
         ref={triggerRef}
-        className="cursor-help decoration-dotted underline underline-offset-4"
+        className="cursor-help"
         title={title}
         tabIndex={0}
         aria-describedby={open ? tooltipId : undefined}
@@ -108,14 +108,14 @@ export function GlossaryTooltip({
           // 간격을 margin 으로 두면 마우스가 지나는 순간 닫혀 안의 링크를 누를 수 없다.
           className="absolute bottom-full z-50 w-72 max-w-[calc(100vw-2rem)] pb-2"
         >
-          <span className="block rounded-lg border border-gray-200 bg-white p-3 text-left text-sm font-normal not-italic text-gray-900 shadow-lg dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
+          <span className="block border border-line border-l-4 border-l-amber bg-bg px-4 py-3 text-left text-[15px] leading-[1.6] font-normal text-ink">
             <span className="block font-semibold">
               {term}
               {fullName && <span className="ml-1 font-normal">({fullName})</span>}
             </span>
-            <span className="mt-1 block leading-5">{summary}</span>
+            <span className="mt-1 block text-mut">{summary}</span>
             <a
-              className="mt-2 inline-block text-blue-600 hover:underline dark:text-blue-400"
+              className="mt-2 inline-block text-link underline underline-offset-[5px]"
               href={`/glossary#${encodeURIComponent(id)}`}
             >
               용어집에서 보기

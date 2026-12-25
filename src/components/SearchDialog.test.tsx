@@ -101,6 +101,17 @@ describe("SearchDialog", () => {
     expect(selectedTitle()).toContain("react 둘째 글");
   });
 
+  it("닫았다가 다시 열면 앞서 찾던 낱말이 골라져 있어 바로 새 낱말을 칠 수 있다", () => {
+    const { rerender } = render(<SearchDialog isOpen onClose={vi.fn()} />);
+    type("인덱스");
+    rerender(<SearchDialog isOpen={false} onClose={vi.fn()} />);
+    rerender(<SearchDialog isOpen onClose={vi.fn()} />);
+
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    expect(input.value).toBe("인덱스");
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
+  });
+
   it("검색을 마치기 전에는 결과가 없다고 안내하지 않는다", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(createResponse()));
     render(<SearchDialog isOpen onClose={vi.fn()} />);

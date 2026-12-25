@@ -76,8 +76,8 @@ sequenceDiagram
 | 동기화 순서와 실패 처리 | [콘텐츠 동기화 설계](./features/content-sync/design.md) |
 | 본문을 화면으로 바꾸는 순서 | [마크다운 렌더링 설계](./features/markdown-rendering/design.md) |
 | 용어 도움말과 용어집 | [용어집 설계](./features/glossary/design.md) |
-| 최신 글과 인기 글 이어 보기 | [글 목록 탐색 설계](./features/post-list-browsing/design.md) |
-| 카드와 대표 이미지 선택 | [글 카드 설계](./features/post-cards/design.md) |
+| 달별 목록과 낱말로 찾기, 인기 글 이어 보기 | [글 목록 탐색 설계](./features/post-list-browsing/design.md) |
+| 목록의 그림과 대표 이미지 선택 | [글 카드 설계](./features/post-cards/design.md) |
 | 글 검색 | [글 검색 설계](./features/post-search/design.md) |
 | 로그인, 로그아웃, 세션 확인 | [관리자 인증 설계](./features/admin-auth/design.md#로그인과-세션-흐름) |
 | 학습자료 화면과 저장 | [학습자료 설계](./features/study-library/design.md) |

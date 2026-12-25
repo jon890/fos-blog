@@ -13,20 +13,12 @@ const fixture = vi.hoisted(() => ({
 vi.mock("@/env", () => fixture);
 vi.mock("server-only", () => ({}));
 vi.mock("@/infra/db/repositories", () => ({ getRepositories: vi.fn() }));
-vi.mock("geist/font/sans", () => ({ GeistSans: { variable: "font-sans" } }));
-vi.mock("geist/font/mono", () => ({ GeistMono: { variable: "font-mono" } }));
 vi.mock("sonner", () => ({ Toaster: () => <div data-testid="toaster" /> }));
 vi.mock("@/components/ThemeProvider", () => ({
   ThemeProvider: ({ children }: { children: ReactNode }) => <div data-testid="theme">{children}</div>,
 }));
-vi.mock("@/components/SidebarContext", () => ({
-  SidebarProvider: ({ children }: { children: ReactNode }) => <div data-testid="sidebar-provider">{children}</div>,
-}));
 vi.mock("@/components/Header", () => ({ Header: () => <header>공개 탐색</header> }));
 vi.mock("@/components/SiteFooter", () => ({ SiteFooter: () => <footer>공개 안내</footer> }));
-vi.mock("@/app/components/FolderSidebarWrapper", () => ({
-  FolderSidebarWrapper: () => <aside>공개 글 목록</aside>,
-}));
 vi.mock("next/script", () => ({
   default: ({ src }: { src: string }) => <script src={src} />,
 }));
@@ -34,6 +26,9 @@ vi.mock("next/script", () => ({
 import RootLayout, { metadata as rootMetadata } from "./layout";
 import BlogLayout, { metadata as blogMetadata } from "./(blog)/layout";
 import { metadata as notFoundMetadata } from "./not-found";
+import { PRELOAD_FONTS } from "./fonts/preload";
+import { SITE } from "@/lib/site";
+import { getRepositories } from "@/infra/db/repositories";
 
 const adsSelector = 'script[src*="googlesyndication"], meta[name="google-adsense-account"], ins.adsbygoogle';
 
@@ -53,25 +48,33 @@ describe("공개 레이아웃 분리", () => {
     const dom = parseLayout(<p>공통 화면</p>);
 
     expect(dom.documentElement.lang).toBe("ko");
-    expect(dom.body.className).toBe("font-sans font-mono");
+    const preloaded = [...dom.querySelectorAll('link[rel="preload"][as="font"]')];
+    expect(preloaded.map((link) => link.getAttribute("href"))).toEqual([...PRELOAD_FONTS]);
+    // crossorigin 이 없으면 브라우저가 미리 받은 글꼴을 버리고 한 번 더 받는다
+    expect(preloaded.every((link) => link.hasAttribute("crossorigin"))).toBe(true);
     expect(dom.querySelector('[data-testid="theme"]')?.textContent).toBe("공통 화면");
     expect(dom.querySelector('[data-testid="toaster"]')).not.toBeNull();
-    expect(dom.querySelector("header, aside, footer, [data-testid=sidebar-provider]")).toBeNull();
+    expect(dom.querySelector("header, footer")).toBeNull();
     expect(dom.querySelectorAll(adsSelector)).toHaveLength(0);
   });
 
-  it("공개 화면만 탐색·사이드바·푸터와 설정된 광고를 렌더링한다", () => {
+  it("공개 화면만 탐색·푸터와 설정된 광고를 렌더링한다", () => {
     const dom = parseLayout(<BlogLayout><p>공개 본문</p></BlogLayout>);
 
     expect(dom.querySelector("header")?.textContent).toBe("공개 탐색");
-    expect(dom.querySelector("aside")?.textContent).toBe("공개 글 목록");
     expect(dom.querySelector("footer")?.textContent).toBe("공개 안내");
     expect(dom.querySelector("main")?.textContent).toBe("공개 본문");
-    expect(dom.querySelector('[data-testid="sidebar-provider"]')).not.toBeNull();
     expect(dom.querySelector('meta[name="google-adsense-account"]')?.getAttribute("content")).toBe("ca-pub-layout-fixture");
     expect(dom.querySelector('script[src*="googlesyndication"]')?.getAttribute("src")).toBe(
       "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-layout-fixture",
     );
+  });
+
+  it("공개 레이아웃은 글을 조회하지 않아 DB 가 꺼져도 화면을 막지 않는다", () => {
+    const dom = parseLayout(<BlogLayout><p>공개 본문</p></BlogLayout>);
+
+    expect(dom.querySelector("main")?.textContent).toBe("공개 본문");
+    expect(getRepositories).not.toHaveBeenCalled();
   });
 
   it("광고 설정이 없으면 공개 화면에서도 광고를 생략한다", () => {
@@ -88,8 +91,9 @@ describe("공개 레이아웃 분리", () => {
     expect(blogMetadata.robots).toMatchObject({ index: true, follow: true });
     expect(blogMetadata.openGraph).toMatchObject({
       url: "https://example.test",
-      images: [{ url: "https://example.test/og-default.png", width: 1200, height: 630, alt: "FOS Study — 개발 학습 블로그" }],
+      images: [{ url: "https://example.test/opengraph-image", width: 1200, height: 630, alt: SITE.title }],
     });
+    expect(blogMetadata.twitter).toMatchObject({ images: ["https://example.test/opengraph-image"] });
     expect(rootMetadata.robots).toEqual({ index: false, follow: false });
     expect(rootMetadata.alternates).toBeNull();
     expect(rootMetadata.openGraph).toEqual({ images: [] });
@@ -105,7 +109,7 @@ describe("공개 레이아웃 분리", () => {
     const { metadata: categoriesMetadata } = await import("./(blog)/categories/page");
 
     expect(homeMetadata.openGraph).toMatchObject({
-      title: "FOS Study - 개발 학습 블로그",
+      title: SITE.title,
       url: "https://example.test",
       images: [{ url: "https://example.test/opengraph-image", width: 1200, height: 630 }],
     });

@@ -1,21 +1,10 @@
 import { NextRequest } from "next/server";
-import { ImageResponse } from "next/og";
 import logger from "@/lib/logger";
 import { decodePathSegment } from "@/lib/path-utils";
 import { getRepositories } from "@/infra/db/repositories";
-import { getCategoryIcon } from "@/infra/db/constants";
-import {
-  OG_WIDTH,
-  OG_HEIGHT,
-  OG_COLORS,
-  OG_LAYOUT,
-  loadOgFont,
-  loadOgLogoDataUrl,
-  getCategoryHex,
-  hexWithAlpha,
-  ogQueryFailedResponse,
-} from "@/lib/og";
-import type { FolderContentsResult } from "@/infra/db/types";
+import { getTopic, topicKeyOf } from "@/lib/category-meta";
+import { ogQueryFailedResponse } from "@/lib/og";
+import { fullCover, renderShareImage } from "@/lib/og/share-image";
 
 export const runtime = "nodejs";
 export const revalidate = 60;
@@ -32,148 +21,53 @@ export async function GET(
     return new Response("Not Found", { status: 404 });
   }
   const folderPath = decoded.join("/");
-  const current = decoded[decoded.length - 1];
-  const breadcrumb = decoded.join(" > ");
 
-  let font: ArrayBuffer | null = null;
-  let logo: string | null = null;
-  const [fontResult, logoResult] = await Promise.allSettled([
-    loadOgFont(),
-    loadOgLogoDataUrl(),
-  ]);
-  font = fontResult.status === "fulfilled" ? fontResult.value : null;
-  logo = logoResult.status === "fulfilled" ? logoResult.value : null;
-  if (fontResult.status === "rejected") {
-    log.warn(
-      {
-        component: "og-category",
-        operation: "loadFont",
-        err: fontResult.reason instanceof Error ? fontResult.reason : new Error(String(fontResult.reason)),
-      },
-      "font load failed"
-    );
-  }
-  if (logoResult.status === "rejected") {
-    log.warn(
-      {
-        component: "og-category",
-        operation: "loadLogo",
-        err: logoResult.reason instanceof Error ? logoResult.reason : new Error(String(logoResult.reason)),
-      },
-      "logo load failed"
-    );
-  }
-
-  let contents: FolderContentsResult;
+  let postCount: number;
   try {
-    const { folder } = getRepositories();
-    contents = await folder.getFolderContents(folderPath);
+    const { folder, post } = getRepositories();
+    const [contents, crossPosts] = await Promise.all([
+      folder.getFolderContents(folderPath),
+      post.getCrossCategoryPosts(folderPath),
+    ]);
+    // 주제 화면이 보이는 글과 같게, 하위 폴더의 글과 이 폴더를 함께 적은 다른 폴더의 글까지 센다.
+    const inSubfolders = contents.folders.reduce((sum, { count = 0 }) => sum + count, 0);
+    postCount = contents.posts.length + inSubfolders + crossPosts.length;
   } catch (e) {
     log.warn(
       {
         component: "og-category",
-        operation: "getFolderContents",
+        operation: "countPosts",
         folderPath,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "folder contents fetch failed"
+      "folder posts fetch failed"
     );
     return ogQueryFailedResponse();
   }
 
-  const icon = getCategoryIcon(folderPath);
-  const categoryHex = getCategoryHex(folderPath);
+  const topic = getTopic(folderPath);
+  // 주제 화면처럼 주제의 첫 화면만 주제 이름과 설명을 쓰고, 나머지는 폴더 이름을 쓴다.
+  const isTopicPage = decoded.length === 1 && topicKeyOf(folderPath) !== "etc";
+  const countLabel = `글 ${postCount.toLocaleString("ko")}편`;
 
   try {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            alignItems: "flex-start",
-            background: OG_COLORS.bgBase,
-            padding: OG_LAYOUT.padding,
-            position: "relative",
-          }}
-        >
-          {/* 상단 brand teal 띠 */}
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: OG_LAYOUT.brandBarHeight,
-              background: OG_COLORS.brand,
-            }}
-          />
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              background: hexWithAlpha(categoryHex, 0.12),
-              border: `1px solid ${hexWithAlpha(categoryHex, 0.3)}`,
-              borderRadius: 24,
-              padding: "8px 20px",
-              fontSize: 24,
-              color: categoryHex,
-              marginBottom: 28,
-            }}
-          >
-            {icon} {current}
-          </div>
-          <div
-            style={{
-              fontSize: 72,
-              fontWeight: 700,
-              color: OG_COLORS.textPrimary,
-              lineHeight: 1.1,
-              marginBottom: 24,
-            }}
-          >
-            {breadcrumb}
-          </div>
-          <div
-            style={{
-              fontSize: 32,
-              color: OG_COLORS.textSecondary,
-            }}
-          >
-            {`${current} — 글 ${contents.posts.length}개 정리 모음`}
-          </div>
-          {logo && (
-            <img
-              src={logo}
-              width={OG_LAYOUT.logoSize}
-              height={OG_LAYOUT.logoSize}
-              alt="FOS Study"
-              style={{
-                position: "absolute",
-                bottom: OG_LAYOUT.logoBottom,
-                left: OG_LAYOUT.logoLeft,
-                borderRadius: OG_LAYOUT.logoBorderRadius,
-              }}
-            />
-          )}
-        </div>
-      ),
-      {
-        width: OG_WIDTH,
-        height: OG_HEIGHT,
-        fonts: font
-          ? [{ name: "Pretendard", data: font, weight: 700, style: "normal" }]
-          : [],
-      }
-    );
+    return await renderShareImage({
+      title: isTopicPage ? topic.name : decoded[decoded.length - 1],
+      description: isTopicPage ? topic.description : undefined,
+      meta: isTopicPage ? [countLabel] : [topic.name, countLabel],
+      background: topic.color,
+      draw: fullCover({
+        title: "",
+        path: folderPath.toLowerCase(),
+        background: topic.color,
+        topicScene: topic.scene,
+      }),
+    });
   } catch (e) {
     log.error(
       {
         component: "og-category",
-        operation: "ImageResponse",
+        operation: "renderShareImage",
         folderPath,
         err: e instanceof Error ? e : new Error(String(e)),
       },

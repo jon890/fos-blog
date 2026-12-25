@@ -1,45 +1,34 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import type { SeriesInfo } from "@/infra/db/types";
-import { getCategoryColor, getCategoryLabel } from "@/lib/category-meta";
-import { formatDate } from "@/lib/date-utils";
+
+import type { PostData, SeriesInfo } from "@/infra/db/types";
 import { seriesHref } from "@/lib/path-utils";
+import { getSeriesDescription } from "@/lib/site";
+import { PostArt } from "./lists/PostArt";
 
 interface SeriesCardProps {
-  series: SeriesInfo;
+  series: SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> };
 }
 
+/** 시리즈 하나. 그림은 첫 글의 그림이다. 홈과 시리즈 목록이 함께 쓴다. */
 export function SeriesCard({ series }: SeriesCardProps) {
-  const catColor = getCategoryColor(series.firstPost.category);
-  const label = getCategoryLabel(series.firstPost.category);
-  const inlineStyle = { "--cat-color": catColor } as CSSProperties;
+  const { firstPost, name, postCount } = series;
+  const description = getSeriesDescription(name);
 
   return (
-    <Link
-      href={seriesHref(series.name)}
-      style={inlineStyle}
-      className="group flex flex-col overflow-hidden rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] transition-[border-color,transform] duration-[var(--duration-default)] ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-[var(--color-border-strong)] motion-reduce:transform-none motion-reduce:transition-none"
-    >
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.06em]">
-          <span className="flex items-center gap-2" style={{ color: "var(--cat-color)" }}>
-            <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-            <span>{label}</span>
-          </span>
-          <span className="text-[var(--color-fg-muted)]">{series.postCount} posts</span>
-        </div>
-        <h3 className="text-[17px] font-medium leading-snug tracking-tight text-[var(--color-fg-primary)] line-clamp-2">
-          {series.name}
-        </h3>
-        {series.firstPost.description && (
-          <p className="line-clamp-2 text-[13px] leading-relaxed text-[var(--color-fg-secondary)]">
-            {series.firstPost.description}
-          </p>
-        )}
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--color-border-subtle)] pt-3 font-mono text-[11px] text-[var(--color-fg-muted)]">
-          <span>{formatDate(series.latestUpdatedAt)}</span>
-        </div>
+    <Link href={seriesHref(name)} className="group block">
+      <div className="relative aspect-[1.75] overflow-hidden bg-soft">
+        <PostArt
+          path={firstPost.path}
+          title={firstPost.title}
+          thumbnailUrl={firstPost.thumbnailUrl}
+          sizes="(max-width: 600px) 100vw, (max-width: 899px) 50vw, 376px"
+        />
       </div>
+      <h3 className="mt-4 text-[21px] leading-[1.46] decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
+        {name}
+      </h3>
+      {description && <p className="mt-2 text-[16px] leading-[1.65] text-mut">{description}</p>}
+      <p className="mt-2 text-[15px] font-semibold">모두 {postCount}편</p>
     </Link>
   );
 }

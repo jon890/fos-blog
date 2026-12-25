@@ -1,56 +1,37 @@
-import { formatDate } from "@/lib/date-utils";
-import { formatRelativeTime } from "@/lib/format-time";
+import type { ReactNode } from "react";
+
+import { PostDate } from "@/components/ui/post-date";
 
 interface SiteStatsProps {
   postCount: number;
   categoryCount: number;
+  /** 활성 글 가운데 가장 늦은 수정 시각. 글이 없으면 null */
   lastSyncAt: Date | null;
 }
 
-export function SiteStats({ postCount, categoryCount, lastSyncAt }: SiteStatsProps) {
+function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="ab-stats">
-      <div className="ab-card ab-stat">
-        <div className="ab-stat-eyebrow">
-          <span>POSTS</span>
-          <span className="right">total</span>
-        </div>
-        <div className="ab-stat-num">
-          {postCount}
-          <span className="unit">posts</span>
-        </div>
-        <div className="ab-stat-sub">{categoryCount} categories</div>
-      </div>
-
-      <div className="ab-card ab-stat">
-        <div className="ab-stat-eyebrow">
-          <span>CATEGORIES</span>
-          <span className="right">active</span>
-        </div>
-        <div className="ab-stat-num">
-          {categoryCount}
-          <span className="unit">paths</span>
-        </div>
-        <div className="ab-stat-sub">distinct category</div>
-      </div>
-
-      <div className="ab-card ab-stat">
-        <div className="ab-stat-eyebrow">
-          <span>LAST SYNC</span>
-          <span className="right">db</span>
-        </div>
-        <div className="ab-stat-num">
-          {lastSyncAt ? formatRelativeTime(lastSyncAt) : "—"}
-        </div>
-        <div className="ab-stat-sub">
-          <span className="pulse" />
-          <span>
-            {lastSyncAt
-              ? formatDate(lastSyncAt).replaceAll(".", "-")
-              : "no sync yet"}
-          </span>
-        </div>
-      </div>
+    <div>
+      <dt className="text-[16px] text-mut">{label}</dt>
+      <dd className="mt-1 font-serif text-[30px] leading-[1.35] font-bold tracking-[-0.022em] phone:text-[26px]">
+        {children}
+      </dd>
     </div>
+  );
+}
+
+export function SiteStats({ postCount, categoryCount, lastSyncAt }: SiteStatsProps) {
+  if (postCount === 0) return <p className="text-mut">아직 올라온 글이 없습니다.</p>;
+
+  return (
+    <dl className="flex flex-wrap gap-x-16 gap-y-6">
+      <Stat label="지금까지 쓴 글">{postCount.toLocaleString("ko")}편</Stat>
+      <Stat label="글을 나눈 폴더">{categoryCount.toLocaleString("ko")}개</Stat>
+      {lastSyncAt && (
+        <Stat label="마지막으로 글을 고친 날">
+          <PostDate value={lastSyncAt} />
+        </Stat>
+      )}
+    </dl>
   );
 }

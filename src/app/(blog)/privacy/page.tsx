@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { env } from "@/env";
+import { PAGES, shareTitle } from "@/lib/site";
+import { SectionTitle } from "@/components/ui/section-title";
+import { Wrap } from "@/components/ui/wrap";
 
 export const revalidate = 86400;
 
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  title: "개인정보처리방침",
-  description: "FOS Study 블로그의 개인정보처리방침을 안내합니다.",
+  title: PAGES.privacy.title,
+  description: PAGES.privacy.description,
   alternates: {
     canonical: `${siteUrl}/privacy`,
   },
@@ -16,19 +19,27 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "개인정보처리방침 | FOS Study",
-    description: "FOS Study 블로그의 개인정보처리방침을 안내합니다.",
+    title: shareTitle(PAGES.privacy.title),
+    description: PAGES.privacy.description,
     url: `${siteUrl}/privacy`,
     type: "website",
   },
 };
 
+/** 본문 모양. 마크다운이 아니라 직접 쓴 HTML 이라 markdown.css 를 쓰지 않는다. */
+const BODY = [
+  "mt-12 max-w-[720px] text-[18px] leading-[1.88] phone:mt-9 phone:text-[17px]",
+  "[&_h2]:mt-[2.1em] [&_h2]:mb-3 [&_h2]:text-[26px] [&_h2]:leading-[1.42] phone:[&_h2]:text-[23px]",
+  "[&_p+p]:mt-3 [&_strong]:font-semibold",
+  "[&_ul]:mt-3 [&_ul]:list-[square] [&_ul]:space-y-2 [&_ul]:pl-5 [&_li]:marker:text-mut",
+  "[&_a]:text-link [&_a]:underline [&_a]:underline-offset-[5px]",
+].join(" ");
+
 export default function PrivacyPage() {
   return (
-    <div className="container mx-auto px-4 py-6 md:py-12">
-      <article className="prose prose-gray dark:prose-invert max-w-3xl mx-auto">
-        <h1>개인정보처리방침</h1>
-
+    <Wrap className="pt-16 phone:pt-10">
+      <SectionTitle size="page">개인정보처리방침</SectionTitle>
+      <article className={BODY}>
         <h2>1. 수집하는 정보</h2>
         <p>FOS Study 블로그는 아래의 정보를 수집합니다.</p>
         <ul>
@@ -98,6 +109,6 @@ export default function PrivacyPage() {
           <li>2026-04-24: 최초 게시</li>
         </ul>
       </article>
-    </div>
+    </Wrap>
   );
 }

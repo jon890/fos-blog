@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Users } from "lucide-react";
 
 interface VisitorData {
   totalCount: number;
@@ -31,22 +30,15 @@ export function VisitorCount() {
     fetchVisitorCount();
   }, []);
 
-  if (!data) return null;
-
+  // 수를 받기 전에도 한 줄을 비워 두어 꼬리의 높이가 바뀌지 않게 한다.
   return (
-    <div className="flex items-center justify-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-      <div className="flex items-center gap-1.5">
-        <Users className="w-4 h-4" />
-        <span>
-          전체 <strong className="text-gray-700 dark:text-gray-300">{data.totalCount.toLocaleString()}</strong>
-        </span>
-      </div>
-      <span className="text-gray-300 dark:text-gray-600">|</span>
-      <div>
-        <span>
-          오늘 <strong className="text-gray-700 dark:text-gray-300">{data.todayCount.toLocaleString()}</strong>
-        </span>
-      </div>
-    </div>
+    <p className="min-h-[1.6em] leading-[1.6]">
+      {data && (
+        <>
+          오늘 <b className="font-normal">{data.todayCount.toLocaleString("ko")}</b>명, 지금까지{" "}
+          <b className="font-normal">{data.totalCount.toLocaleString("ko")}</b>명이 다녀갔습니다.
+        </>
+      )}
+    </p>
   );
 }
