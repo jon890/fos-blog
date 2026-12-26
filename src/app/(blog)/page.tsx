@@ -8,6 +8,7 @@ import { SeriesGrid } from "@/components/home/SeriesGrid";
 import { WebsiteJsonLd } from "@/components/JsonLd";
 import { listTopics, postHref } from "@/components/lists/archive";
 import { Wrap } from "@/components/ui/wrap";
+import { VisitReporter } from "@/components/VisitReporter";
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
@@ -78,6 +79,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <VisitReporter pathname="/" />
       <WebsiteJsonLd
         url={siteUrl}
         name="FOS Study"

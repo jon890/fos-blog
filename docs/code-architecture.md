@@ -20,7 +20,7 @@ fos-blog는 GitHub의 마크다운을 MySQL로 동기화해 Next.js App Router�
 | `src/infra/db/` | DB 연결, 스키마, Repository | 화면과 HTTP 규칙 |
 | `src/infra/github/` | GitHub API 호출과 콘텐츠 파일 처리 | 글 저장 순서 결정 |
 | `src/lib/` | 마크다운 전처리, 경로, 날짜, 로깅, 인증 판정 같은 공용 기능 | 화면 조합 |
-| `src/middleware/` | 요청 제한, 서버 액션 검사, 방문 기록의 구현 | API 인증 |
+| `src/middleware/` | 요청 제한, 서버 액션 검사의 구현 | API 인증 |
 | `scripts/` | 마이그레이션과 빌드 보조처럼 따로 실행하는 작업 | 앱이 import하는 코드 |
 | `drizzle/` | 생성한 마이그레이션과 metadata | 직접 고친 생성 SQL |
 

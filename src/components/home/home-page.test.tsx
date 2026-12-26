@@ -30,6 +30,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), notFou
 import FolderPage from "@/app/(blog)/category/[...path]/page";
 import CategoriesPage from "@/app/(blog)/categories/page";
 import HomePage from "@/app/(blog)/page";
+import { VisitReporter } from "@/components/VisitReporter";
 import { SITE } from "@/lib/site";
 
 const createPosts = (count: number) =>
@@ -42,6 +43,12 @@ const createPosts = (count: number) =>
     description: `요약 ${index}`,
     createdAt: new Date(Date.UTC(2026, 11, 20) - index * 86_400_000),
   }));
+
+it("홈을 열면 홈의 방문을 알린다", async () => {
+  mocks.posts = createPosts(1);
+  const home = await HomePage();
+  expect(home?.props.children).toContainEqual(<VisitReporter pathname="/" />);
+});
 
 const renderHome = async () => renderToStaticMarkup(await HomePage());
 

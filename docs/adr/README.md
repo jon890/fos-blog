@@ -45,8 +45,9 @@
 
 ## 보안 & 안정성
 
-- [ADR-015](./015-visit-tracking.md) — 방문 기록 전에 글이 있는지 DB에서 확인하고 `waitUntil`로 응답과 분리
+- [ADR-015](./015-visit-tracking.md) — 방문 기록 전에 글이 있는지 DB에서 확인
 - [ADR-016](./016-rate-limiting.md) — 메모리 기반 요청 제한과 IP·UA 우회 조건의 운영 전제
+- [ADR-041](./041-visit-on-open.md) — 방문은 화면이 열린 뒤 브라우저가 알릴 때 집계
 - [ADR-018](./018-db-migration-auto.md) — DB 마이그레이션 자동화 (컨테이너 부팅 시 drizzle migrator 실행)
 
 ## 디자인 시스템
