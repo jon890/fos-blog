@@ -18,15 +18,25 @@ function getTodayVisitDate(): string {
   return visitDateFormat.format(new Date());
 }
 
+/**
+ * 지금 기록하고 있는 방문. 요청마다 Repository 를 새로 만들어 모듈에 둔다.
+ * visit_logs 에 고유 제약이 없어, 같은 방문이 동시에 오면 모두 "기록 없음"을 보고 겹쳐 센다.
+ */
+const recordingVisits = new Set<string>();
+
 export class VisitRepository extends BaseRepository {
   /**
    * 방문 기록 처리 (한국 시간 하루 1회 IP 기반 중복 방지)
-   * @returns 새로운 방문이면 true, 이미 기록된 방문이면 false
+   * @returns 새로운 방문이면 true, 이미 기록됐거나 같은 방문을 기록하는 중이면 false
    */
   async recordVisit(pagePath: string, ipHash: string): Promise<boolean> {
-    try {
-      const today = getTodayVisitDate();
+    const today = getTodayVisitDate();
+    // DB 처럼 경로의 대소문자를 구분하지 않는다.
+    const visitKey = `${today} ${ipHash} ${pagePath.toLowerCase()}`;
+    if (recordingVisits.has(visitKey)) return false;
+    recordingVisits.add(visitKey);
 
+    try {
       const existing = await this.db
         .select({ id: visitLogs.id })
         .from(visitLogs)
@@ -66,6 +76,8 @@ export class VisitRepository extends BaseRepository {
     } catch (error) {
       log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "방문 기록 실패");
       return false;
+    } finally {
+      recordingVisits.delete(visitKey);
     }
   }
 

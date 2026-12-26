@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { like } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PostRepository } from "@/infra/db/repositories/PostRepository";
+import { posts } from "@/infra/db/schema";
+import { createTestDatabase, migrateTestDatabase } from "@/infra/db/test-utils";
 import { extractDescription } from "@/lib/markdown";
 import { rewriteImagePaths } from "@/infra/github/image-rewrite";
 import {
@@ -28,6 +32,7 @@ function makeMocks() {
     deactivateByIds: vi.fn().mockResolvedValue(0),
     getAllForSync: vi.fn().mockResolvedValue([]),
     getAllWithContent: vi.fn().mockResolvedValue([]),
+    getPostId: vi.fn().mockResolvedValue(null),
     getSyncState: vi.fn().mockResolvedValue(null),
     update: vi.fn().mockResolvedValue(undefined),
   };
@@ -510,6 +515,7 @@ function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
     },
     getAllForSync: async () => rows.map((row) => ({ ...row })),
     getAllWithContent: async () => [],
+    getPostId: async (path) => find(path)?.id ?? null,
     getSyncState: async (path) => {
       const row = find(path);
       return row ? { ...row } : null;
@@ -658,6 +664,233 @@ describe("PostSyncService 글 유실 방지", () => {
     expect(postRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({ title: "소개", categories }),
     );
+  });
+});
+
+/** 폴더와 파일을 가진 GitHub. 값이 Error 인 파일은 조회가 실패한다. */
+function makeGithubFiles(files: Record<string, string | Error>) {
+  const { githubApi } = makeMocks();
+  const shaOf = (content: string | Error) => `sha-${String(content).length}`;
+  vi.mocked(githubApi.getDirectoryContents).mockImplementation(async () =>
+    Object.entries(files).map(([path, content]) => ({
+      name: path.split("/").at(-1) ?? path,
+      path,
+      sha: shaOf(content),
+      type: "file",
+    })),
+  );
+  vi.mocked(githubApi.getFileContent).mockImplementation(async (path) => {
+    const content = files[path];
+    if (content instanceof Error) throw content;
+    return content === undefined ? null : { content, sha: shaOf(content) };
+  });
+  return githubApi;
+}
+
+describe("PostSyncService 중간 실패", () => {
+  const storedPost = (id: number, path: string): StoredPost => ({
+    id,
+    path,
+    slug: path,
+    sha: "old-sha",
+    isActive: true,
+    content: "# 앞에 저장한 글",
+    updatedAt: new Date("2026-01-02T03:04:05Z"),
+  });
+  const activePaths = (rows: StoredPost[]) =>
+    rows.filter((row) => row.isActive).map((row) => row.path);
+
+  it("전체 동기화에서 옮긴 글 하나의 조회가 실패하면 옛 주소만 보이고 다음 동기화가 새 주소로 옮긴다", async () => {
+    const rows = [storedPost(1, "old/a.md"), storedPost(2, "old/b.md")];
+    const postRepo = makeCaseInsensitivePostRepo(rows);
+
+    await expect(
+      new PostSyncService(
+        postRepo,
+        makeGithubFiles({ "new/a.md": "# A", "new/b.md": new Error("HTTP 403") }),
+      ).syncAll("head-sha"),
+    ).rejects.toThrow("HTTP 403");
+    expect(activePaths(rows)).toEqual(["old/a.md", "old/b.md"]);
+
+    await new PostSyncService(
+      postRepo,
+      makeGithubFiles({ "new/a.md": "# A", "new/b.md": "# B" }),
+    ).syncAll("head-sha");
+    expect(activePaths(rows)).toEqual(["new/a.md", "new/b.md"]);
+  });
+
+  it("전체 동기화에서 옮긴 글을 저장하다 실패해도 두 주소로 보이지 않고 다음 동기화가 나머지를 저장한다", async () => {
+    const rows = [storedPost(1, "old/a.md"), storedPost(2, "old/b.md")];
+    const postRepo = makeCaseInsensitivePostRepo(rows);
+    const create = postRepo.create;
+    vi.spyOn(postRepo, "create")
+      .mockImplementationOnce(create)
+      .mockRejectedValueOnce(new Error("DB 연결 끊김"));
+    const service = new PostSyncService(
+      postRepo,
+      makeGithubFiles({ "new/a.md": "# A", "new/b.md": "# B" }),
+    );
+
+    await expect(service.syncAll("head-sha")).rejects.toThrow("DB 연결 끊김");
+    expect(activePaths(rows)).toEqual(["new/a.md"]);
+
+    await service.syncAll("head-sha");
+    expect(activePaths(rows)).toEqual(["new/a.md", "new/b.md"]);
+  });
+
+  it.each(["전체", "증분"])(
+    "%s 동기화에서 제목이 너무 긴 글만 건너뛰고 나머지 글을 저장한다",
+    async (mode) => {
+      const rows = [storedPost(1, "AI/stored.md")];
+      const longTitle = `# ${"가".repeat(501)}`;
+      const files = {
+        "AI/new.md": longTitle,
+        "AI/stored.md": longTitle,
+        "AI/ok.md": `# ${"🚀".repeat(500)}`,
+      };
+      const service = new PostSyncService(
+        makeCaseInsensitivePostRepo(rows),
+        makeGithubFiles(files),
+      );
+
+      const result = await (mode === "전체"
+        ? service.syncAll("head-sha")
+        : service.syncChanged(
+            Object.keys(files).map((filename) => ({ status: "modified", filename })),
+            "head-sha",
+          ));
+
+      expect(activePaths(rows)).toEqual(["AI/stored.md", "AI/ok.md"]);
+      expect(rows[0]).toEqual(storedPost(1, "AI/stored.md"));
+      expect(result.changedPosts).toEqual([{ path: "AI/ok.md", operation: "upsert" }]);
+      for (const path of ["AI/new.md", "AI/stored.md"]) {
+        expect(loggerMock.warn).toHaveBeenCalledWith(
+          { path, titleLength: 501, maxLength: 500 },
+          expect.stringContaining("제목이 너무 길어"),
+        );
+      }
+    },
+  );
+
+  it.each(["전체", "이름 변경", "추가와 삭제"])(
+    "경로의 대소문자만 바뀐 글의 제목이 너무 길면 앞에 저장한 글을 내리지 않는다: %s",
+    async (mode) => {
+      const rows = [storedPost(1, "ai/intro.md")];
+      const path = "AI/intro.md";
+      const service = new PostSyncService(
+        makeCaseInsensitivePostRepo(rows),
+        makeGithubFiles({ [path]: `# ${"가".repeat(501)}` }),
+      );
+
+      if (mode === "전체") {
+        await service.syncAll("head-sha");
+      } else {
+        await service.syncChanged(
+          mode === "이름 변경"
+            ? [{ status: "renamed", filename: path, previous_filename: "ai/intro.md" }]
+            : [
+                { status: "added", filename: path },
+                { status: "removed", filename: "ai/intro.md" },
+              ],
+          "head-sha",
+        );
+      }
+
+      expect(rows).toEqual([storedPost(1, "ai/intro.md")]);
+    },
+  );
+});
+
+describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () => {
+  const root = "test-fixtures-sync";
+  let fixture: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+
+  /** 같은 DB 를 쓰는 다른 테스트의 글을 내리거나 고치지 않는다. */
+  class FixturePostRepository extends PostRepository {
+    override async getAllForSync() {
+      return (await super.getAllForSync()).filter((post) => post.path.startsWith(root));
+    }
+    override async getAllWithContent() {
+      return (await super.getAllWithContent()).filter((post) => post.path.startsWith(root));
+    }
+  }
+
+  const deleteFixtures = () =>
+    fixture!.db.delete(posts).where(like(posts.path, `${root}%`));
+  const sync = (files: Record<string, string | Error>) =>
+    new PostSyncService(
+      new FixturePostRepository(fixture!.db),
+      makeGithubFiles(
+        Object.fromEntries(
+          Object.entries(files).map(([name, content]) => [`${root}/${name}`, content]),
+        ),
+      ),
+    ).syncAll("head-sha");
+  const readActive = async () => {
+    const rows = await fixture!.db
+      .select()
+      .from(posts)
+      .where(like(posts.path, `${root}%`))
+      .orderBy(posts.path);
+    return rows
+      .filter((row) => row.isActive)
+      .map((row) => ({ ...row, name: row.path.slice(root.length + 1) }));
+  };
+  const readActiveNames = async () => (await readActive()).map(({ name }) => name);
+
+  beforeAll(async () => {
+    fixture = await createTestDatabase();
+    await migrateTestDatabase(fixture);
+  }, 30_000);
+  beforeEach(deleteFixtures);
+  afterAll(async () => {
+    if (!fixture) return;
+    try {
+      await deleteFixtures();
+    } finally {
+      await fixture.connection.end();
+    }
+  });
+
+  it("옮긴 글의 조회가 실패해도 두 주소로 보이지 않고 다음 동기화가 이어서 옮긴다", async () => {
+    await sync({ "old/a.md": "# A", "old/b.md": "# B" });
+
+    await expect(
+      sync({ "new/a.md": "# A", "new/b.md": new Error("HTTP 403") }),
+    ).rejects.toThrow("HTTP 403");
+    expect(await readActiveNames()).toEqual(["old/a.md", "old/b.md"]);
+
+    await sync({ "new/a.md": "# A", "new/b.md": "# B" });
+    expect(await readActiveNames()).toEqual(["new/a.md", "new/b.md"]);
+  });
+
+  it("폴더 이름의 대소문자만 바뀐 글은 같은 행에 새 경로로 남는다", async () => {
+    await sync({ "ai/a.md": "# A", "gone.md": "# 지울 글" });
+    const [before] = await readActive();
+
+    await sync({ "AI/a.md": "# A" });
+
+    expect(await readActive()).toMatchObject([{ id: before.id, name: "AI/a.md" }]);
+  });
+
+  it("틀린 시리즈 값은 비우고, 제목이 너무 긴 글만 건너뛰며 나머지 글을 저장한다", async () => {
+    const withSeries = (series: string, order: string) =>
+      `---\nseries: ${series}\nseriesOrder: ${order}\n---\n# 제목`;
+
+    await sync({
+      "1-order.md": withSeries("입문", "20261225001"),
+      "2-name.md": withSeries("가".repeat(256), "1"),
+      "3-title.md": `# ${"가".repeat(501)}`,
+      "4-limit.md": withSeries("🚀".repeat(255), "2147483647"),
+      "5-title-limit.md": `# ${"🚀".repeat(500)}`,
+    });
+
+    expect(await readActive()).toMatchObject([
+      { name: "1-order.md", title: "제목", series: null, seriesOrder: null },
+      { name: "2-name.md", title: "제목", series: null, seriesOrder: null },
+      { name: "4-limit.md", series: "🚀".repeat(255), seriesOrder: 2147483647 },
+      { name: "5-title-limit.md", title: "🚀".repeat(500) },
+    ]);
   });
 });
 
@@ -851,6 +1084,20 @@ describe("PostSyncService helpers", () => {
         "AI/rag.md",
       ),
     ).toEqual({ tags: ["ai"], series: "RAG", seriesOrder: 2 });
+  });
+
+  it.each([
+    ["순서가 저장할 수 있는 수보다 크면", "입문", "20261225001"],
+    ["순서가 음수이면", "입문", -1],
+    ["이름이 255자를 넘으면", "가".repeat(256), 1],
+  ])("시리즈 %s 이름과 순서를 비우고 태그는 남긴다", (_name, series, seriesOrder) => {
+    expect(
+      resolveFrontMatterMeta({ tags: ["ai"], series, seriesOrder }, "AI/rag.md"),
+    ).toEqual({ tags: ["ai"], series: null, seriesOrder: null });
+    expect(loggerMock.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ path: "AI/rag.md" }),
+      expect.stringContaining("series 메타 무시"),
+    );
   });
 
   it("알려지지 않은 category key를 경고한다", () => {

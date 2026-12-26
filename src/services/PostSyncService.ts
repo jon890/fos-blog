@@ -10,6 +10,16 @@ import { shouldSyncFile } from "@/infra/github/file-filter";
 
 const log = logger.child({ module: "PostSyncService" });
 
+// posts 스키마의 컬럼이 담는 한도. 넘는 값은 DB 가 오류로 거절해 동기화 전체를 멈춘다.
+const TITLE_MAX_LENGTH = 500;
+const SERIES_MAX_LENGTH = 255;
+const SERIES_ORDER_MAX = 2_147_483_647;
+
+/** MySQL 이 세는 글자 수. 이모지도 한 글자다. */
+function countCharacters(value: string): number {
+  return Array.from(value).length;
+}
+
 type GithubApi = {
   getRepositoryFolderPaths: (
     commitSha: string,
@@ -32,6 +42,7 @@ type PostRepo = Pick<
   | "deactivateByIds"
   | "getAllForSync"
   | "getAllWithContent"
+  | "getPostId"
   | "getSyncState"
   | "update"
 >;
@@ -62,15 +73,12 @@ type DerivedFieldRefreshResult = {
 };
 
 type PostSource = {
+  title: string;
   fileData: { content: string; sha: string };
   commitDates: { createdAt: Date; updatedAt: Date } | null;
 };
 
-type UpsertResult = {
-  outcome: "added" | "updated" | "skipped";
-  /** 기존 행을 갱신했을 때만 있다. */
-  postId?: number;
-};
+type UpsertOutcome = "added" | "updated" | "skipped";
 
 type MarkdownFile = {
   path: string;
@@ -153,14 +161,20 @@ export function resolveFrontMatterMeta(
           ? Number(rawOrder)
           : NaN;
 
-    if (Number.isFinite(parsedOrder) && parsedOrder >= 0) {
-      series = rawSeries;
-      seriesOrder = Math.trunc(parsedOrder);
-    } else {
+    const order = Math.trunc(parsedOrder);
+    if (!(parsedOrder >= 0 && order <= SERIES_ORDER_MAX)) {
       log.warn(
         { path, series: rawSeries, rawOrder },
         "frontmatter 'series' 있으나 'seriesOrder' 누락/유효하지 않음 — series 메타 무시",
       );
+    } else if (countCharacters(rawSeries) > SERIES_MAX_LENGTH) {
+      log.warn(
+        { path, series: rawSeries, maxLength: SERIES_MAX_LENGTH },
+        "frontmatter 'series' 가 너무 긺 — series 메타 무시",
+      );
+    } else {
+      series = rawSeries;
+      seriesOrder = order;
     }
   }
 
@@ -203,40 +217,34 @@ export class PostSyncService {
 
     const existingPosts = await this.postRepo.getAllForSync();
     const existingPathMap = new Map(existingPosts.map((post) => [post.path, post]));
-    const processedPaths = new Set<string>();
-    // DB 는 경로의 대소문자를 구분하지 않아, 대소문자만 바뀐 파일은 옛 경로의 행을 갱신한다.
-    // 그 행은 옛 경로로 조회돼 있어 id 로 기억해야 아래에서 비활성화하지 않는다.
-    const updatedPostIds = new Set<number>();
     const changedPosts: SyncedPageChange[] = [];
 
+    // 조회를 모두 마친 뒤 DB 를 바꾼다. 글마다 조회하고 바로 저장하면, 중간에 조회가 실패했을 때
+    // 옮긴 글이 새 경로와 아직 내리지 않은 옛 경로에 함께 보인다.
+    const sources = new Map<string, PostSource | null>();
     for (const file of githubFiles) {
-      processedPaths.add(file.path);
       const existing = existingPathMap.get(file.path);
       if (existing?.isActive && existing.sha === file.sha) continue;
-
-      const { outcome, postId } = await this.upsert(
-        file.path,
-        await this.fetchSource(file.path),
-        repositoryFolderPaths,
-      );
-      if (postId !== undefined) updatedPostIds.add(postId);
-      if (outcome === "added") added++;
-      if (outcome === "updated") updated++;
-      if (outcome !== "skipped") {
-        changedPosts.push({ path: file.path, operation: "upsert" });
-        log.info(
-          { path: file.path, result: outcome },
-          `${outcome}: ${file.path}`,
-        );
-      }
+      sources.set(file.path, await this.fetchSource(file.path));
     }
 
-    const postsToDeactivate = existingPosts.filter(
-      (post) =>
-        post.isActive &&
-        !processedPaths.has(post.path) &&
-        !updatedPostIds.has(post.id),
+    const githubPaths = new Set(githubFiles.map((file) => file.path));
+    const missingPosts = existingPosts.filter(
+      (post) => post.isActive && !githubPaths.has(post.path),
     );
+    // DB 는 경로의 대소문자를 구분하지 않아, 대소문자만 바뀐 파일은 옛 경로의 행을 갱신한다.
+    // 그 행은 사라진 글이 아니므로 비활성화하지 않는다.
+    const renamedPostIds =
+      missingPosts.length > 0
+        ? await this.findPostIds(
+            [...sources.keys()].filter((path) => !existingPathMap.has(path)),
+          )
+        : new Set<number>();
+    const postsToDeactivate = missingPosts.filter(
+      (post) => !renamedPostIds.has(post.id),
+    );
+
+    // 비활성화를 끝낸 뒤 저장한다. 저장하다 실패해도 옮긴 글이 두 경로에 보이지 않는다.
     const deleted = await this.postRepo.deactivateByIds(
       postsToDeactivate.map((post) => post.id),
     );
@@ -249,6 +257,15 @@ export class PostSyncService {
         })),
       );
       log.info({ deleted }, `비활성화 완료: ${deleted}개`);
+    }
+
+    for (const [path, source] of sources) {
+      const outcome = await this.upsert(path, source, repositoryFolderPaths);
+      if (outcome === "skipped") continue;
+      if (outcome === "added") added++;
+      if (outcome === "updated") updated++;
+      changedPosts.push({ path, operation: "upsert" });
+      log.info({ path, result: outcome }, `${outcome}: ${path}`);
     }
 
     const derivedFields = await this.refreshDerivedFields();
@@ -289,10 +306,22 @@ export class PostSyncService {
       sources.set(file.filename, await this.fetchSource(file.filename));
     }
 
+    // 저장하지 않을 글은 앞에 저장한 내용을 그대로 보인다. 경로의 대소문자만 바뀐 글은
+    // 옛 경로가 같은 행이라, 내리면 다시 켤 저장이 없어 사라진다.
+    const keptPostIds = await this.findPostIds(
+      [...sources].flatMap(([path, source]) => (source ? [] : [path])),
+    );
+    const isKept = async (path: string) => {
+      if (keptPostIds.size === 0) return false;
+      const postId = await this.postRepo.getPostId(path);
+      return postId !== null && keptPostIds.has(postId);
+    };
+
     // 비활성화를 모두 끝낸 뒤 저장한다. 대소문자만 다른 두 경로는 DB 에서 같은 행이라,
     // 저장한 뒤에 옛 경로를 비활성화하면 방금 저장한 글이 사라진다.
     for (const file of changedFiles) {
       if (file.status === "removed") {
+        if (await isKept(file.filename)) continue;
         if (await this.postRepo.deactive(file.filename)) {
           deleted++;
           this.options.onPostsChanged?.();
@@ -303,7 +332,11 @@ export class PostSyncService {
         continue;
       }
 
-      if (file.status === "renamed" && file.previous_filename) {
+      if (
+        file.status === "renamed" &&
+        file.previous_filename &&
+        !(await isKept(file.previous_filename))
+      ) {
         if (await this.postRepo.deactive(file.previous_filename)) {
           deleted++;
           this.options.onPostsChanged?.();
@@ -323,7 +356,7 @@ export class PostSyncService {
       const source = sources.get(file.filename);
       if (source === undefined) continue;
 
-      const { outcome } = await this.upsert(
+      const outcome = await this.upsert(
         file.filename,
         source,
         repositoryFolderPaths,
@@ -396,33 +429,50 @@ export class PostSyncService {
     return { total: allPosts.length, titles, descriptions };
   }
 
-  /** 파일이 없으면 null 이다. */
+  /** 경로에 해당하는 글의 id. DB 처럼 경로의 대소문자를 구분하지 않고, 비활성 글도 찾는다. */
+  private async findPostIds(paths: string[]): Promise<Set<number>> {
+    const ids = new Set<number>();
+    for (const path of paths) {
+      const id = await this.postRepo.getPostId(path);
+      if (id !== null) ids.add(id);
+    }
+    return ids;
+  }
+
+  /** 저장할 수 없으면 null 이다. 파일이 없거나 제목이 너무 길 때다. */
   private async fetchSource(filePath: string): Promise<PostSource | null> {
     const [fileData, commitDates] = await Promise.all([
       this.githubApi.getFileContent(filePath),
       this.githubApi.getFileCommitDates(filePath),
     ]);
-    return fileData && { fileData, commitDates };
+    if (!fileData) return null;
+
+    const title =
+      extractTitle(rewriteImagePaths(fileData.content, filePath)) ||
+      parsePath(filePath).title;
+    const titleLength = countCharacters(title);
+    if (titleLength > TITLE_MAX_LENGTH) {
+      log.warn(
+        { path: filePath, titleLength, maxLength: TITLE_MAX_LENGTH },
+        "제목이 너무 길어 글을 저장하지 않음 — 이미 저장된 글은 앞의 내용을 유지",
+      );
+      return null;
+    }
+    return { title, fileData, commitDates };
   }
 
   private async upsert(
     filePath: string,
     source: PostSource | null,
     repositoryFolderPaths: ReadonlySet<string> | null,
-  ): Promise<UpsertResult> {
-    if (!source) return { outcome: "skipped" };
-    const { fileData, commitDates } = source;
+  ): Promise<UpsertOutcome> {
+    if (!source) return "skipped";
+    const { title, fileData, commitDates } = source;
 
-    const {
-      category,
-      foldersList,
-      subcategory,
-      title: filenameTitle,
-    } = parsePath(filePath);
+    const { category, foldersList, subcategory } = parsePath(filePath);
     const { frontMatter } = parseFrontMatter(fileData.content);
     const thumbnailUrl = resolveThumbnailUrl(frontMatter.thumbnail, filePath);
     const content = rewriteImagePaths(fileData.content, filePath);
-    const title = extractTitle(content) || filenameTitle;
     const description = extractDescription(content, 200);
     const { tags, series, seriesOrder } = resolveFrontMatterMeta(frontMatter, filePath);
     warnUnknownFrontMatterCategories(
@@ -473,7 +523,7 @@ export class PostSyncService {
       ) {
         this.options.onPostsChanged?.();
       }
-      return { outcome: "updated", postId: existing.id };
+      return "updated";
     } else {
       await this.postRepo.create({
         title,
@@ -496,7 +546,7 @@ export class PostSyncService {
         }),
       });
       this.options.onPostsChanged?.();
-      return { outcome: "added" };
+      return "added";
     }
   }
 
