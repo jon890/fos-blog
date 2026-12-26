@@ -8,7 +8,7 @@
 ## 결정
 
 단일 인스턴스의 메모리에 IP별 fixed window 카운터를 둔다.
-요청 범위는 HTML navigation으로 좁힌다.
+요청 범위는 HTML navigation과 방문을 알리는 `POST /api/visit`으로 좁힌다.
 시간 창과 요청 한도, 내부망 대역, 봇 UA 패턴과 메모리 정리 조건은
 [요청 제한 구현](../../src/middleware/rateLimit.ts), 경로 제외 조건은 [proxy 설정](../../src/proxy.ts)을 따른다.
 
@@ -27,6 +27,7 @@
 홈서버 한 인스턴스에서는 외부 저장소 없이 카운터를 관리할 수 있어 Redis를 도입하지 않았다.
 정교한 sliding window보다 단순한 fixed window를 선택했다.
 HTML navigation만 세어 한 화면의 정적 자산 요청이 카운터를 불필요하게 늘리지 않도록 했다.
+방문 API는 proxy를 거치지 않아 Route Handler가 같은 제한을 직접 건다. 카운터는 페이지 요청과 따로 센다.
 
 IP 종류가 계속 늘어날 때 메모리가 누적되지 않도록 만료된 카운터를 정리한다.
 프로세스를 재시작하면 카운터가 초기화되고, 인스턴스를 늘리면 카운터가 공유되지 않는다.

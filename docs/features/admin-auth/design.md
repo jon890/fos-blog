@@ -34,7 +34,7 @@
 | [DB 연결](../../../src/infra/db/index.ts) | MySQL 연결과 Drizzle | SQL parameter 로그를 꺼 개인 정보가 기록되지 않게 한다 |
 | [루트 레이아웃](../../../src/app/layout.tsx) | 테마, 글꼴과 알림 | 공개 장식과 광고는 `(blog)/layout.tsx`에서만 제공한다 |
 | [Proxy](../../../src/proxy.ts) | Next.js 16 진입점 유지 | API는 matcher에서 빠지므로 Handler가 직접 인증한다 |
-| [방문 기록](../../../src/middleware/visit.ts) | 공개 글 동작 유지 | 관리자 경로를 방문 집계에 넣지 않는다 |
+| [방문 기록](../../../src/app/api/visit/route.ts) | 공개 글 동작 유지 | 관리자 경로를 방문 집계에 넣지 않는다 |
 | [환경 계약](../../../src/env.ts) | Zod 기반 서버 설정 | 인증 정보는 서버 설정으로만 추가한다 |
 
 ### 공개 레이아웃 분리
