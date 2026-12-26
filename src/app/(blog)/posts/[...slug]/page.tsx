@@ -19,12 +19,13 @@ import { ArticleFooter } from "@/components/ArticleFooter";
 import { RelatedPosts } from "@/components/RelatedPosts";
 import { LightboxProvider } from "@/components/lightbox/LightboxProvider";
 import { Wrap } from "@/components/ui/wrap";
+import { VisitReporter } from "@/components/VisitReporter";
 import { MissingPage } from "@/app/missing-page";
 import { Metadata } from "next";
 import { env } from "@/env";
 import { createGlossaryService } from "@/services";
 import logger from "@/lib/logger";
-import { decodePathSegment } from "@/lib/path-utils";
+import { decodePathSegment, postHref } from "@/lib/path-utils";
 import { AUTHOR } from "@/lib/site";
 
 const log = logger.child({ module: "app/posts/[...slug]" });
@@ -206,6 +207,7 @@ export default async function PostPage({ params }: PostPageProps) {
 
   return (
     <>
+      <VisitReporter pathname={postHref(postData.path)} />
       <ReadingProgressBar />
       <ArticleJsonLd
         url={postUrl}

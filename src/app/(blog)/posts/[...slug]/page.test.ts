@@ -1,22 +1,37 @@
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MissingPage } from "@/app/missing-page";
+import { VisitReporter } from "@/components/VisitReporter";
 
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
 }));
+
+/** 화면이 돌려준 맨 바깥 조각에서 방문을 알리는 컴포넌트가 받은 주소를 찾는다. */
+function findReportedPathname(page: ReactElement<{ children?: ReactNode }>): string | undefined {
+  const reporter = Children.toArray(page.props.children).find(
+    (child): child is ReactElement<{ pathname: string }> => isValidElement(child) && child.type === VisitReporter,
+  );
+  return reporter?.props.pathname;
+}
 
 // vitest node 환경에서 server-only 가드 우회
 vi.mock("server-only", () => ({}));
 
 vi.mock("@/infra/db/repositories", () => ({
   getRepositories: vi.fn(() => ({
-    post: { getPost: mocks.getPost },
+    post: { getPost: mocks.getPost, getRelatedPosts: async () => [] },
+    visit: { getVisitCount: async () => 0 },
   })),
 }));
 
 vi.mock("@/env", () => ({
   env: { NEXT_PUBLIC_SITE_URL: "https://example.com" },
+}));
+
+vi.mock("@/services", () => ({
+  createGlossaryService: () => ({ getMatchableTerms: async () => [] }),
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -92,5 +107,18 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
     mocks.getPost.mockRejectedValue(new Error("db down"));
 
     await expect(PostPage(params(["살아있는글.md"]))).rejects.toThrow("db down");
+  });
+});
+
+describe("글 상세 페이지의 방문 알림", () => {
+  it("주소의 대소문자가 글과 달라도 저장된 글의 주소로 방문을 알린다", async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "Java/한글.md", title: "제목", category: "Java", createdAt: null, updatedAt: null },
+    });
+
+    const page = await PostPage(params(["java", encodeURIComponent("한글.md")]));
+
+    expect(findReportedPathname(page)).toBe(`/posts/Java/${encodeURIComponent("한글.md")}`);
   });
 });
