@@ -46,7 +46,10 @@ function requestProfile(
   });
 }
 
-export async function fetchGitHubProfile(token: string, fetcher: typeof fetch = fetch): Promise<ProfileData> {
+export async function fetchGitHubProfile(
+  token: string | undefined,
+  fetcher: typeof fetch = fetch,
+): Promise<ProfileData> {
   try {
     let response = await requestProfile(fetcher, token);
 

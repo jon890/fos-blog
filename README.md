@@ -45,7 +45,7 @@ cp .env.example .env
 `.env` 필수 항목:
 
 ```env
-GITHUB_TOKEN=ghp_...               # GitHub PAT (API rate limit 대응)
+GITHUB_TOKEN=ghp_...               # GitHub PAT (API rate limit 대응). 파일로 줄 때는 GITHUB_TOKEN_FILE
 GITHUB_OWNER=jon890
 GITHUB_REPO=fos-study
 DATABASE_URL=mysql://fos_user:fos_password@localhost:13307/fos_blog
