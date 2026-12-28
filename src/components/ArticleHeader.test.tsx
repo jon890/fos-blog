@@ -10,6 +10,7 @@ const POST = {
   category: "AI",
   title: "새벽에 쓴 글",
   createdAt: new Date("2026-01-04T15:30:00.000Z"),
+  updatedAt: new Date("2026-01-04T15:30:00.000Z"),
   readTimeMinutes: 7,
   viewCount: 1234,
 };
@@ -37,6 +38,24 @@ describe("글 머리", () => {
     expect(screen.getByText(AUTHOR.name)).toBeTruthy();
     expect(screen.getByText("1,234번 읽음")).toBeTruthy();
     expect(container.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("고친 날이 쓴 날과 다르면 수정일을 한국 날짜로 함께 보인다", () => {
+    render(<ArticleHeader {...POST} updatedAt={new Date("2026-02-09T15:30:00.000Z")} />);
+
+    expect(screen.getByText("2026년 1월 5일")).toBeTruthy();
+    expect(screen.getByText("2026년 2월 10일").parentElement?.textContent).toBe("2026년 2월 10일 수정");
+  });
+
+  // UTC 로는 1월 4일과 5일이지만 한국 시간으로는 같은 5일이다.
+  it.each([
+    ["한국 시간으로 같은 날 고쳤으면", new Date("2026-01-05T10:00:00.000Z")],
+    ["수정일을 모르면", null],
+  ])("%s 수정일을 보이지 않는다", (_name, updatedAt) => {
+    render(<ArticleHeader {...POST} updatedAt={updatedAt} />);
+
+    expect(screen.getByText("2026년 1월 5일")).toBeTruthy();
+    expect(screen.queryByText(/수정/)).toBeNull();
   });
 
   it("시리즈 글이면 시리즈 이름과 순서를 보이고 시리즈 화면으로 잇는다", () => {

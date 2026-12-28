@@ -230,6 +230,7 @@ export default async function PostPage({ params }: PostPageProps) {
           category={postData.category}
           title={title}
           createdAt={postData.createdAt ?? null}
+          updatedAt={postData.updatedAt ?? null}
           readTimeMinutes={readTime}
           viewCount={viewCount}
           series={seriesMeta}

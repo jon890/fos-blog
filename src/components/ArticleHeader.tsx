@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { getTopic } from "@/lib/category-meta";
+import { formatDate } from "@/lib/date-utils";
 import { AUTHOR } from "@/lib/site";
 import { ArticleHeaderArt } from "./hall/ArticleHeaderArt";
 import { FieldSection } from "./ui/field-section";
+import { PostDate } from "./ui/post-date";
 import { PostMeta } from "./ui/post-meta";
 
 interface ArticleHeaderProps {
@@ -11,6 +13,8 @@ interface ArticleHeaderProps {
   category: string;
   title: string;
   createdAt: Date | null;
+  /** 구조화 데이터의 dateModified 와 같은 값 */
+  updatedAt: Date | null;
   readTimeMinutes: number;
   viewCount: number;
   series?: { name: string; order: number; total: number } | null;
@@ -24,11 +28,13 @@ export function ArticleHeader({
   category,
   title,
   createdAt,
+  updatedAt,
   readTimeMinutes,
   viewCount,
   series,
 }: ArticleHeaderProps) {
   const topic = getTopic(category);
+  const updatedOn = formatDate(updatedAt);
 
   return (
     <FieldSection color={topic.color}>
@@ -42,6 +48,11 @@ export function ArticleHeader({
           </p>
         )}
         <PostMeta category={category} date={createdAt} views={viewCount} tone="field" className={series ? "mt-2" : "mt-5"}>
+          {updatedOn && updatedOn !== formatDate(createdAt) && (
+            <span>
+              <PostDate value={updatedAt} /> 수정
+            </span>
+          )}
           <Link href="/about" rel="author" className={LINK}>
             {AUTHOR.name}
           </Link>
