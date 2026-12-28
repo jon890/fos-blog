@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CATEGORY_INDEX_MIN_DIRECT_POSTS } from "@/lib/category-index-policy";
 
 const mocks = vi.hoisted(() => ({
   countPostsByTag: vi.fn(),
@@ -25,13 +26,31 @@ describe("태그 페이지 generateMetadata", () => {
     vi.clearAllMocks();
   });
 
-  it("글이 있는 태그는 색인을 막지 않는다", async () => {
-    mocks.countPostsByTag.mockResolvedValue(3);
+  it("글이 기준만큼 있는 태그는 색인을 막지 않는다", async () => {
+    mocks.countPostsByTag.mockResolvedValue(CATEGORY_INDEX_MIN_DIRECT_POSTS);
 
     const { generateMetadata } = await import("./page");
     const metadata = await generateMetadata(params("java"));
 
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it("글이 기준보다 적은 태그는 색인만 막고 글로 가는 링크는 따라가게 한다", async () => {
+    mocks.countPostsByTag.mockResolvedValue(CATEGORY_INDEX_MIN_DIRECT_POSTS - 1);
+
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata(params("java"));
+
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+
+  it.each(["java", "Java", "JAVA"])("%s 로 열어도 canonical 은 소문자 주소 하나를 가리킨다", async (name) => {
+    mocks.countPostsByTag.mockResolvedValue(CATEGORY_INDEX_MIN_DIRECT_POSTS);
+
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata(params(name));
+
+    expect(metadata.alternates?.canonical).toBe("https://example.com/tag/java");
   });
 
   // 태그 이름은 임의 문자열이라, 존재 확인 없이 색인을 허용하면

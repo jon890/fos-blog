@@ -14,9 +14,18 @@
 
 ## 메타데이터와 갱신
 
-canonical에는 태그 이름을 인코딩해 넣는다.
-메타데이터용 개수 조회가 성공해 0으로 확인된 경우에만 `index: false, follow: false`를 지정한다.
-조회가 실패하면 robots를 명시하지 않아 일시 장애를 태그 부재로 단정하지 않는다.
+태그는 저장할 때 소문자로 바꾸므로 대표 주소도 소문자다.
+`/tag/Java`와 `/tag/java`는 같은 글을 보이고, canonical은 둘 다 `/tag/java`를 가리킨다. 글 화면의 태그 링크도 소문자 주소를 쓴다.
+
+| 태그의 글 수 | robots 처리 |
+| --- | --- |
+| 0편 | `index: false, follow: false` |
+| 색인 기준보다 적음 | `index: false, follow: true` |
+| 색인 기준 이상 | 페이지에서 별도 robots를 명시하지 않음 |
+| 조회 실패 | robots를 명시하지 않음. 일시 장애를 태그 부재로 단정하지 않는다 |
+
+색인 기준은 카테고리의 직속 글 기준과 같은 상수([category-index-policy.ts](../../src/lib/category-index-policy.ts))를 쓴다.
+태그 화면에는 글 목록만 있어, 목록만으로 카테고리를 색인할 때와 같은 이유가 적용된다. 이유는 [얇은 카테고리](./category-detail.md#얇은-카테고리)에 있다.
 
 `revalidate = 300`을 사용한다.
 `generateStaticParams`는 빈 목록을 반환하며, 처음 요청할 때 렌더링하고 결과를 캐시한다.

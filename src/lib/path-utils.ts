@@ -22,6 +22,15 @@ export function folderHref(folderPath: string): string {
   return `/category/${encodePath(folderPath.toLowerCase())}`;
 }
 
+/** 태그의 대표 표기. 동기화가 저장하는 값, 조회, 태그 화면의 주소와 canonical 이 함께 쓴다. */
+export function normalizeTag(tag: string): string {
+  return tag.trim().toLowerCase();
+}
+
+export function tagHref(tag: string): string {
+  return `/tag/${encodeURIComponent(normalizeTag(tag))}`;
+}
+
 export function seriesHref(name: string): string {
   return `/series/${encodeURIComponent(name)}`;
 }
