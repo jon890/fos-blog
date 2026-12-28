@@ -18,12 +18,10 @@ const EXTRA_SUFFIXES = [".rsc", ".meta", ".segments"];
 
 /** 빌드 결과 폴더에서 미리 그린 화면을 지우고 그 경로를 돌려준다. */
 export function dropBuildPrerender(distDir: string): string[] {
-  const manifest = JSON.parse(
-    readFileSync(path.join(distDir, "prerender-manifest.json"), "utf8"),
-  ) as { routes: Record<string, unknown> };
-  const routes = Object.keys(manifest.routes).filter(
-    (route) => !route.startsWith(INTERNAL_ROUTE_PREFIX),
-  );
+  const manifest = JSON.parse(readFileSync(path.join(distDir, "prerender-manifest.json"), "utf8")) as {
+    routes: Record<string, unknown>;
+  };
+  const routes = Object.keys(manifest.routes).filter((route) => !route.startsWith(INTERNAL_ROUTE_PREFIX));
 
   // Next 가 목록이나 파일 자리를 바꾸면 빈 화면이 조용히 이미지에 남는다. 그때는 빌드를 멈춘다.
   if (routes.length === 0) {

@@ -76,7 +76,11 @@ describe("달별 목록", () => {
     const months = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(months).toEqual(["2026년 12월", "2026년 11월"]);
     const december = screen.getByRole("heading", { name: "2026년 12월" }).closest("section")!;
-    expect(within(december).getAllByRole("link").map((link) => link.textContent)).toEqual(["1일가비지 컬렉션Java"]);
+    expect(
+      within(december)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["1일가비지 컬렉션Java"]);
   });
 
   it("고른 주제 옆의 글 수와 목록의 글 수가 같다", () => {
@@ -151,7 +155,10 @@ describe("낱말로 찾기", () => {
 
   it("낱말을 지운 뒤에 온 응답은 버리고 모든 글을 다시 보인다", async () => {
     let resolveFirst: (value: unknown) => void = () => {};
-    vi.stubGlobal("fetch", vi.fn(() => new Promise((resolve) => (resolveFirst = resolve))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise((resolve) => (resolveFirst = resolve))),
+    );
     renderArchive();
     await search("커넥션");
     await search("");
@@ -175,7 +182,10 @@ describe("낱말로 찾기", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({ ok: false, status: 500 }).mockResolvedValueOnce(response(["java/gc.md"])),
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockResolvedValueOnce(response(["java/gc.md"])),
     );
     renderArchive();
     await search("가비지");
@@ -268,6 +278,10 @@ describe("주제별 보기와 날짜순 보기", () => {
   it("옆 단의 지금 주제 아래에 폴더를 펴고, 더 안쪽 폴더의 화면에서도 든 폴더를 표시한다", () => {
     renderFolder();
     const folders = screen.getByRole("list", { name: "Java 폴더" });
-    expect(within(folders).getByRole("link", { name: /스프링/ }).getAttribute("aria-current")).toBe("true");
+    expect(
+      within(folders)
+        .getByRole("link", { name: /스프링/ })
+        .getAttribute("aria-current"),
+    ).toBe("true");
   });
 });

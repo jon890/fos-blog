@@ -40,13 +40,7 @@ export class VisitRepository extends BaseRepository {
       const existing = await this.db
         .select({ id: visitLogs.id })
         .from(visitLogs)
-        .where(
-          and(
-            eq(visitLogs.pagePath, pagePath),
-            eq(visitLogs.ipHash, ipHash),
-            eq(visitLogs.visitedDate, today)
-          )
-        )
+        .where(and(eq(visitLogs.pagePath, pagePath), eq(visitLogs.ipHash, ipHash), eq(visitLogs.visitedDate, today)))
         .limit(1);
 
       if (existing.length > 0) {
@@ -109,9 +103,7 @@ export class VisitRepository extends BaseRepository {
     }
   }
 
-  async getPostVisitCounts(
-    pagePaths: string[]
-  ): Promise<Record<string, number>> {
+  async getPostVisitCounts(pagePaths: string[]): Promise<Record<string, number>> {
     if (pagePaths.length === 0) return {};
 
     try {
@@ -124,9 +116,7 @@ export class VisitRepository extends BaseRepository {
         .where(inArray(visitStats.pagePath, pagePaths));
 
       // DB 는 경로의 대소문자를 구분하지 않아, 기록된 경로의 대소문자가 물어본 경로와 다를 수 있다.
-      const countByPath = new Map(
-        results.map((row) => [row.pagePath.toLowerCase(), row.visitCount]),
-      );
+      const countByPath = new Map(results.map((row) => [row.pagePath.toLowerCase(), row.visitCount]));
       const counts: Record<string, number> = {};
       for (const path of pagePaths) {
         const count = countByPath.get(path.toLowerCase());
@@ -167,7 +157,7 @@ export class VisitRepository extends BaseRepository {
           operation: "getPopularPostPathsOffset",
           err: error instanceof Error ? error : new Error(String(error)),
         },
-        "failed to fetch popular posts offset"
+        "failed to fetch popular posts offset",
       );
       throw error;
     }
@@ -175,9 +165,7 @@ export class VisitRepository extends BaseRepository {
 
   async getPopularPostPathsTotal(): Promise<number> {
     try {
-      const result = await this.db
-        .select({ total: sql<number>`COUNT(*)` })
-        .from(visitStats);
+      const result = await this.db.select({ total: sql<number>`COUNT(*)` }).from(visitStats);
       return Number(result[0]?.total ?? 0);
     } catch (error) {
       log.error(
@@ -186,7 +174,7 @@ export class VisitRepository extends BaseRepository {
           operation: "getPopularPostPathsTotal",
           err: error instanceof Error ? error : new Error(String(error)),
         },
-        "failed to count popular posts"
+        "failed to count popular posts",
       );
       throw error;
     }

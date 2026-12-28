@@ -20,13 +20,7 @@ const BOOLEAN_FRONT_MATTER_KEYS = new Set(["index"]);
 const LIST_FRONT_MATTER_KEYS = new Set(["tags", "categories"]);
 
 /** `[요약]` 처럼 대괄호로 감싼 값도 문자열로 읽는 키. 목록이 되면 문자열을 기대하는 동기화가 실패한다. */
-const STRING_FRONT_MATTER_KEYS = new Set([
-  "title",
-  "date",
-  "description",
-  "thumbnail",
-  "series",
-]);
+const STRING_FRONT_MATTER_KEYS = new Set(["title", "date", "description", "thumbnail", "series"]);
 
 export interface FrontMatter {
   title?: string;
@@ -66,11 +60,7 @@ function readFrontMatterList(
 
   if (value.startsWith("[")) {
     let end = index;
-    while (
-      !value.endsWith("]") &&
-      end < lines.length &&
-      !/^[\w-]+:/.test(lines[end])
-    ) {
+    while (!value.endsWith("]") && end < lines.length && !/^[\w-]+:/.test(lines[end])) {
       value += ` ${stripComment(lines[end++])}`;
       value = value.trimEnd();
     }
@@ -96,11 +86,7 @@ const FIELD_ITEM_OR_COMMENT_RE = /^\s*(?:[\w-]+:(?:\s|$)|-\s|#)/;
 const QUOTED_SCALAR_RE = /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')$/;
 
 /** `|` 나 `>` 뒤에 들여 쓴 줄을 모은다. 제목과 요약에 쓰는 값이라 끝의 줄바꿈은 늘 버린다. */
-function readBlockScalar(
-  style: string,
-  lines: string[],
-  firstLine: number,
-): { value: string; nextLine: number } {
+function readBlockScalar(style: string, lines: string[], firstLine: number): { value: string; nextLine: number } {
   let nextLine = firstLine;
   while (nextLine < lines.length && /^(?:\s|$)/.test(lines[nextLine])) nextLine++;
 
@@ -109,10 +95,7 @@ function readBlockScalar(
     .map((line) => line.trim())
     .join("\n")
     .trim();
-  const value =
-    style === ">"
-      ? text.replace(/\n+/g, (breaks) => breaks.slice(1) || " ")
-      : text;
+  const value = style === ">" ? text.replace(/\n+/g, (breaks) => breaks.slice(1) || " ") : text;
   return { value, nextLine };
 }
 
@@ -200,15 +183,9 @@ export function parseFrontMatter(content: string): {
       value = unquoteScalar(value);
 
       // Handle arrays (simple case)
-      if (
-        !STRING_FRONT_MATTER_KEYS.has(key) &&
-        value.startsWith("[") &&
-        value.endsWith("]")
-      ) {
+      if (!STRING_FRONT_MATTER_KEYS.has(key) && value.startsWith("[") && value.endsWith("]")) {
         const arrayContent = value.slice(1, -1);
-        frontMatter[key] = arrayContent
-          .split(",")
-          .map((item) => item.trim().replace(/['"]/g, ""));
+        frontMatter[key] = arrayContent.split(",").map((item) => item.trim().replace(/['"]/g, ""));
       } else if (BOOLEAN_FRONT_MATTER_KEYS.has(key) && (value === "true" || value === "false")) {
         frontMatter[key] = value === "true";
       } else {
@@ -232,10 +209,7 @@ export function isContentIndexable(content: string | null): boolean {
 }
 
 // Extract title from markdown content
-export function extractTitle(
-  content: string,
-  frontMatter?: FrontMatter,
-): string | null {
+export function extractTitle(content: string, frontMatter?: FrontMatter): string | null {
   // First try to get title from frontmatter (재파싱 회피용 optional param)
   const fm = frontMatter ?? parseFrontMatter(content).frontMatter;
   if (fm.title) {
@@ -268,23 +242,11 @@ type PositionedMarkdownNode = {
 };
 
 const descriptionParser = unified().use(remarkParse).use(remarkGfm);
-const EXCLUDED_DESCRIPTION_BLOCKS = new Set([
-  "heading",
-  "code",
-  "thematicBreak",
-  "table",
-]);
+const EXCLUDED_DESCRIPTION_BLOCKS = new Set(["heading", "code", "thematicBreak", "table"]);
 
-function collectExcludedLines(
-  node: PositionedMarkdownNode,
-  excludedLines: Set<number>,
-): void {
+function collectExcludedLines(node: PositionedMarkdownNode, excludedLines: Set<number>): void {
   if (EXCLUDED_DESCRIPTION_BLOCKS.has(node.type) && node.position) {
-    for (
-      let line = node.position.start.line;
-      line <= node.position.end.line;
-      line++
-    ) {
+    for (let line = node.position.start.line; line <= node.position.end.line; line++) {
       excludedLines.add(line);
     }
     return;
@@ -296,15 +258,11 @@ function collectExcludedLines(
 }
 
 // 링크 글자의 대괄호와 주소의 괄호는 한 겹까지 짝을 맞춘다.
-const MARKDOWN_LINK_RE =
-  /\[((?:[^[\]]|\[[^[\]]*\])*)\]\((?:[^()]|\([^()]*\))+\)/g;
+const MARKDOWN_LINK_RE = /\[((?:[^[\]]|\[[^[\]]*\])*)\]\((?:[^()]|\([^()]*\))+\)/g;
 const NAVIGATION_LABEL = String.raw`(?:이전|다음)\s*(?:글|편)|시리즈\s*(?:전체\s*)?(?:목차|목록)`;
 const NAVIGATION_LABEL_RE = new RegExp(NAVIGATION_LABEL, "g");
 /** 이름표 뒤에 조사가 붙은 "이전 글에서 다룬" 같은 글 제목은 이동 링크로 보지 않는다. */
-const NAVIGATION_LINK_TEXT_RE = new RegExp(
-  String.raw`^[\s\p{P}\p{S}]*(?:${NAVIGATION_LABEL})(?![\p{L}\p{N}])`,
-  "u",
-);
+const NAVIGATION_LINK_TEXT_RE = new RegExp(String.raw`^[\s\p{P}\p{S}]*(?:${NAVIGATION_LABEL})(?![\p{L}\p{N}])`, "u");
 const PROSE_CHARACTER_RE = /[\p{L}\p{N}]/u;
 
 /** 이전 글, 다음 글, 시리즈 목차로 가는 링크만 있는 줄인지 본다. */
@@ -346,35 +304,26 @@ function collectProseLines(markdown: string): string[] {
   collectExcludedLines(tree, excludedLines);
 
   const lines = markdown.split(/\r?\n/);
-  const proseLines = lines.map((line, index) =>
-    excludedLines.has(index + 1) || /^ {0,3}\|/.test(line) ? "" : line,
-  );
+  const proseLines = lines.map((line, index) => (excludedLines.has(index + 1) || /^ {0,3}\|/.test(line) ? "" : line));
 
   const navigationLines = findNavigationLines(proseLines);
-  const withoutNavigation = () =>
-    proseLines.filter((_, index) => !navigationLines.has(index));
+  const withoutNavigation = () => proseLines.filter((_, index) => !navigationLines.has(index));
 
   // 이동 링크 줄 뒤의 인용도 첫머리 인용이다. 인용 안의 이동 링크는 인용 전체를 뺄지 정하는 데 쓰므로 건너뛰지 않는다.
   const isQuote = (line: string) => /^ {0,3}>/.test(line);
   const firstBlockStart = proseLines.findIndex(
-    (line, index) =>
-      line.trim() !== "" && (!navigationLines.has(index) || isQuote(line)),
+    (line, index) => line.trim() !== "" && (!navigationLines.has(index) || isQuote(line)),
   );
   if (firstBlockStart === -1) return withoutNavigation();
 
   let firstBlockEnd = firstBlockStart;
-  while (
-    firstBlockEnd < proseLines.length &&
-    proseLines[firstBlockEnd].trim() !== ""
-  ) {
+  while (firstBlockEnd < proseLines.length && proseLines[firstBlockEnd].trim() !== "") {
     firstBlockEnd++;
   }
 
   const firstBlock = proseLines.slice(firstBlockStart, firstBlockEnd);
   const isOpeningQuote = isQuote(firstBlock[0]);
-  const hasLink = /(^|[^!])\[[^\]\n]+\]\([^)]+\)/.test(
-    firstBlock.join("\n"),
-  );
+  const hasLink = /(^|[^!])\[[^\]\n]+\]\([^)]+\)/.test(firstBlock.join("\n"));
 
   if (isOpeningQuote && hasLink) {
     proseLines.fill("", firstBlockStart, firstBlockEnd);
@@ -387,9 +336,7 @@ function stripLeadingMarkers(line: string): string {
   let stripped = line;
 
   while (true) {
-    const next = stripped
-      .replace(/^ {0,3}(?:>[ \t]?)+/, "")
-      .replace(/^\s*(?:[-*+]|\d+[.)])[ \t]+/, "");
+    const next = stripped.replace(/^ {0,3}(?:>[ \t]?)+/, "").replace(/^\s*(?:[-*+]|\d+[.)])[ \t]+/, "");
     if (next === stripped) return stripped;
     stripped = next;
   }
@@ -402,18 +349,13 @@ export function extractDescription(
   maxLength: number = 200,
   parsed?: { frontMatter: FrontMatter; content: string },
 ): string {
-  const { frontMatter, content: mainContent } =
-    parsed ?? parseFrontMatter(content);
+  const { frontMatter, content: mainContent } = parsed ?? parseFrontMatter(content);
 
   if (frontMatter.description) {
-    return unescapeMarkdown(
-      frontMatter.description.replace(HTML_TAG_RE, " ").replace(/\s+/g, " ").trim(),
-    );
+    return unescapeMarkdown(frontMatter.description.replace(HTML_TAG_RE, " ").replace(/\s+/g, " ").trim());
   }
 
-  const proseLines = collectProseLines(
-    unescapeMarkdown(mainContent).replace(HTML_TAG_RE, " "),
-  );
+  const proseLines = collectProseLines(unescapeMarkdown(mainContent).replace(HTML_TAG_RE, " "));
   const plainText = proseLines
     .map(stripLeadingMarkers)
     .join(" ")
@@ -469,26 +411,15 @@ type HeadingSourceNode = {
   children?: HeadingSourceNode[];
 };
 
-const headingParser = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath, REMARK_MATH_OPTIONS);
+const headingParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath, REMARK_MATH_OPTIONS);
 
 /** 화면에 글자로 나오는 부분만 모은다. 링크 주소와 HTML 태그는 뺀다. */
-function headingText(
-  node: HeadingSourceNode,
-  footnoteText: (identifier: string) => string,
-): string {
+function headingText(node: HeadingSourceNode, footnoteText: (identifier: string) => string): string {
   if (node.type === "html") return "";
   if (node.type === "footnoteReference") {
     return footnoteText(node.identifier ?? "");
   }
-  return (
-    node.value ??
-    (node.children ?? [])
-      .map((child) => headingText(child, footnoteText))
-      .join("")
-  );
+  return node.value ?? (node.children ?? []).map((child) => headingText(child, footnoteText)).join("");
 }
 
 /**
@@ -547,10 +478,7 @@ export function extractRawText(node: HastElement | ElementContent): string {
  * hast 서브트리에서 첫 번째 <code> element 의 지정 data-* 속성 값 반환.
  * pretty-code 의 data-language / data-theme 추출에 사용.
  */
-export function findCodeProp(
-  node: HastElement,
-  propName: string,
-): string | undefined {
+export function findCodeProp(node: HastElement, propName: string): string | undefined {
   function search(n: HastElement | ElementContent): string | undefined {
     if (n.type !== "element") return undefined;
     const el = n as HastElement;

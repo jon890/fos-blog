@@ -5,13 +5,7 @@ import type { Rect } from "@/components/hall/drawing/painter";
 import { OG_HEIGHT, OG_WIDTH } from "@/lib/og";
 import { SITE } from "@/lib/site";
 import { loadOgFonts } from "./fonts";
-import {
-  dropEmoji,
-  layoutShareText,
-  OG_PADDING,
-  textRects,
-  TITLE_TRACKING,
-} from "./text-layout";
+import { dropEmoji, layoutShareText, OG_PADDING, textRects, TITLE_TRACKING } from "./text-layout";
 
 /** satori 는 CSS 변수를 읽지 못한다. globals.css 의 밝은 테마 값과 같은지 테스트가 확인한다. */
 export const OG_TOKENS = { field: "#1b45ae", onField: "#ffffff", onFieldMut: "#dbe5ff" } as const;
@@ -68,47 +62,52 @@ export async function renderShareImage({
   const mutedInk = background === OG_TOKENS.field ? OG_TOKENS.onFieldMut : OG_TOKENS.onField;
 
   const image = new ImageResponse(
-    (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background }}>
-        {draw(textRects(lines)).map(({ src, left, top, width, height }) => (
-          <img key={`${left},${top}`} src={src} alt="" width={width} height={height} style={{ position: "absolute", left, top }} />
-        ))}
-        {brand && (
-          <div
-            style={{
-              position: "absolute",
-              left: OG_PADDING,
-              top: BRAND.top,
-              fontFamily: FONT_FAMILY.serif,
-              fontSize: BRAND.size,
-              lineHeight: `${BRAND.height}px`,
-              letterSpacing: BRAND.size * TITLE_TRACKING,
-              color: OG_TOKENS.onField,
-            }}
-          >
-            {SITE.name}
-          </div>
-        )}
-        {lines.map(({ text, font, size, height, top, left, role }) => (
-          <div
-            key={`${left},${top}`}
-            style={{
-              position: "absolute",
-              left,
-              top,
-              fontFamily: FONT_FAMILY[font],
-              fontSize: size,
-              lineHeight: `${height}px`,
-              letterSpacing: font === "serif" ? size * TITLE_TRACKING : 0,
-              whiteSpace: "nowrap",
-              color: role === "description" ? mutedInk : OG_TOKENS.onField,
-            }}
-          >
-            {text}
-          </div>
-        ))}
-      </div>
-    ),
+    <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background }}>
+      {draw(textRects(lines)).map(({ src, left, top, width, height }) => (
+        <img
+          key={`${left},${top}`}
+          src={src}
+          alt=""
+          width={width}
+          height={height}
+          style={{ position: "absolute", left, top }}
+        />
+      ))}
+      {brand && (
+        <div
+          style={{
+            position: "absolute",
+            left: OG_PADDING,
+            top: BRAND.top,
+            fontFamily: FONT_FAMILY.serif,
+            fontSize: BRAND.size,
+            lineHeight: `${BRAND.height}px`,
+            letterSpacing: BRAND.size * TITLE_TRACKING,
+            color: OG_TOKENS.onField,
+          }}
+        >
+          {SITE.name}
+        </div>
+      )}
+      {lines.map(({ text, font, size, height, top, left, role }) => (
+        <div
+          key={`${left},${top}`}
+          style={{
+            position: "absolute",
+            left,
+            top,
+            fontFamily: FONT_FAMILY[font],
+            fontSize: size,
+            lineHeight: `${height}px`,
+            letterSpacing: font === "serif" ? size * TITLE_TRACKING : 0,
+            whiteSpace: "nowrap",
+            color: role === "description" ? mutedInk : OG_TOKENS.onField,
+          }}
+        >
+          {text}
+        </div>
+      ))}
+    </div>,
     { width: OG_WIDTH, height: OG_HEIGHT, fonts: await loadOgFonts() },
   );
   return new Response(await image.arrayBuffer(), { headers: image.headers });

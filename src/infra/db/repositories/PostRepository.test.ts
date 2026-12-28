@@ -205,10 +205,8 @@ describe("PostRepository.getAllSeries", () => {
     chain.groupBy = vi.fn().mockReturnValue(chain);
     chain.orderBy = vi.fn().mockReturnValue(chain);
     chain.limit = vi.fn().mockResolvedValue(rows);
-    chain.then = (
-      onfulfilled: (v: unknown) => unknown,
-      onrejected?: (e: unknown) => unknown,
-    ) => Promise.resolve(rows).then(onfulfilled, onrejected);
+    chain.then = (onfulfilled: (v: unknown) => unknown, onrejected?: (e: unknown) => unknown) =>
+      Promise.resolve(rows).then(onfulfilled, onrejected);
     return chain;
   }
 
@@ -239,9 +237,7 @@ describe("PostRepository.getAllSeries", () => {
   });
 
   it("시리즈별 postCount + latestUpdatedAt + firstPost 반환", async () => {
-    const aggregates = [
-      { series: "A", postCount: "3", latestUpdatedAt: aggDate, minSeriesOrder: 1 },
-    ];
+    const aggregates = [{ series: "A", postCount: "3", latestUpdatedAt: aggDate, minSeriesOrder: 1 }];
     const firstPosts = [
       {
         title: "First A",
@@ -294,9 +290,7 @@ describe("PostRepository.getAllSeries", () => {
   });
 
   it("limit 지정 시 aggChain.limit 호출", async () => {
-    const aggregates = [
-      { series: "A", postCount: "1", latestUpdatedAt: aggDate, minSeriesOrder: 1 },
-    ];
+    const aggregates = [{ series: "A", postCount: "1", latestUpdatedAt: aggDate, minSeriesOrder: 1 }];
     const firstPosts = [
       {
         title: "T",
@@ -353,12 +347,7 @@ describe("PostRepository.getAllPostsForSitemap", () => {
 
     await new PostRepository({ select } as unknown as DbInstance).getAllPostsForSitemap();
 
-    expect(Object.keys(select.mock.calls[0][0]).sort()).toEqual([
-      "categories",
-      "content",
-      "path",
-      "updatedAt",
-    ]);
+    expect(Object.keys(select.mock.calls[0][0]).sort()).toEqual(["categories", "content", "path", "updatedAt"]);
     expect(flattenSqlTokens(where.mock.calls[0][0])).toContain("is_active");
   });
 });
@@ -383,9 +372,7 @@ describe("PostRepository.deactive", () => {
     const repo = new PostRepository(db as unknown as DbInstance);
 
     await expect(repo.deactive("AI/gone.md")).resolves.toBe(false);
-    expect(flattenSqlTokens(where.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(["path", "is_active"]),
-    );
+    expect(flattenSqlTokens(where.mock.calls[0][0])).toEqual(expect.arrayContaining(["path", "is_active"]));
   });
 });
 
@@ -419,7 +406,7 @@ describe("PostRepository.searchPosts", () => {
     expect(usesFulltext(db)).toBe(true);
   });
 
-  it.each(["락", "분산 락", "N+1", "C++", "I/O", "node.js", "@Transactional", "\"캐시\"", "🚀"])(
+  it.each(["락", "분산 락", "N+1", "C++", "I/O", "node.js", "@Transactional", '"캐시"', "🚀"])(
     "인덱스가 놓치는 한 글자 낱말과 기호는 처음부터 LIKE 로 찾는다: %s",
     async (query) => {
       const { repo, db } = makeRepo([baseRow]);
@@ -541,9 +528,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.movePost MySQL
   });
 
   it("새 경로에 조회수가 없으면 조회수와 마지막 방문 시각을 그대로 옮긴다", async () => {
-    await fixture!.db
-      .insert(visitStats)
-      .values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
+    await fixture!.db.insert(visitStats).values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
 
     await move();
 
@@ -570,9 +555,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.movePost MySQL
 
   it("방문 기록과 댓글의 경로를 바꾸고 댓글을 고친 시각은 지킨다", async () => {
     const { db } = fixture!;
-    await db
-      .insert(visitLogs)
-      .values({ pagePath: oldPath, ipHash: "ip", visitedDate: "2026-03-01" });
+    await db.insert(visitLogs).values({ pagePath: oldPath, ipHash: "ip", visitedDate: "2026-03-01" });
     await db.insert(comments).values({
       postSlug: oldPath,
       nickname: "작성자",
@@ -598,9 +581,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.movePost MySQL
     await repo.create(makePost(newPath));
     await db.insert(visitStats).values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
     await db.insert(visitLogs).values({ pagePath: oldPath, ipHash: "ip", visitedDate: "2026-03-01" });
-    await db
-      .insert(comments)
-      .values({ postSlug: oldPath, nickname: "작성자", password: "hash", content: "댓글" });
+    await db.insert(comments).values({ postSlug: oldPath, nickname: "작성자", password: "hash", content: "댓글" });
 
     await expect(repo.movePost(oldPath, makePost(newPath))).rejects.toThrow();
 

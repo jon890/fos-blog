@@ -4,8 +4,16 @@ import { categoryIcons, DEFAULT_CATEGORY_ICON, getCategoryIcon } from "./constan
 describe("categoryIcons", () => {
   it("주요 카테고리에 아이콘이 정의되어 있다", () => {
     const expectedCategories = [
-      "AI", "algorithm", "architecture", "database", "devops",
-      "java", "javascript", "react", "git", "network",
+      "AI",
+      "algorithm",
+      "architecture",
+      "database",
+      "devops",
+      "java",
+      "javascript",
+      "react",
+      "git",
+      "network",
     ];
     for (const category of expectedCategories) {
       expect(categoryIcons[category], `${category} 아이콘 누락`).toBeTruthy();

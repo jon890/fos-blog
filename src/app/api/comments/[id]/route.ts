@@ -15,37 +15,25 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const commentId = parseInt(id, 10);
 
     if (isNaN(commentId)) {
-      return NextResponse.json(
-        { error: "유효하지 않은 댓글 ID입니다." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "유효하지 않은 댓글 ID입니다." }, { status: 400 });
     }
 
     const body = await request.json();
     const { password, content } = body;
 
     if (!password || !content) {
-      return NextResponse.json(
-        { error: "비밀번호와 내용을 입력해주세요." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "비밀번호와 내용을 입력해주세요." }, { status: 400 });
     }
 
     if (content.length > 5000) {
-      return NextResponse.json(
-        { error: "댓글은 5000자 이하로 입력해주세요." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "댓글은 5000자 이하로 입력해주세요." }, { status: 400 });
     }
 
     const { comment } = getRepositories();
     const updatedComment = await comment.updateComment(commentId, password, content);
 
     if (!updatedComment) {
-      return NextResponse.json(
-        { code: "NOT_FOUND", error: "댓글을 찾을 수 없습니다." },
-        { status: 404 }
-      );
+      return NextResponse.json({ code: "NOT_FOUND", error: "댓글을 찾을 수 없습니다." }, { status: 404 });
     }
 
     return NextResponse.json({ comment: updatedComment });
@@ -54,10 +42,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ code: "PASSWORD_MISMATCH", error: error.message }, { status: 403 });
     }
     log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "Failed to update comment");
-    return NextResponse.json(
-      { error: "댓글 수정에 실패했습니다." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "댓글 수정에 실패했습니다." }, { status: 500 });
   }
 }
 
@@ -68,30 +53,21 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const commentId = parseInt(id, 10);
 
     if (isNaN(commentId)) {
-      return NextResponse.json(
-        { error: "유효하지 않은 댓글 ID입니다." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "유효하지 않은 댓글 ID입니다." }, { status: 400 });
     }
 
     const body = await request.json();
     const { password } = body;
 
     if (!password) {
-      return NextResponse.json(
-        { error: "비밀번호를 입력해주세요." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "비밀번호를 입력해주세요." }, { status: 400 });
     }
 
     const { comment } = getRepositories();
     const deleted = await comment.deleteComment(commentId, password);
 
     if (!deleted) {
-      return NextResponse.json(
-        { code: "NOT_FOUND", error: "댓글을 찾을 수 없습니다." },
-        { status: 404 }
-      );
+      return NextResponse.json({ code: "NOT_FOUND", error: "댓글을 찾을 수 없습니다." }, { status: 404 });
     }
 
     return NextResponse.json({ success: true });
@@ -100,9 +76,6 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ code: "PASSWORD_MISMATCH", error: error.message }, { status: 403 });
     }
     log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "Failed to delete comment");
-    return NextResponse.json(
-      { error: "댓글 삭제에 실패했습니다." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "댓글 삭제에 실패했습니다." }, { status: 500 });
   }
 }

@@ -81,7 +81,11 @@ describe("주제", () => {
 
   it("폴더 이름에 대문자가 있어도 주제 링크는 canonical 과 같은 소문자 주소다", () => {
     expect(topicHref("AI")).toBe("/category/ai");
-    expect(listTopics(posts).map(({ href }) => href)).toEqual(["/category/ai", "/category/database", "/categories#etc"]);
+    expect(listTopics(posts).map(({ href }) => href)).toEqual([
+      "/category/ai",
+      "/category/database",
+      "/categories#etc",
+    ]);
   });
 
   it("첫 폴더의 대소문자만 다른 글은 한 주제로 세고, 글 수가 같은 주제는 이름 순서로 놓는다", () => {

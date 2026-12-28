@@ -59,26 +59,18 @@ describe("PostSyncService", () => {
   it("syncAll은 재귀 탐색 결과를 한 upsert 경로로 저장하고 변경 경로를 반환한다", async () => {
     const { postRepo, githubApi } = makeMocks();
     vi.mocked(githubApi.getDirectoryContents)
-      .mockResolvedValueOnce([
-        { name: "AI", path: "AI", sha: "dir-sha", type: "dir" },
-      ])
-      .mockResolvedValueOnce([
-        { name: "intro.md", path: "AI/intro.md", sha: "new-sha", type: "file" },
-      ]);
+      .mockResolvedValueOnce([{ name: "AI", path: "AI", sha: "dir-sha", type: "dir" }])
+      .mockResolvedValueOnce([{ name: "intro.md", path: "AI/intro.md", sha: "new-sha", type: "file" }]);
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "# 새 제목\n\n본문",
       sha: "new-sha",
     });
 
-    const result = await new PostSyncService(postRepo, githubApi).syncAll(
-      "head-sha",
-    );
+    const result = await new PostSyncService(postRepo, githubApi).syncAll("head-sha");
 
     expect(githubApi.getRepositoryFolderPaths).toHaveBeenCalledOnce();
     expect(githubApi.getRepositoryFolderPaths).toHaveBeenCalledWith("head-sha");
-    expect(postRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({ path: "AI/intro.md", title: "새 제목" }),
-    );
+    expect(postRepo.create).toHaveBeenCalledWith(expect.objectContaining({ path: "AI/intro.md", title: "새 제목" }));
     expect(result).toEqual({
       added: 1,
       updated: 0,
@@ -100,15 +92,11 @@ describe("PostSyncService", () => {
     ]);
     vi.mocked(postRepo.deactivateByIds).mockResolvedValue(1);
 
-    const result = await new PostSyncService(postRepo, githubApi).syncAll(
-      "head-sha",
-    );
+    const result = await new PostSyncService(postRepo, githubApi).syncAll("head-sha");
 
     expect(githubApi.getFileContent).not.toHaveBeenCalled();
     expect(postRepo.deactivateByIds).toHaveBeenCalledWith([2]);
-    expect(result.changedPosts).toEqual([
-      { path: "AI/gone.md", operation: "delete" },
-    ]);
+    expect(result.changedPosts).toEqual([{ path: "AI/gone.md", operation: "delete" }]);
   });
 
   it("syncChanged는 rename의 이전 경로 delete와 새 경로 upsert를 반환한다", async () => {
@@ -237,9 +225,7 @@ describe("PostSyncService", () => {
       onPostsChanged,
     }).syncChanged([{ status: "modified", filename: "AI/a.md" }], "head-sha");
 
-    expect(result.changedPosts).toEqual([
-      { path: "AI/a.md", operation: "upsert" },
-    ]);
+    expect(result.changedPosts).toEqual([{ path: "AI/a.md", operation: "upsert" }]);
     expect(onPostsChanged).not.toHaveBeenCalled();
   });
 
@@ -252,9 +238,7 @@ describe("PostSyncService", () => {
     }).syncChanged([{ status: "removed", filename: "AI/gone.md" }], "head-sha");
 
     expect(result.deleted).toBe(0);
-    expect(result.changedPosts).toEqual([
-      { path: "AI/gone.md", operation: "delete" },
-    ]);
+    expect(result.changedPosts).toEqual([{ path: "AI/gone.md", operation: "delete" }]);
 
     expect(onPostsChanged).not.toHaveBeenCalled();
   });
@@ -269,16 +253,12 @@ describe("PostSyncService", () => {
     );
 
     expect(postRepo.deactive).toHaveBeenCalledWith("AI/README.md");
-    expect(result.changedPosts).toEqual([
-      { path: "AI/README.md", operation: "delete" },
-    ]);
+    expect(result.changedPosts).toEqual([{ path: "AI/README.md", operation: "delete" }]);
   });
 
   it("실제 폴더와 정적 meta category는 경고 없이 저장한다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    vi.mocked(githubApi.getRepositoryFolderPaths).mockResolvedValue(
-      new Set(["AI", "AI/RAG"]),
-    );
+    vi.mocked(githubApi.getRepositoryFolderPaths).mockResolvedValue(new Set(["AI", "AI/RAG"]));
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "---\ncategories: [AI/RAG, database/legacy]\n---\n# 제목",
       sha: "sha",
@@ -314,9 +294,7 @@ describe("PostSyncService", () => {
 
   it("대소문자가 다른 실제 폴더는 경고하지만 기존 글을 갱신한다", async () => {
     const { postRepo, githubApi } = makeMocks();
-    vi.mocked(githubApi.getRepositoryFolderPaths).mockResolvedValue(
-      new Set(["Study/RAG"]),
-    );
+    vi.mocked(githubApi.getRepositoryFolderPaths).mockResolvedValue(new Set(["Study/RAG"]));
     vi.mocked(githubApi.getFileContent).mockResolvedValue({
       content: "---\ncategories: [study/RAG]\n---\n# 제목",
       sha: "sha",
@@ -338,10 +316,7 @@ describe("PostSyncService", () => {
       { path: "AI/intro.md", categories: ["study/RAG"] },
       "frontmatter categories 에 알려지지 않은 category key 포함",
     );
-    expect(postRepo.update).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ categories: ["AI", "study/RAG"] }),
-    );
+    expect(postRepo.update).toHaveBeenCalledWith(7, expect.objectContaining({ categories: ["AI", "study/RAG"] }));
   });
 
   it("원본 frontmatter thumbnail을 raw URL로 정규화해 새 글에 저장한다", async () => {
@@ -358,8 +333,7 @@ describe("PostSyncService", () => {
 
     expect(postRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        thumbnailUrl:
-          "https://raw.githubusercontent.com/jon890/fos-study/main/AI/images/cover%2001.webp",
+        thumbnailUrl: "https://raw.githubusercontent.com/jon890/fos-study/main/AI/images/cover%2001.webp",
       }),
     );
   });
@@ -383,10 +357,7 @@ describe("PostSyncService", () => {
       "head-sha",
     );
 
-    expect(postRepo.update).toHaveBeenCalledWith(
-      7,
-      expect.objectContaining({ thumbnailUrl: null }),
-    );
+    expect(postRepo.update).toHaveBeenCalledWith(7, expect.objectContaining({ thumbnailUrl: null }));
   });
 
   it("폴더 조회 실패는 category 경고 없이 글을 저장한다", async () => {
@@ -452,10 +423,7 @@ describe("PostSyncService", () => {
       },
     ]);
 
-    const result = await new PostSyncService(
-      postRepo,
-      githubApi,
-    ).refreshDerivedFields();
+    const result = await new PostSyncService(postRepo, githubApi).refreshDerivedFields();
 
     expect(result).toEqual({
       total: 5,
@@ -494,8 +462,7 @@ type StoredPost = {
 
 /** 운영 DB처럼 경로의 대소문자를 구분하지 않는 저장소. visits 는 경로마다의 조회수다. */
 function makeCaseInsensitivePostRepo(rows: StoredPost[], visits = new Map<string, number>()) {
-  const find = (path: string) =>
-    rows.find((row) => row.path.toLowerCase() === path.toLowerCase());
+  const find = (path: string) => rows.find((row) => row.path.toLowerCase() === path.toLowerCase());
   const postRepo: ConstructorParameters<typeof PostSyncService>[0] = {
     create: async (post) => {
       if (find(post.path)) throw new Error(`Duplicate entry '${post.path}'`);
@@ -580,15 +547,11 @@ describe("PostSyncService 글 유실 방지", () => {
   }
 
   it("전체 동기화는 폴더 이름의 대소문자만 바뀐 글을 비활성화하지 않고 새 경로로 옮긴다", async () => {
-    const rows: StoredPost[] = [
-      { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
-    ];
+    const rows: StoredPost[] = [{ ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" }];
     const onPostsChanged = vi.fn();
-    const service = new PostSyncService(
-      makeCaseInsensitivePostRepo(rows),
-      makeGithubApi("AI/intro.md"),
-      { onPostsChanged },
-    );
+    const service = new PostSyncService(makeCaseInsensitivePostRepo(rows), makeGithubApi("AI/intro.md"), {
+      onPostsChanged,
+    });
 
     const result = await service.syncAll("head-sha");
 
@@ -599,14 +562,9 @@ describe("PostSyncService 글 유실 방지", () => {
   });
 
   it("증분 동기화는 대소문자만 바뀐 rename의 새 경로를 저장한다", async () => {
-    const rows: StoredPost[] = [
-      { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
-    ];
+    const rows: StoredPost[] = [{ ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" }];
 
-    await new PostSyncService(
-      makeCaseInsensitivePostRepo(rows),
-      makeGithubApi("AI/intro.md"),
-    ).syncChanged(
+    await new PostSyncService(makeCaseInsensitivePostRepo(rows), makeGithubApi("AI/intro.md")).syncChanged(
       [
         {
           status: "renamed",
@@ -621,14 +579,9 @@ describe("PostSyncService 글 유실 방지", () => {
   });
 
   it("대소문자만 바뀐 글이 추가와 삭제로 나뉘어 와도 글을 남긴다", async () => {
-    const rows: StoredPost[] = [
-      { ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" },
-    ];
+    const rows: StoredPost[] = [{ ...renamedPost, path: "ai/intro.md", slug: "ai/intro.md" }];
 
-    await new PostSyncService(
-      makeCaseInsensitivePostRepo(rows),
-      makeGithubApi("AI/intro.md"),
-    ).syncChanged(
+    await new PostSyncService(makeCaseInsensitivePostRepo(rows), makeGithubApi("AI/intro.md")).syncChanged(
       [
         { status: "added", filename: "AI/intro.md" },
         { status: "removed", filename: "ai/intro.md" },
@@ -663,15 +616,12 @@ describe("PostSyncService 글 유실 방지", () => {
   it("전체 동기화는 내용이 그대로여도 비활성화돼 있던 글을 되살린다", async () => {
     const rows: StoredPost[] = [{ ...renamedPost, isActive: false }];
 
-    const result = await new PostSyncService(
-      makeCaseInsensitivePostRepo(rows),
-      makeGithubApi("AI/intro.md"),
-    ).syncAll("head-sha");
+    const result = await new PostSyncService(makeCaseInsensitivePostRepo(rows), makeGithubApi("AI/intro.md")).syncAll(
+      "head-sha",
+    );
 
     expect(rows).toMatchObject([renamedPost]);
-    expect(result.changedPosts).toEqual([
-      { path: "AI/intro.md", operation: "upsert" },
-    ]);
+    expect(result.changedPosts).toEqual([{ path: "AI/intro.md", operation: "upsert" }]);
   });
 
   it.each([
@@ -690,9 +640,7 @@ describe("PostSyncService 글 유실 방지", () => {
       "head-sha",
     );
 
-    expect(postRepo.create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "소개", categories }),
-    );
+    expect(postRepo.create).toHaveBeenCalledWith(expect.objectContaining({ title: "소개", categories }));
   });
 });
 
@@ -727,25 +675,20 @@ describe("PostSyncService 중간 실패", () => {
     createdAt: new Date("2026-01-01T03:04:05Z"),
     updatedAt: new Date("2026-01-02T03:04:05Z"),
   });
-  const activePaths = (rows: StoredPost[]) =>
-    rows.filter((row) => row.isActive).map((row) => row.path);
+  const activePaths = (rows: StoredPost[]) => rows.filter((row) => row.isActive).map((row) => row.path);
 
   it("전체 동기화에서 옮긴 글 하나의 조회가 실패하면 옛 주소만 보이고 다음 동기화가 새 주소로 옮긴다", async () => {
     const rows = [storedPost(1, "old/a.md"), storedPost(2, "old/b.md")];
     const postRepo = makeCaseInsensitivePostRepo(rows);
 
     await expect(
-      new PostSyncService(
-        postRepo,
-        makeGithubFiles({ "new/a.md": "# A", "new/b.md": new Error("HTTP 403") }),
-      ).syncAll("head-sha"),
+      new PostSyncService(postRepo, makeGithubFiles({ "new/a.md": "# A", "new/b.md": new Error("HTTP 403") })).syncAll(
+        "head-sha",
+      ),
     ).rejects.toThrow("HTTP 403");
     expect(activePaths(rows)).toEqual(["old/a.md", "old/b.md"]);
 
-    await new PostSyncService(
-      postRepo,
-      makeGithubFiles({ "new/a.md": "# A", "new/b.md": "# B" }),
-    ).syncAll("head-sha");
+    await new PostSyncService(postRepo, makeGithubFiles({ "new/a.md": "# A", "new/b.md": "# B" })).syncAll("head-sha");
     expect(activePaths(rows)).toEqual(["new/a.md", "new/b.md"]);
   });
 
@@ -753,13 +696,8 @@ describe("PostSyncService 중간 실패", () => {
     const rows = [storedPost(1, "old/a.md"), storedPost(2, "old/b.md")];
     const postRepo = makeCaseInsensitivePostRepo(rows);
     const create = postRepo.create;
-    vi.spyOn(postRepo, "create")
-      .mockImplementationOnce(create)
-      .mockRejectedValueOnce(new Error("DB 연결 끊김"));
-    const service = new PostSyncService(
-      postRepo,
-      makeGithubFiles({ "new/a.md": "# A", "new/b.md": "# B" }),
-    );
+    vi.spyOn(postRepo, "create").mockImplementationOnce(create).mockRejectedValueOnce(new Error("DB 연결 끊김"));
+    const service = new PostSyncService(postRepo, makeGithubFiles({ "new/a.md": "# A", "new/b.md": "# B" }));
 
     await expect(service.syncAll("head-sha")).rejects.toThrow("DB 연결 끊김");
     expect(activePaths(rows)).toEqual(["new/a.md"]);
@@ -768,39 +706,33 @@ describe("PostSyncService 중간 실패", () => {
     expect(activePaths(rows)).toEqual(["new/a.md", "new/b.md"]);
   });
 
-  it.each(["전체", "증분"])(
-    "%s 동기화에서 제목이 너무 긴 글만 건너뛰고 나머지 글을 저장한다",
-    async (mode) => {
-      const rows = [storedPost(1, "AI/stored.md")];
-      const longTitle = `# ${"가".repeat(501)}`;
-      const files = {
-        "AI/new.md": longTitle,
-        "AI/stored.md": longTitle,
-        "AI/ok.md": `# ${"🚀".repeat(500)}`,
-      };
-      const service = new PostSyncService(
-        makeCaseInsensitivePostRepo(rows),
-        makeGithubFiles(files),
+  it.each(["전체", "증분"])("%s 동기화에서 제목이 너무 긴 글만 건너뛰고 나머지 글을 저장한다", async (mode) => {
+    const rows = [storedPost(1, "AI/stored.md")];
+    const longTitle = `# ${"가".repeat(501)}`;
+    const files = {
+      "AI/new.md": longTitle,
+      "AI/stored.md": longTitle,
+      "AI/ok.md": `# ${"🚀".repeat(500)}`,
+    };
+    const service = new PostSyncService(makeCaseInsensitivePostRepo(rows), makeGithubFiles(files));
+
+    const result = await (mode === "전체"
+      ? service.syncAll("head-sha")
+      : service.syncChanged(
+          Object.keys(files).map((filename) => ({ status: "modified", filename })),
+          "head-sha",
+        ));
+
+    expect(activePaths(rows)).toEqual(["AI/stored.md", "AI/ok.md"]);
+    expect(rows[0]).toEqual(storedPost(1, "AI/stored.md"));
+    expect(result.changedPosts).toEqual([{ path: "AI/ok.md", operation: "upsert" }]);
+    for (const path of ["AI/new.md", "AI/stored.md"]) {
+      expect(loggerMock.warn).toHaveBeenCalledWith(
+        { path, titleLength: 501, maxLength: 500 },
+        expect.stringContaining("제목이 너무 길어"),
       );
-
-      const result = await (mode === "전체"
-        ? service.syncAll("head-sha")
-        : service.syncChanged(
-            Object.keys(files).map((filename) => ({ status: "modified", filename })),
-            "head-sha",
-          ));
-
-      expect(activePaths(rows)).toEqual(["AI/stored.md", "AI/ok.md"]);
-      expect(rows[0]).toEqual(storedPost(1, "AI/stored.md"));
-      expect(result.changedPosts).toEqual([{ path: "AI/ok.md", operation: "upsert" }]);
-      for (const path of ["AI/new.md", "AI/stored.md"]) {
-        expect(loggerMock.warn).toHaveBeenCalledWith(
-          { path, titleLength: 501, maxLength: 500 },
-          expect.stringContaining("제목이 너무 길어"),
-        );
-      }
-    },
-  );
+    }
+  });
 
   it.each(["전체", "이름 변경", "추가와 삭제"])(
     "경로의 대소문자만 바뀐 글의 제목이 너무 길면 앞에 저장한 글을 내리지 않는다: %s",
@@ -854,11 +786,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
   const makeService = (files: Record<string, string | Error>) =>
     new PostSyncService(
       new FixturePostRepository(fixture!.db),
-      makeGithubFiles(
-        Object.fromEntries(
-          Object.entries(files).map(([name, content]) => [`${root}/${name}`, content]),
-        ),
-      ),
+      makeGithubFiles(Object.fromEntries(Object.entries(files).map(([name, content]) => [`${root}/${name}`, content]))),
     );
   const sync = (files: Record<string, string | Error>) => makeService(files).syncAll("head-sha");
   const syncRenamed = (from: string, to: string, content: string) =>
@@ -872,9 +800,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
       .from(posts)
       .where(like(posts.path, `${root}%`))
       .orderBy(posts.path);
-    return rows
-      .filter((row) => row.isActive)
-      .map((row) => ({ ...row, name: row.path.slice(root.length + 1) }));
+    return rows.filter((row) => row.isActive).map((row) => ({ ...row, name: row.path.slice(root.length + 1) }));
   };
   const readActiveNames = async () => (await readActive()).map(({ name }) => name);
 
@@ -895,9 +821,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
   it("옮긴 글의 조회가 실패해도 두 주소로 보이지 않고 다음 동기화가 이어서 옮긴다", async () => {
     await sync({ "old/a.md": "# A", "old/b.md": "# B" });
 
-    await expect(
-      sync({ "new/a.md": "# A", "new/b.md": new Error("HTTP 403") }),
-    ).rejects.toThrow("HTTP 403");
+    await expect(sync({ "new/a.md": "# A", "new/b.md": new Error("HTTP 403") })).rejects.toThrow("HTTP 403");
     expect(await readActiveNames()).toEqual(["old/a.md", "old/b.md"]);
 
     await sync({ "new/a.md": "# A", "new/b.md": "# B" });
@@ -945,9 +869,19 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
     async function readAll() {
       const { db } = fixture!;
       return {
-        posts: await db.select().from(posts).where(like(posts.path, `${root}%`)).orderBy(posts.id),
-        visits: await db.select().from(visitStats).where(like(visitStats.pagePath, `${root}%`)),
-        comments: await db.select().from(comments).where(like(comments.postSlug, `${root}%`)),
+        posts: await db
+          .select()
+          .from(posts)
+          .where(like(posts.path, `${root}%`))
+          .orderBy(posts.id),
+        visits: await db
+          .select()
+          .from(visitStats)
+          .where(like(visitStats.pagePath, `${root}%`)),
+        comments: await db
+          .select()
+          .from(comments)
+          .where(like(comments.postSlug, `${root}%`)),
       };
     }
     async function expectMovedTo(name: string) {
@@ -965,9 +899,9 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
       const before = await readAll();
       failNextSave();
 
-      await expect(
-        mode === "전체" ? sync({ "b.md": "# A" }) : syncRenamed("a.md", "b.md", "# A"),
-      ).rejects.toThrow("DB 연결 끊김");
+      await expect(mode === "전체" ? sync({ "b.md": "# A" }) : syncRenamed("a.md", "b.md", "# A")).rejects.toThrow(
+        "DB 연결 끊김",
+      );
 
       expect(await readAll()).toEqual(before);
     });
@@ -997,8 +931,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
   });
 
   it("틀린 시리즈 값은 비우고, 제목이 너무 긴 글만 건너뛰며 나머지 글을 저장한다", async () => {
-    const withSeries = (series: string, order: string) =>
-      `---\nseries: ${series}\nseriesOrder: ${order}\n---\n# 제목`;
+    const withSeries = (series: string, order: string) => `---\nseries: ${series}\nseriesOrder: ${order}\n---\n# 제목`;
 
     await sync({
       "1-order.md": withSeries("입문", "20261225001"),
@@ -1050,8 +983,7 @@ describe("PostSyncService 수정일", () => {
     const onPostsChanged = vi.fn();
     const postRepo = makeCaseInsensitivePostRepo([row]);
     const service = new PostSyncService(postRepo, githubApi, { onPostsChanged });
-    const syncModified = () =>
-      service.syncChanged([{ status: "modified", filename: path }], "head-sha");
+    const syncModified = () => service.syncChanged([{ status: "modified", filename: path }], "head-sha");
     return { row, postRepo, service, syncModified, onPostsChanged };
   }
 
@@ -1063,16 +995,32 @@ describe("PostSyncService 수정일", () => {
     ["빈 줄로 시작하던 글에 요약만 붙이면", `\n${body}`, `---\ndescription: 새 요약\n---\n${body}`],
     ["요약만 있던 frontmatter 를 통째로 지우면", `---\ndescription: 옛 요약\n---\n\n${body}`, body],
     ["요약만 지우고 빈 frontmatter 를 남기면", `---\ndescription: 옛 요약\n---\n\n${body}`, `---\n---\n\n${body}`],
-    ["콜론이 든 요약을 >- 로 여러 줄에 쓰면", withFields(), withFields("description: >-\n  첫 줄: 설명\n  note: 둘째 줄\n")],
-    ["빈 줄이 든 요약을 | 로 쓰면", withFields("description: 옛 요약\n"), withFields("description: |\n  첫 줄\n\n  title: 둘째 줄\n")],
+    [
+      "콜론이 든 요약을 >- 로 여러 줄에 쓰면",
+      withFields(),
+      withFields("description: >-\n  첫 줄: 설명\n  note: 둘째 줄\n"),
+    ],
+    [
+      "빈 줄이 든 요약을 | 로 쓰면",
+      withFields("description: 옛 요약\n"),
+      withFields("description: |\n  첫 줄\n\n  title: 둘째 줄\n"),
+    ],
     ["따옴표로 감싼 요약을 다음 줄로 이어 쓰면", withFields(), withFields('description: "첫 줄\n  title: 둘째 줄"\n')],
     ["index: false 를 더하면", withFields(), withFields("index: false\n")],
     ["index 값을 바꾸면", withFields("index: false\n"), withFields("index: true\n")],
     ["index: false 를 지우면", withFields("index: false\n"), withFields()],
     ["frontmatter 가 없던 글에 index 만 붙이면", body, `---\nindex: false\n---\n\n${body}`],
-    ["대표 이미지만 바꾸면", withFields("thumbnail: ./images/a-thumbnail.jpg\n"), withFields("thumbnail: ./images/a-thumbnail.png\n")],
+    [
+      "대표 이미지만 바꾸면",
+      withFields("thumbnail: ./images/a-thumbnail.jpg\n"),
+      withFields("thumbnail: ./images/a-thumbnail.png\n"),
+    ],
     ["대표 이미지를 새로 넣으면", withFields(""), withFields("thumbnail: ./images/a-thumbnail.png\n")],
-    ["요약과 index 를 함께 바꾸면", withFields("description: 옛 요약\n"), withFields("index: false\ndescription: 새 요약\n")],
+    [
+      "요약과 index 를 함께 바꾸면",
+      withFields("description: 옛 요약\n"),
+      withFields("index: false\ndescription: 새 요약\n"),
+    ],
   ])("%s 저장된 수정일을 지키고 캐시를 비우도록 알린다", async (_name, before, after) => {
     const { row, syncModified, onPostsChanged } = setup(before, after);
 
@@ -1114,10 +1062,7 @@ describe("PostSyncService 수정일", () => {
     ["본문", "본문이다", "고친 본문이다"],
     ["제목", "title: 소개", "title: 새 소개"],
   ])("index 와 함께 %s도 바뀌면 커밋 시각을 쓴다", async (_name, from, to) => {
-    const { row, syncModified } = setup(
-      withFields(),
-      withFields("index: false\n").replace(from, to),
-    );
+    const { row, syncModified } = setup(withFields(), withFields("index: false\n").replace(from, to));
 
     await syncModified();
 
@@ -1161,10 +1106,7 @@ describe("PostSyncService 수정일", () => {
 
       await (mode === "전체"
         ? service.syncAll("head-sha")
-        : service.syncChanged(
-            [{ status: "renamed", filename: path, previous_filename: oldPath }],
-            "head-sha",
-          ));
+        : service.syncChanged([{ status: "renamed", filename: path, previous_filename: oldPath }], "head-sha"));
 
       expect(row).toMatchObject({ path, isActive: true, updatedAt: storedDate });
       expect(row.content).toContain("/AI/images/a.png");
@@ -1172,10 +1114,7 @@ describe("PostSyncService 수정일", () => {
   );
 
   it("글을 저장한 뒤 실패한 동기화를 다시 돌려도 지킨 수정일이 커밋 시각으로 돌아가지 않는다", async () => {
-    const { row, postRepo, syncModified } = setup(
-      withFields(),
-      withFields("description: 새 요약\n"),
-    );
+    const { row, postRepo, syncModified } = setup(withFields(), withFields("description: 새 요약\n"));
     vi.spyOn(postRepo, "getAllWithContent").mockRejectedValueOnce(new Error("실패"));
 
     await expect(syncModified()).rejects.toThrow("실패");
@@ -1232,10 +1171,7 @@ describe("PostSyncService 옮긴 글", () => {
     const sync = (mode: (typeof MODES)[number], from = oldPath, to = newPath) =>
       mode === "전체"
         ? service.syncAll("head-sha")
-        : service.syncChanged(
-            [{ status: "renamed", filename: to, previous_filename: from }],
-            "head-sha",
-          );
+        : service.syncChanged([{ status: "renamed", filename: to, previous_filename: from }], "head-sha");
     const find = (path: string) => rows.find((row) => row.path === path);
     return { postRepo, visits, service, sync, find };
   }
@@ -1276,16 +1212,15 @@ describe("PostSyncService 옮긴 글", () => {
   });
 
   it.each(
-    MODES.flatMap((mode) =>
-      (["글을 저장하기 전", "글을 저장한 뒤"] as const).map((when) => [mode, when] as const),
-    ),
+    MODES.flatMap((mode) => (["글을 저장하기 전", "글을 저장한 뒤"] as const).map((when) => [mode, when] as const)),
   )("%s 동기화가 %s 실패해 다시 돌려도 날짜를 이어받고 조회수를 두 번 더하지 않는다", async (mode, when) => {
     const { postRepo, visits, sync, find } = setup([makeRow(oldPath)], {
       [newPath]: { content: body, sha },
     });
     visits.set(newPath, 5);
-    vi.spyOn(postRepo, when === "글을 저장하기 전" ? "create" : "getAllWithContent")
-      .mockRejectedValueOnce(new Error("DB 연결 끊김"));
+    vi.spyOn(postRepo, when === "글을 저장하기 전" ? "create" : "getAllWithContent").mockRejectedValueOnce(
+      new Error("DB 연결 끊김"),
+    );
 
     await expect(sync(mode)).rejects.toThrow("DB 연결 끊김");
     await sync(mode);
@@ -1338,9 +1273,7 @@ describe("PostSyncService 옮긴 글", () => {
 
     await sync(mode, oldPath, casedPath);
 
-    expect(rows).toMatchObject([
-      { path: casedPath, isActive: true, createdAt: writtenAt, updatedAt: editedAt },
-    ]);
+    expect(rows).toMatchObject([{ path: casedPath, isActive: true, createdAt: writtenAt, updatedAt: editedAt }]);
     expect(move).not.toHaveBeenCalled();
     expect([...visits]).toEqual([[oldPath, 30]]);
   });
@@ -1374,10 +1307,7 @@ describe("PostSyncService 옮긴 글", () => {
   const otherBody = "# 다른 글\n\n다른 본문이다.\n";
   const other = { content: otherBody, sha: "sha-of-other" };
   const mine = { content: body, sha };
-  const makePair = () => [
-    makeRow(oldPath),
-    makeRow(newPath, { id: 2, sha: other.sha, content: otherBody }),
-  ];
+  const makePair = () => [makeRow(oldPath), makeRow(newPath, { id: 2, sha: other.sha, content: otherBody })];
 
   it.each([
     [
@@ -1453,19 +1383,15 @@ describe("PostSyncService helpers", () => {
   });
 
   it("mergeCategories는 경로 category를 우선하고 중복과 공백을 제거한다", () => {
-    expect(mergeCategories("AI", [" AI ", "", "DevOps"])).toEqual([
-      "AI",
-      "DevOps",
-    ]);
+    expect(mergeCategories("AI", [" AI ", "", "DevOps"])).toEqual(["AI", "DevOps"]);
   });
 
   it("resolveFrontMatterMeta는 tag와 series metadata를 정규화한다", () => {
-    expect(
-      resolveFrontMatterMeta(
-        { tags: ["AI", " ai "], series: "RAG", seriesOrder: "2" },
-        "AI/rag.md",
-      ),
-    ).toEqual({ tags: ["ai"], series: "RAG", seriesOrder: 2 });
+    expect(resolveFrontMatterMeta({ tags: ["AI", " ai "], series: "RAG", seriesOrder: "2" }, "AI/rag.md")).toEqual({
+      tags: ["ai"],
+      series: "RAG",
+      seriesOrder: 2,
+    });
   });
 
   it.each([
@@ -1473,9 +1399,11 @@ describe("PostSyncService helpers", () => {
     ["순서가 음수이면", "입문", -1],
     ["이름이 255자를 넘으면", "가".repeat(256), 1],
   ])("시리즈 %s 이름과 순서를 비우고 태그는 남긴다", (_name, series, seriesOrder) => {
-    expect(
-      resolveFrontMatterMeta({ tags: ["ai"], series, seriesOrder }, "AI/rag.md"),
-    ).toEqual({ tags: ["ai"], series: null, seriesOrder: null });
+    expect(resolveFrontMatterMeta({ tags: ["ai"], series, seriesOrder }, "AI/rag.md")).toEqual({
+      tags: ["ai"],
+      series: null,
+      seriesOrder: null,
+    });
     expect(loggerMock.warn).toHaveBeenCalledWith(
       expect.objectContaining({ path: "AI/rag.md" }),
       expect.stringContaining("series 메타 무시"),
@@ -1483,12 +1411,7 @@ describe("PostSyncService helpers", () => {
   });
 
   it("알려지지 않은 category key를 경고한다", () => {
-    warnUnknownFrontMatterCategories(
-      "AI/rag.md",
-      "AI",
-      ["unknown/path"],
-      new Set(),
-    );
+    warnUnknownFrontMatterCategories("AI/rag.md", "AI", ["unknown/path"], new Set());
 
     expect(loggerMock.warn).toHaveBeenCalledWith(
       { path: "AI/rag.md", categories: ["unknown/path"] },

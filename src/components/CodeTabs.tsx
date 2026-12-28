@@ -17,7 +17,10 @@ export function CodeTabs({ tabs }: CodeTabsProps) {
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const preferred = usePreferredCodeTab();
-  const active = Math.max(0, tabs.findIndex(({ name }) => name === preferred));
+  const active = Math.max(
+    0,
+    tabs.findIndex(({ name }) => name === preferred),
+  );
 
   const select = (index: number) => {
     const list = listRef.current;

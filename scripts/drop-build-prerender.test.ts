@@ -13,10 +13,7 @@ function write(file: string, content = "") {
 }
 
 function writeManifest(...routes: string[]) {
-  write(
-    "prerender-manifest.json",
-    JSON.stringify({ routes: Object.fromEntries(routes.map((route) => [route, {}])) }),
-  );
+  write("prerender-manifest.json", JSON.stringify({ routes: Object.fromEntries(routes.map((route) => [route, {}])) }));
 }
 
 const exists = (file: string) => existsSync(path.join(distDir, "server/app", file));
@@ -33,18 +30,35 @@ describe("빌드가 미리 그린 화면 삭제", () => {
   it("목록에 있는 화면과 이미지를 지우고 서버 코드는 남긴다", () => {
     writeManifest("/", "/posts/latest", "/categories/opengraph-image");
     for (const file of [
-      "index.html", "index.rsc", "index.meta", "index.segments/_tree.segment.rsc", "page.js",
-      "posts/latest.html", "posts/latest.rsc", "posts/latest.meta", "posts/latest/page.js",
-      "categories/opengraph-image.body", "categories/opengraph-image.meta", "categories/opengraph-image/route.js",
-    ]) write(`server/app/${file}`);
+      "index.html",
+      "index.rsc",
+      "index.meta",
+      "index.segments/_tree.segment.rsc",
+      "page.js",
+      "posts/latest.html",
+      "posts/latest.rsc",
+      "posts/latest.meta",
+      "posts/latest/page.js",
+      "categories/opengraph-image.body",
+      "categories/opengraph-image.meta",
+      "categories/opengraph-image/route.js",
+    ])
+      write(`server/app/${file}`);
 
     expect(dropBuildPrerender(distDir)).toEqual(["/", "/posts/latest", "/categories/opengraph-image"]);
 
     for (const file of [
-      "index.html", "index.rsc", "index.meta", "index.segments",
-      "posts/latest.html", "posts/latest.rsc", "posts/latest.meta",
-      "categories/opengraph-image.body", "categories/opengraph-image.meta",
-    ]) expect(exists(file), file).toBe(false);
+      "index.html",
+      "index.rsc",
+      "index.meta",
+      "index.segments",
+      "posts/latest.html",
+      "posts/latest.rsc",
+      "posts/latest.meta",
+      "categories/opengraph-image.body",
+      "categories/opengraph-image.meta",
+    ])
+      expect(exists(file), file).toBe(false);
     for (const file of ["page.js", "posts/latest/page.js", "categories/opengraph-image/route.js"]) {
       expect(exists(file), file).toBe(true);
     }

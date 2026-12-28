@@ -51,9 +51,7 @@ export function MobileTocButton({ toc }: MobileTocButtonProps) {
         <List className="size-5" />
       </Button>
 
-      {open && (
-        <div className={`fixed inset-0 ${Z_FAB_LAYER} bg-black/50`} onClick={dismiss} aria-hidden />
-      )}
+      {open && <div className={`fixed inset-0 ${Z_FAB_LAYER} bg-black/50`} onClick={dismiss} aria-hidden />}
 
       {open && (
         <div

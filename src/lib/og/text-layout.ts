@@ -116,9 +116,7 @@ export function layoutShareText({ title, description = "", meta = [] }: ShareTex
   let bottom = OG_HEIGHT - OG_PADDING;
   const stack = (texts: readonly string[], line: Pick<TextLine, "font" | "size" | "height" | "role">) => {
     const top = bottom - texts.length * line.height;
-    texts.forEach((text, index) =>
-      lines.push({ ...line, text, left: OG_PADDING, top: top + index * line.height }),
-    );
+    texts.forEach((text, index) => lines.push({ ...line, text, left: OG_PADDING, top: top + index * line.height }));
     bottom = top;
   };
 

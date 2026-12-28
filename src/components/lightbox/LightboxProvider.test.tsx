@@ -12,15 +12,9 @@ afterEach(() => {
 
 // next/image 는 jsdom 환경에서 SSR 분기 노이즈 발생 — 단순 <img> 로 mock
 vi.mock("next/image", () => ({
-  default: ({
-    src,
-    alt,
-    className,
-  }: {
-    src: string;
-    alt: string;
-    className?: string;
-  }) => <img src={src} alt={alt} className={className} />,
+  default: ({ src, alt, className }: { src: string; alt: string; className?: string }) => (
+    <img src={src} alt={alt} className={className} />
+  ),
 }));
 
 describe("LightboxProvider", () => {
@@ -29,7 +23,7 @@ describe("LightboxProvider", () => {
       <LightboxProvider>
         <LightboxImage src="/img1.jpg" alt="이미지1" />
         <LightboxImage src="/img2.jpg" alt="이미지2" />
-      </LightboxProvider>
+      </LightboxProvider>,
     );
 
     const buttons = screen.getAllByRole("button");
@@ -42,7 +36,7 @@ describe("LightboxProvider", () => {
     render(
       <LightboxProvider>
         <LightboxImage src="/img.jpg" alt="이미지" />
-      </LightboxProvider>
+      </LightboxProvider>,
     );
 
     fireEvent.click(screen.getByRole("button"));
@@ -58,7 +52,7 @@ describe("LightboxProvider", () => {
         <LightboxImage src="/img1.jpg" alt="이미지1" />
         <LightboxImage src="/img2.jpg" alt="이미지2" />
         <LightboxImage src="/img3.jpg" alt="이미지3" />
-      </LightboxProvider>
+      </LightboxProvider>,
     );
 
     const buttons = screen.getAllByRole("button");
@@ -79,7 +73,7 @@ describe("LightboxProvider", () => {
     render(
       <LightboxProvider>
         <LightboxImage src="/img.jpg" alt="이미지" />
-      </LightboxProvider>
+      </LightboxProvider>,
     );
 
     fireEvent.click(screen.getByRole("button"));
@@ -94,7 +88,7 @@ describe("LightboxProvider", () => {
     render(
       <LightboxProvider>
         <LightboxImage src="/img.jpg" alt="이미지" />
-      </LightboxProvider>
+      </LightboxProvider>,
     );
 
     fireEvent.click(screen.getByRole("button"));
@@ -112,7 +106,7 @@ describe("LightboxProvider", () => {
         <a href="http://example.com">
           <LightboxImage src="/img.jpg" alt="linked" />
         </a>
-      </LightboxProvider>
+      </LightboxProvider>,
     );
 
     fireEvent.click(screen.getByRole("button"));
@@ -129,7 +123,7 @@ describe("LightboxProvider", () => {
           <LightboxImage src="/img2.jpg" alt="이미지2" />
         </LightboxProvider>
         <a href="/next">다음 글</a>
-      </>
+      </>,
     );
     fireEvent.click(screen.getAllByRole("button")[0]);
 

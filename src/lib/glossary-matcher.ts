@@ -27,9 +27,7 @@ export type GlossaryMatcher = {
   match(text: string, matchedIds?: Set<string>): GlossaryMatch[];
 };
 
-export function createGlossaryMatcher(
-  terms: readonly GlossaryMatcherTerm[],
-): GlossaryMatcher {
+export function createGlossaryMatcher(terms: readonly GlossaryMatcherTerm[]): GlossaryMatcher {
   const candidates = terms
     .flatMap((term) => [
       createCandidate(term, term.term, true),
@@ -42,7 +40,7 @@ export function createGlossaryMatcher(
       const matches: GlossaryMatch[] = [];
       const foldedText = text.toLowerCase();
 
-      for (let index = 0; index < text.length; ) {
+      for (let index = 0; index < text.length;) {
         const candidate = candidates.find(
           (item) =>
             !matchedIds.has(item.id) &&
@@ -79,11 +77,7 @@ export function matchGlossaryTerms(
   return createGlossaryMatcher(terms).match(text, matchedIds);
 }
 
-function createCandidate(
-  term: GlossaryMatcherTerm,
-  expression: string,
-  canonical: boolean,
-): Candidate {
+function createCandidate(term: GlossaryMatcherTerm, expression: string, canonical: boolean): Candidate {
   return {
     id: term.id,
     expression,
@@ -106,21 +100,12 @@ function compareIds(left: string, right: string): number {
   return left < right ? -1 : 1;
 }
 
-function matchesAt(
-  text: string,
-  foldedText: string,
-  index: number,
-  candidate: Candidate,
-): boolean {
+function matchesAt(text: string, foldedText: string, index: number, candidate: Candidate): boolean {
   const source = candidate.caseSensitive ? text : foldedText;
   return source.startsWith(candidate.comparable, index);
 }
 
-function hasValidAsciiBoundary(
-  text: string,
-  index: number,
-  expression: string,
-): boolean {
+function hasValidAsciiBoundary(text: string, index: number, expression: string): boolean {
   const first = expression[0];
   const last = expression[expression.length - 1];
   const before = text[index - 1];

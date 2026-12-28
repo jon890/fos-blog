@@ -173,11 +173,7 @@ describe("rewriteImagePaths", () => {
   });
 
   it("본문에 여러 이미지가 있으면 모두 변환한다", () => {
-    const content = [
-      "![img1](./images/a.png)",
-      "텍스트",
-      "![img2](./images/b.webp)",
-    ].join("\n");
+    const content = ["![img1](./images/a.png)", "텍스트", "![img2](./images/b.webp)"].join("\n");
     const result = rewriteImagePaths(content, "devops/k8s-in-action/pods.md");
     expect(result).toContain(`${BASE}/devops/k8s-in-action/images/a.png`);
     expect(result).toContain(`${BASE}/devops/k8s-in-action/images/b.webp`);
@@ -187,9 +183,7 @@ describe("rewriteImagePaths", () => {
   it("HTML img 태그의 상대경로도 변환한다", () => {
     const content = `<img src="./images/diagram.png" alt="diagram">`;
     const result = rewriteImagePaths(content, "database/design/erd.md");
-    expect(result).toBe(
-      `<img src="${BASE}/database/design/images/diagram.png" alt="diagram">`
-    );
+    expect(result).toBe(`<img src="${BASE}/database/design/images/diagram.png" alt="diagram">`);
   });
 
   it("HTML img 태그의 절대 URL은 변환하지 않는다", () => {
@@ -203,15 +197,13 @@ describe("resolveThumbnailUrl", () => {
   const BASE = "https://raw.githubusercontent.com/jon890/fos-study/main";
 
   it("마크다운 파일 기준 상대 썸네일 경로를 인코딩된 GitHub raw URL로 변환한다", () => {
-    expect(
-      resolveThumbnailUrl("./images/썸네일 01.webp", "AI/RAG/storm-parse.md"),
-    ).toBe(`${BASE}/AI/RAG/images/%EC%8D%B8%EB%84%A4%EC%9D%BC%2001.webp`);
+    expect(resolveThumbnailUrl("./images/썸네일 01.webp", "AI/RAG/storm-parse.md")).toBe(
+      `${BASE}/AI/RAG/images/%EC%8D%B8%EB%84%A4%EC%9D%BC%2001.webp`,
+    );
   });
 
   it("상위 디렉터리 상대경로는 저장소 루트 안에서만 허용한다", () => {
-    expect(resolveThumbnailUrl("../shared/banner.png", "devops/k8s/pods.md")).toBe(
-      `${BASE}/devops/shared/banner.png`,
-    );
+    expect(resolveThumbnailUrl("../shared/banner.png", "devops/k8s/pods.md")).toBe(`${BASE}/devops/shared/banner.png`);
     expect(resolveThumbnailUrl("../escape.png", "intro.md")).toBeNull();
   });
 

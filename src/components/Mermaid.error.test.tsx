@@ -39,9 +39,7 @@ describe("Mermaid 문법 오류", () => {
   });
 
   it("오류 문구에 든 꺾쇠를 태그로 해석하지 않고 그대로 보여준다", async () => {
-    const { container } = render(
-      <Mermaid chart={"flowchart LR\n  A --> B<T>[["} />,
-    );
+    const { container } = render(<Mermaid chart={"flowchart LR\n  A --> B<T>[["} />);
 
     await waitFor(() => expect(container.querySelector("pre")).not.toBeNull());
     expect(container.querySelector("pre")?.textContent).toContain("B<T>[[");

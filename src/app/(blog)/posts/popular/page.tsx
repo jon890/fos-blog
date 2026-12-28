@@ -55,11 +55,7 @@ export default async function PostsPopularPage() {
       <header className="mb-10">
         <ListHeading title={PAGES.popular.title} description={PAGES.popular.description} />
       </header>
-      <PostsInfiniteList
-        initialItems={initialItems}
-        initialOffset={initialOffset}
-        initialHasMore={initialHasMore}
-      />
+      <PostsInfiniteList initialItems={initialItems} initialOffset={initialOffset} initialHasMore={initialHasMore} />
       <BackToTopButton variant="floating" />
     </Wrap>
   );

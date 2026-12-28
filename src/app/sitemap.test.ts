@@ -44,9 +44,7 @@ function makePost(path: string, values: Partial<SitemapPost> = {}): SitemapPost 
 }
 
 async function getEntries() {
-  return new Map(
-    (await sitemap()).map((page) => [page.url.replace("https://example.com", "") || "/", page]),
-  );
+  return new Map((await sitemap()).map((page) => [page.url.replace("https://example.com", "") || "/", page]));
 }
 
 describe("sitemap", () => {
@@ -84,9 +82,7 @@ describe("sitemap", () => {
     expect(urls).toContain("https://example.com");
     expect(urls).toContain("https://example.com/posts/AI/agent/intro.md");
     expect(urls.filter((url) => url === "https://example.com/category/ai")).toHaveLength(1);
-    expect(
-      urls.filter((url) => url === "https://example.com/category/ai/agent"),
-    ).toHaveLength(1);
+    expect(urls.filter((url) => url === "https://example.com/category/ai/agent")).toHaveLength(1);
     expect(new Set(urls).size).toBe(urls.length);
   });
 
@@ -94,9 +90,7 @@ describe("sitemap", () => {
     const updatedAt = new Date("2026-08-09T00:00:00.000Z");
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getReadmeLengths.mockResolvedValue(new Map([["ai", 800]]));
-    mocks.getAllPostsForSitemap.mockResolvedValue([
-      makePost("AI/intro.md", { updatedAt }),
-    ]);
+    mocks.getAllPostsForSitemap.mockResolvedValue([makePost("AI/intro.md", { updatedAt })]);
 
     const result = await sitemap();
 
@@ -106,19 +100,13 @@ describe("sitemap", () => {
       changeFrequency: "daily",
       priority: 1,
     });
-    expect(
-      result.find(({ url }) => url === "https://example.com/category/ai"),
-    ).toEqual({
+    expect(result.find(({ url }) => url === "https://example.com/category/ai")).toEqual({
       url: "https://example.com/category/ai",
       lastModified: updatedAt,
       changeFrequency: "weekly",
       priority: 0.6,
     });
-    expect(
-      result.find(
-        ({ url }) => url === "https://example.com/posts/AI/intro.md",
-      ),
-    ).toEqual({
+    expect(result.find(({ url }) => url === "https://example.com/posts/AI/intro.md")).toEqual({
       url: "https://example.com/posts/AI/intro.md",
       lastModified: updatedAt,
       changeFrequency: "monthly",
@@ -144,9 +132,7 @@ describe("sitemap", () => {
 
   it("두 임계에 미달하는 얇은 카테고리를 제외한다", async () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
-    mocks.getAllPostsForSitemap.mockResolvedValue([
-      makePost("AI/intro.md"),
-    ]);
+    mocks.getAllPostsForSitemap.mockResolvedValue([makePost("AI/intro.md")]);
 
     const urls = (await sitemap()).map(({ url }) => url);
 
@@ -157,9 +143,7 @@ describe("sitemap", () => {
   it("README 바이트 임계를 넘는 카테고리를 유지한다", async () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getReadmeLengths.mockResolvedValue(new Map([["ai", 800]]));
-    mocks.getAllPostsForSitemap.mockResolvedValue([
-      makePost("AI/intro.md"),
-    ]);
+    mocks.getAllPostsForSitemap.mockResolvedValue([makePost("AI/intro.md")]);
 
     const urls = (await sitemap()).map(({ url }) => url);
 
@@ -182,15 +166,12 @@ describe("sitemap", () => {
     ["폴더 README", mocks.getReadmeLengths],
     ["글", mocks.getAllPostsForSitemap],
     ["용어 수", mocks.countTerms],
-  ])(
-    "%s 조회가 실패하면 글이 빠진 sitemap 을 돌려주지 않고 오류를 던진다",
-    async (_name, query) => {
-      const error = new Error("DB down");
-      query.mockRejectedValue(error);
+  ])("%s 조회가 실패하면 글이 빠진 sitemap 을 돌려주지 않고 오류를 던진다", async (_name, query) => {
+    const error = new Error("DB down");
+    query.mockRejectedValue(error);
 
-      await expect(sitemap()).rejects.toBe(error);
-    },
-  );
+    await expect(sitemap()).rejects.toBe(error);
+  });
 
   it("빌드 때 미리 만들지 않고 요청 때 만든 결과를 60초 동안 캐시한다", () => {
     expect(dynamic).toBe("force-dynamic");
@@ -303,11 +284,7 @@ describe("sitemap", () => {
     it("글이 하나도 없으면 날짜 없이 사이트맵을 만든다", async () => {
       const entries = await getEntries();
 
-      expect([...entries.keys()]).toEqual([
-        "/",
-        "/categories",
-        ...datelessPages,
-      ]);
+      expect([...entries.keys()]).toEqual(["/", "/categories", ...datelessPages]);
       for (const page of entries.values()) expect(page).not.toHaveProperty("lastModified");
     });
   });

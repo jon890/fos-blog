@@ -51,10 +51,7 @@ export function PostArchive({
 }: PostArchiveProps) {
   const { query, setQuery, status, result, retry } = useArchiveSearch();
   const [view, setView] = useArchiveView();
-  const shown = useMemo(
-    () => (result ? posts.filter(({ path }) => result.paths.has(path)) : posts),
-    [posts, result],
-  );
+  const shown = useMemo(() => (result ? posts.filter(({ path }) => result.paths.has(path)) : posts), [posts, result]);
   const failed = status === "error";
   const guideShown = Boolean(guide) && status === "idle" && view === "guide";
 

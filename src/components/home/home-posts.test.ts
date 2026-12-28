@@ -18,7 +18,11 @@ describe("첫 화면 그림에 보낼 글", () => {
 
   it("많이 읽은 글부터 놓고, 읽은 수가 같거나 없으면 받은 순서를 지킨다", () => {
     const posts = ["a", "b", "c", "d"].map((path) => ({ path }));
-    const visits = new Map([["c", 9], ["b", 3], ["d", 3]]);
+    const visits = new Map([
+      ["c", 9],
+      ["b", 3],
+      ["d", 3],
+    ]);
     expect(sortByVisits(posts, visits).map(({ path }) => path)).toEqual(["c", "b", "d", "a"]);
   });
 });

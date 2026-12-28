@@ -2,13 +2,10 @@ import type { Painter, Point, Size } from "./painter";
 
 const format = (value: number) => String(Math.round(value * 100) / 100);
 
-const escapeAttribute = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const escapeAttribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 function toPath(points: readonly Point[]): string {
-  return points
-    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${format(x)} ${format(y)}`)
-    .join("");
+  return points.map(([x, y], index) => `${index === 0 ? "M" : "L"}${format(x)} ${format(y)}`).join("");
 }
 
 export interface SvgPainter extends Painter {
@@ -22,13 +19,9 @@ export function createSvgPainter({ width, height }: Size): SvgPainter {
 
   return {
     polygon(points, { fill, stroke, lineWidth = 1 }) {
-      const strokeAttributes = stroke
-        ? ` stroke="${escapeAttribute(stroke)}" stroke-width="${format(lineWidth)}"`
-        : "";
+      const strokeAttributes = stroke ? ` stroke="${escapeAttribute(stroke)}" stroke-width="${format(lineWidth)}"` : "";
       const fillAttribute = ` fill="${fill ? escapeAttribute(fill) : "none"}"`;
-      shapes.push(
-        `<path d="${toPath(points)}Z"${fillAttribute}${strokeAttributes}${opacityAttribute}/>`,
-      );
+      shapes.push(`<path d="${toPath(points)}Z"${fillAttribute}${strokeAttributes}${opacityAttribute}/>`);
     },
     polyline(points, color, lineWidth) {
       shapes.push(

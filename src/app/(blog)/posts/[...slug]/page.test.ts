@@ -131,7 +131,11 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
 
 describe("글의 공유 이미지", () => {
   it.each([
-    ["대표 그림이 없으면 제목으로 그린 이미지", null, `https://example.com/api/og/posts/AI/${encodeURIComponent("한글.md")}`],
+    [
+      "대표 그림이 없으면 제목으로 그린 이미지",
+      null,
+      `https://example.com/api/og/posts/AI/${encodeURIComponent("한글.md")}`,
+    ],
     ["대표 그림이 있으면 그 그림", "https://example.com/thumb.jpg", "https://example.com/thumb.jpg"],
   ])("%s를 공유 미리보기와 구조화 데이터에 똑같이 넣는다", async (_name, thumbnailUrl, expected) => {
     mocks.getPost.mockResolvedValue({

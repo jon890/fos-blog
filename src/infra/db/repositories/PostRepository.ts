@@ -91,15 +91,7 @@ export class PostRepository extends BaseRepository {
     Array<
       Pick<
         PostData,
-        | "title"
-        | "path"
-        | "slug"
-        | "category"
-        | "subcategory"
-        | "folders"
-        | "description"
-        | "content"
-        | "createdAt"
+        "title" | "path" | "slug" | "category" | "subcategory" | "folders" | "description" | "content" | "createdAt"
       >
     >
   > {
@@ -128,17 +120,7 @@ export class PostRepository extends BaseRepository {
 
   async getRecentActiveLite({ limit = 50 }: { limit?: number } = {}): Promise<
     Array<
-      Pick<
-        PostData,
-        | "title"
-        | "path"
-        | "slug"
-        | "category"
-        | "subcategory"
-        | "folders"
-        | "description"
-        | "createdAt"
-      >
+      Pick<PostData, "title" | "path" | "slug" | "category" | "subcategory" | "folders" | "description" | "createdAt">
     >
   > {
     const result = await this.db
@@ -169,10 +151,7 @@ export class PostRepository extends BaseRepository {
   }): Promise<Array<PostData & { updatedAt: Date; id: number }>> {
     const { limit, cursor } = params;
     const whereExpr = cursor
-      ? and(
-          eq(posts.isActive, true),
-          sql`(${posts.updatedAt}, ${posts.id}) < (${cursor.updatedAt}, ${cursor.id})`
-        )
+      ? and(eq(posts.isActive, true), sql`(${posts.updatedAt}, ${posts.id}) < (${cursor.updatedAt}, ${cursor.id})`)
       : eq(posts.isActive, true);
 
     const result = await this.db
@@ -200,11 +179,7 @@ export class PostRepository extends BaseRepository {
   }
 
   async getPostId(slug: string) {
-    const exists = await this.db
-      .select({ id: posts.id })
-      .from(posts)
-      .where(eq(posts.path, slug))
-      .limit(1);
+    const exists = await this.db.select({ id: posts.id }).from(posts).where(eq(posts.path, slug)).limit(1);
 
     if (exists.length === 0) {
       return null;
@@ -239,9 +214,7 @@ export class PostRepository extends BaseRepository {
     return rows[0] ?? null;
   }
 
-  async getPost(
-    slug: string,
-  ): Promise<{ content: string; post: PostData } | null> {
+  async getPost(slug: string): Promise<{ content: string; post: PostData } | null> {
     const result = await this.db
       .select()
       .from(posts)
@@ -274,10 +247,7 @@ export class PostRepository extends BaseRepository {
   }
 
   async getAllPostPaths(): Promise<string[]> {
-    const result = await this.db
-      .select({ path: posts.path })
-      .from(posts)
-      .where(eq(posts.isActive, true));
+    const result = await this.db.select({ path: posts.path }).from(posts).where(eq(posts.isActive, true));
 
     return result.map((p) => p.path);
   }
@@ -388,8 +358,7 @@ export class PostRepository extends BaseRepository {
     if (!searchQuery) return [];
 
     const words = searchQuery.split(/\s+/);
-    const useFulltextSearch =
-      (env.USE_FULLTEXT_SEARCH ?? "true") !== "false" && canUseFulltextSearch(words);
+    const useFulltextSearch = (env.USE_FULLTEXT_SEARCH ?? "true") !== "false" && canUseFulltextSearch(words);
 
     // FULLTEXT 검색 시도 (MySQL MATCH AGAINST)
     if (useFulltextSearch) {
@@ -398,18 +367,17 @@ export class PostRepository extends BaseRepository {
         const match = sql`MATCH(title, content, description) AGAINST(${fulltextQuery} IN BOOLEAN MODE)`;
         return await select(and(eq(posts.isActive, true), match), sql`${match} DESC`);
       } catch (error) {
-        log.warn({ err: error instanceof Error ? error : new Error(String(error)) }, "FULLTEXT search failed, falling back to LIKE search");
+        log.warn(
+          { err: error instanceof Error ? error : new Error(String(error)) },
+          "FULLTEXT search failed, falling back to LIKE search",
+        );
       }
     }
 
     // LIKE 검색. 인덱스 검색과 같이 모든 낱말이 든 글을 찾는다.
     const wordConditions = words.map((word) => {
       const searchTerm = `%${escapeLikePattern(word)}%`;
-      return or(
-        like(posts.title, searchTerm),
-        like(posts.content, searchTerm),
-        like(posts.description, searchTerm),
-      );
+      return or(like(posts.title, searchTerm), like(posts.content, searchTerm), like(posts.description, searchTerm));
     });
     return select(and(eq(posts.isActive, true), ...wordConditions), desc(posts.updatedAt));
   }
@@ -427,10 +395,7 @@ export class PostRepository extends BaseRepository {
 
   async deactivateByIds(ids: number[]): Promise<number> {
     if (ids.length === 0) return 0;
-    const result = await this.db
-      .update(posts)
-      .set(DEACTIVATED)
-      .where(inArray(posts.id, ids));
+    const result = await this.db.update(posts).set(DEACTIVATED).where(inArray(posts.id, ids));
     return result[0].affectedRows;
   }
 
@@ -471,10 +436,7 @@ export class PostRepository extends BaseRepository {
         });
       await this.db.delete(visitStats).where(eq(visitStats.pagePath, fromPath));
     }
-    await this.db
-      .update(visitLogs)
-      .set({ pagePath: toPath })
-      .where(eq(visitLogs.pagePath, fromPath));
+    await this.db.update(visitLogs).set({ pagePath: toPath }).where(eq(visitLogs.pagePath, fromPath));
     // ON UPDATE 컬럼이라 제 값을 다시 넣지 않으면 댓글을 고친 시각이 옮긴 시각으로 바뀐다.
     await this.db
       .update(comments)
@@ -494,12 +456,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(
-        and(
-          eq(posts.isActive, true),
-          sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`,
-        ),
-      )
+      .where(and(eq(posts.isActive, true), sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`))
       .orderBy(desc(posts.createdAt), desc(posts.id));
   }
 
@@ -538,12 +495,7 @@ export class PostRepository extends BaseRepository {
     const [{ count }] = await this.db
       .select({ count: sql<string>`count(*)` })
       .from(posts)
-      .where(
-        and(
-          eq(posts.isActive, true),
-          sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`,
-        ),
-      );
+      .where(and(eq(posts.isActive, true), sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`));
     return Number(count);
   }
 
@@ -564,9 +516,7 @@ export class PostRepository extends BaseRepository {
       .where(eq(posts.id, postId));
   }
 
-  async getAllForSync(): Promise<
-    Array<{ id: number; path: string; sha: string | null; isActive: boolean }>
-  > {
+  async getAllForSync(): Promise<Array<{ id: number; path: string; sha: string | null; isActive: boolean }>> {
     return this.db
       .select({
         id: posts.id,
@@ -653,9 +603,7 @@ export class PostRepository extends BaseRepository {
     return rows[0] ?? null;
   }
 
-  async getCategoryStats(): Promise<
-    Array<{ category: string; count: number }>
-  > {
+  async getCategoryStats(): Promise<Array<{ category: string; count: number }>> {
     const result = await this.db
       .select({
         category: posts.category,
@@ -703,9 +651,7 @@ export class PostRepository extends BaseRepository {
     }));
   }
 
-  async getSeriesNeighbors(
-    post: PostData,
-  ): Promise<{ prev: PostData | null; next: PostData | null; total: number }> {
+  async getSeriesNeighbors(post: PostData): Promise<{ prev: PostData | null; next: PostData | null; total: number }> {
     if (!post.series || post.seriesOrder == null) {
       return { prev: null, next: null, total: 0 };
     }
@@ -751,13 +697,7 @@ export class PostRepository extends BaseRepository {
           tags: posts.tags,
         })
         .from(posts)
-        .where(
-          and(
-            eq(posts.isActive, true),
-            eq(posts.category, cur.category),
-            ne(posts.id, cur.id),
-          ),
-        )
+        .where(and(eq(posts.isActive, true), eq(posts.category, cur.category), ne(posts.id, cur.id)))
         .orderBy(desc(posts.createdAt))
         .limit(limit * 4);
 
@@ -783,17 +723,12 @@ export class PostRepository extends BaseRepository {
         updatedAt: p.updatedAt,
       }));
     } catch (error) {
-      log.error(
-        { err: error instanceof Error ? error : new Error(String(error)) },
-        "getRelatedPosts failed",
-      );
+      log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "getRelatedPosts failed");
       return [];
     }
   }
 
-  async getAllSeries(
-    limit?: number,
-  ): Promise<Array<SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> }>> {
+  async getAllSeries(limit?: number): Promise<Array<SeriesInfo & { firstPost: Pick<PostData, "thumbnailUrl"> }>> {
     const baseQuery = this.db
       .select({
         series: posts.series,
@@ -806,13 +741,10 @@ export class PostRepository extends BaseRepository {
       .groupBy(posts.series)
       .orderBy(sql`max(${posts.updatedAt}) desc`);
 
-    const aggregates =
-      typeof limit === "number" ? await baseQuery.limit(limit) : await baseQuery;
+    const aggregates = typeof limit === "number" ? await baseQuery.limit(limit) : await baseQuery;
     if (aggregates.length === 0) return [];
 
-    const tuples = aggregates.map(
-      (a) => sql`(${a.series}, ${a.minSeriesOrder})`,
-    );
+    const tuples = aggregates.map((a) => sql`(${a.series}, ${a.minSeriesOrder})`);
 
     const firstPosts = await this.db
       .select({
@@ -827,15 +759,10 @@ export class PostRepository extends BaseRepository {
       })
       .from(posts)
       .where(
-        and(
-          eq(posts.isActive, true),
-          sql`(${posts.series}, ${posts.seriesOrder}) IN (${sql.join(tuples, sql`, `)})`,
-        ),
+        and(eq(posts.isActive, true), sql`(${posts.series}, ${posts.seriesOrder}) IN (${sql.join(tuples, sql`, `)})`),
       );
 
-    const firstPostByName = new Map(
-      firstPosts.flatMap((p) => (p.series === null ? [] : [[p.series, p] as const])),
-    );
+    const firstPostByName = new Map(firstPosts.flatMap((p) => (p.series === null ? [] : [[p.series, p] as const])));
 
     return aggregates.flatMap((a) => {
       if (a.series === null) return [];

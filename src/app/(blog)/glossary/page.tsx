@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
-import {
-  GlossaryIndex,
-  type GlossaryIndexItem,
-} from "@/components/glossary/GlossaryIndex";
+import { GlossaryIndex, type GlossaryIndexItem } from "@/components/glossary/GlossaryIndex";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Wrap } from "@/components/ui/wrap";
 import { env } from "@/env";
@@ -44,11 +41,7 @@ export default async function GlossaryPage() {
   const { terms } = await createGlossaryService().getGlossaryPageData();
   const items = await Promise.all(terms.map(renderGlossaryItem));
   const mentionedPageCount = new Set(
-    terms.flatMap((term) =>
-      term.mentions.map(
-        (mention) => `${mention.pageType}:${mention.pagePath}`,
-      ),
-    ),
+    terms.flatMap((term) => term.mentions.map((mention) => `${mention.pageType}:${mention.pagePath}`)),
   ).size;
 
   return (

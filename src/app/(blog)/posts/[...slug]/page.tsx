@@ -57,9 +57,7 @@ interface PostPageProps {
   }>;
 }
 
-export async function generateMetadata({
-  params,
-}: PostPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
   const resolvedParams = await params;
   const slug = resolvedParams.slug.map(decodePathSegment).join("/");
 
@@ -75,10 +73,7 @@ export async function generateMetadata({
     const { frontMatter } = parsed;
     const title = extractTitle(data.content, frontMatter) || data.post.title;
     const description = extractDescription(data.content, 200, parsed);
-    const postUrl = `${siteUrl}/posts/${slug
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/")}`;
+    const postUrl = `${siteUrl}/posts/${slug.split("/").map(encodeURIComponent).join("/")}`;
     const publishedTime = data.post.createdAt?.toISOString();
     const modifiedTime = data.post.updatedAt?.toISOString();
 
@@ -114,10 +109,7 @@ export async function generateMetadata({
     // DB 가 잠깐 흔들리는 동안 살아 있는 글이 noindex 로 굳을 수 있다.
     // 프리렌더 캐시의 stale-while-revalidate 가 1년이라 회복도 느리다.
     // "없는 글"은 색인에서 빼야 하지만 "조회 실패"는 아무것도 단언하지 않는 편이 안전하다.
-    log.warn(
-      { err: error instanceof Error ? error : new Error(String(error)), slug },
-      "글 메타데이터 생성 실패",
-    );
+    log.warn({ err: error instanceof Error ? error : new Error(String(error)), slug }, "글 메타데이터 생성 실패");
     return { title: "글을 찾을 수 없습니다" };
   }
 }
@@ -149,9 +141,7 @@ export default async function PostPage({ params }: PostPageProps) {
   const stripped = stripLeadingH1(contentWithoutFrontmatter);
   const title = extractTitle(content, frontMatter) || postData.title;
   const readTime = getReadingTime(stripped);
-  const tocItems = generateTableOfContents(stripped).filter(
-    (i) => i.level === 2 || i.level === 3
-  );
+  const tocItems = generateTableOfContents(stripped).filter((i) => i.level === 2 || i.level === 3);
 
   const seriesNeighbors =
     postData.series && postData.seriesOrder != null
@@ -179,9 +169,7 @@ export default async function PostPage({ params }: PostPageProps) {
     visit.getVisitCount(postData.path),
     postRepo.getRelatedPosts(postData.path, RELATED_POST_COUNT),
   ]);
-  let glossaryTerms: Awaited<
-    ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>
-  > = [];
+  let glossaryTerms: Awaited<ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>> = [];
   try {
     glossaryTerms = await createGlossaryService().getMatchableTerms();
   } catch (error) {
@@ -192,10 +180,7 @@ export default async function PostPage({ params }: PostPageProps) {
   }
   const desc = extractDescription(content, 200, parsed);
 
-  const postUrl = `${siteUrl}/posts/${postData.path
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/")}`;
+  const postUrl = `${siteUrl}/posts/${postData.path.split("/").map(encodeURIComponent).join("/")}`;
 
   const breadcrumbJsonLdItems = [
     { name: "홈", url: siteUrl },
@@ -208,7 +193,7 @@ export default async function PostPage({ params }: PostPageProps) {
           {
             name: postData.subcategory,
             url: `${siteUrl}/category/${encodeURIComponent(
-              postData.category
+              postData.category,
             )}/${encodeURIComponent(postData.subcategory)}`,
           },
         ]
@@ -248,17 +233,11 @@ export default async function PostPage({ params }: PostPageProps) {
           <div>
             <div className="text-[18px] leading-[1.88] [--bleed:var(--pad)] phone:text-[17px]">
               <LightboxProvider>
-                <MarkdownRenderer
-                  content={stripped}
-                  basePath={slug}
-                  glossaryTerms={glossaryTerms}
-                />
+                <MarkdownRenderer content={stripped} basePath={slug} glossaryTerms={glossaryTerms} />
               </LightboxProvider>
             </div>
             <ArticleFooter
-              categories={
-                postData.categories?.length ? postData.categories : [postData.category]
-              }
+              categories={postData.categories?.length ? postData.categories : [postData.category]}
               tags={frontMatter.tags}
               prevInSeries={prevInSeries}
               nextInSeries={nextInSeries}

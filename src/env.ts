@@ -15,9 +15,7 @@ export const env = createEnv({
     GITHUB_OWNER: z.string().default("jon890"),
     GITHUB_REPO: z.string().default("fos-study"),
     GITHUB_BRANCH: z.string().default("main"),
-    NODE_ENV: z
-      .enum(["development", "test", "production"])
-      .default("development"),
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
     // 선택
     USE_FULLTEXT_SEARCH: z.string().optional(),
@@ -45,10 +43,8 @@ export const env = createEnv({
     LOG_LEVEL: process.env.LOG_LEVEL,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_GOOGLE_ADSENSE_ID: process.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID,
-    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:
-      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
-    NEXT_PUBLIC_NAVER_SITE_VERIFICATION:
-      process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION,
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    NEXT_PUBLIC_NAVER_SITE_VERIFICATION: process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION,
   },
   createFinalSchema: (shape, isServer) =>
     z.object(shape).refine((value) => !isServer || Boolean(value.GITHUB_TOKEN || value.GITHUB_TOKEN_FILE), {

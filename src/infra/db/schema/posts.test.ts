@@ -17,7 +17,10 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("posts 본문 컬럼과 검색
   const existingPath = "test-fixtures/posts-existing.md";
   const longPath = "test-fixtures/posts-long.md";
   const existing = {
-    path: existingPath, title: "쀍검증 트랜잭션 정리", slug: "posts-existing", category: "fixture",
+    path: existingPath,
+    title: "쀍검증 트랜잭션 정리",
+    slug: "posts-existing",
+    category: "fixture",
     content: `쀍검증 분산락과 java api, N+1 문제를 다룬다. 🚀\n${"가".repeat(21_000)}`,
     description: "쀍검증 요약",
   };
@@ -93,10 +96,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("posts 본문 컬럼과 검색
     },
   );
 
-  it.each(["쀍_증", "쀍검증 %"])(
-    "본문에 없는 퍼센트나 밑줄이 든 검색어로는 글을 찾지 않는다: %s",
-    async (query) => {
-      expect(await new PostRepository(fixture!.db).searchPosts(query)).toEqual([]);
-    },
-  );
+  it.each(["쀍_증", "쀍검증 %"])("본문에 없는 퍼센트나 밑줄이 든 검색어로는 글을 찾지 않는다: %s", async (query) => {
+    expect(await new PostRepository(fixture!.db).searchPosts(query)).toEqual([]);
+  });
 });

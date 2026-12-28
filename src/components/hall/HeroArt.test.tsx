@@ -75,8 +75,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1440);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(780);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () =>
-      new Proxy({}, { get: () => () => {}, set: () => true }) as unknown as CanvasRenderingContext2D,
+    () => new Proxy({}, { get: () => () => {}, set: () => true }) as unknown as CanvasRenderingContext2D,
   );
 });
 

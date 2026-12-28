@@ -1,11 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-function makeRequest(
-  ip?: string,
-  ua?: string,
-  url = "http://localhost/"
-): NextRequest {
+function makeRequest(ip?: string, ua?: string, url = "http://localhost/"): NextRequest {
   const headers: Record<string, string> = {};
   if (ip) headers["x-forwarded-for"] = ip;
   if (ua) headers["user-agent"] = ua;
@@ -49,9 +45,7 @@ describe("rateLimit — fixed window", () => {
   });
 
   it("윈도우 경계 통과 시 새 windowKey 로 count 리셋", async () => {
-    const { rateLimit, MAX_REQUESTS_PER_WINDOW, WINDOW_MS } = await import(
-      "./rateLimit"
-    );
+    const { rateLimit, MAX_REQUESTS_PER_WINDOW, WINDOW_MS } = await import("./rateLimit");
     const req = makeRequest("1.2.3.4");
     for (let i = 0; i < MAX_REQUESTS_PER_WINDOW; i++) rateLimit(req);
     expect(rateLimit(req)?.status).toBe(429); // 한도 초과 — 차단
@@ -65,14 +59,7 @@ describe("rateLimit — fixed window", () => {
     const { rateLimit, MAX_REQUESTS_PER_WINDOW } = await import("./rateLimit");
     // 한도보다 많이 요청해도 모두 통과
     for (let i = 0; i < MAX_REQUESTS_PER_WINDOW + 10; i++) {
-      expect(
-        rateLimit(
-          makeRequest(
-            "1.2.3.4",
-            "Mozilla/5.0 (compatible; Googlebot/2.1)"
-          )
-        )
-      ).toBeNull();
+      expect(rateLimit(makeRequest("1.2.3.4", "Mozilla/5.0 (compatible; Googlebot/2.1)"))).toBeNull();
     }
   });
 
@@ -150,7 +137,7 @@ describe("rateLimit — fixed window", () => {
     const { rateLimit, MAX_REQUESTS_PER_WINDOW } = await import("./rateLimit");
     for (let i = 0; i < MAX_REQUESTS_PER_WINDOW + 10; i++) {
       expect(
-        rateLimit(makeRequest("1.2.3.4", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"))
+        rateLimit(makeRequest("1.2.3.4", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)")),
       ).toBeNull();
     }
   });
@@ -158,9 +145,7 @@ describe("rateLimit — fixed window", () => {
   it("NaverBot Yeti UA 는 항상 null", async () => {
     const { rateLimit, MAX_REQUESTS_PER_WINDOW } = await import("./rateLimit");
     for (let i = 0; i < MAX_REQUESTS_PER_WINDOW + 10; i++) {
-      expect(
-        rateLimit(makeRequest("1.2.3.4", "Mozilla/5.0 (compatible; Yeti/1.1; +http://naver.me/spd)"))
-      ).toBeNull();
+      expect(rateLimit(makeRequest("1.2.3.4", "Mozilla/5.0 (compatible; Yeti/1.1; +http://naver.me/spd)"))).toBeNull();
     }
   });
 
@@ -191,8 +176,7 @@ describe("rateLimit — 메모리 가드 (MAX_BUCKETS sweep)", () => {
   });
 
   it("MAX_BUCKETS 도달 후 새 windowKey 진입 시 만료 entry sweep + 활성 entry 보존", async () => {
-    const { rateLimit, MAX_BUCKETS, MAX_REQUESTS_PER_WINDOW, WINDOW_MS } =
-      await import("./rateLimit");
+    const { rateLimit, MAX_BUCKETS, MAX_REQUESTS_PER_WINDOW, WINDOW_MS } = await import("./rateLimit");
 
     // MAX_BUCKETS 개 IP 를 현재 윈도우에서 채움
     for (let i = 0; i < MAX_BUCKETS; i++) {

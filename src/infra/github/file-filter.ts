@@ -24,4 +24,3 @@ export function shouldSyncFile(filename: string): boolean {
   if (EXCLUDED_FILENAMES.has(basename)) return false;
   return true;
 }
-

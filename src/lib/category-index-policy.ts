@@ -23,8 +23,7 @@ export function isCategoryIndexable({
   postContents,
 }: CategoryIndexPolicyInput): boolean {
   const hasEnoughContent =
-    readmeLength >= CATEGORY_INDEX_MIN_README_BYTES ||
-    directPostCount >= CATEGORY_INDEX_MIN_DIRECT_POSTS;
+    readmeLength >= CATEGORY_INDEX_MIN_README_BYTES || directPostCount >= CATEGORY_INDEX_MIN_DIRECT_POSTS;
   // 색인하는 글이 하나도 없으면 목록이 길어도 검색으로 들어온 사람에게 보여 줄 글이 없다.
   return hasEnoughContent && postContents.some(isContentIndexable);
 }

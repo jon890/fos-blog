@@ -39,9 +39,7 @@ describe("glossary matcher", () => {
   it("ASCII word 내부 부분 일치는 막고 한글 조사 인접은 허용한다", () => {
     const matcher = createGlossaryMatcher(terms);
 
-    expect(matcher.match("preReact Reactivity React는").map((match) => match.expression)).toEqual([
-      "React",
-    ]);
+    expect(matcher.match("preReact Reactivity React는").map((match) => match.expression)).toEqual(["React"]);
   });
 
   it("caseSensitive 설정을 지키고 비민감 비교는 locale에 의존하지 않는다", () => {
@@ -50,10 +48,7 @@ describe("glossary matcher", () => {
       { id: "react", term: "React", aliases: [], caseSensitive: false },
     ];
 
-    expect(matchGlossaryTerms("api API REACT", sensitiveTerms).map((match) => match.id)).toEqual([
-      "api",
-      "react",
-    ]);
+    expect(matchGlossaryTerms("api API REACT", sensitiveTerms).map((match) => match.id)).toEqual(["api", "react"]);
   });
 
   it("길이와 대표 여부가 같으면 id 오름차순으로 tie를 고정한다", () => {

@@ -1,14 +1,4 @@
-import {
-  mysqlTable,
-  varchar,
-  text,
-  mediumtext,
-  int,
-  timestamp,
-  index,
-  boolean,
-  json,
-} from "drizzle-orm/mysql-core";
+import { mysqlTable, varchar, text, mediumtext, int, timestamp, index, boolean, json } from "drizzle-orm/mysql-core";
 import { sql } from "drizzle-orm";
 
 // 포스트 테이블. fos-study 저장소에서 동기화한 마크다운 글의 메타데이터와 본문을 담는다.
@@ -52,10 +42,7 @@ export const posts = mysqlTable(
     index("category_idx").on(table.category),
     index("slug_idx").on(table.slug),
     // 최신 글 cursor 페이징용 (ADR-002). 컬럼의 .desc() 체인은 SQL 방향이 안정적으로 나오지 않아 sql 템플릿으로 적는다.
-    index("posts_updated_at_id_idx").on(
-      sql`${table.updatedAt} DESC`,
-      sql`${table.id} DESC`,
-    ),
+    index("posts_updated_at_id_idx").on(sql`${table.updatedAt} DESC`, sql`${table.id} DESC`),
     // 시리즈 글 조회용 (ADR-025).
     index("series_idx").on(table.series),
     // 검색용 FULLTEXT 인덱스 posts_search_ft_idx (title, content, description) 는 Drizzle 이 표현하지 못해

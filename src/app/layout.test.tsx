@@ -34,10 +34,7 @@ import { getRepositories } from "@/infra/db/repositories";
 const adsSelector = 'script[src*="googlesyndication"], meta[name="google-adsense-account"], ins.adsbygoogle';
 
 function parseLayout(children: ReactNode) {
-  return new DOMParser().parseFromString(
-    renderToStaticMarkup(<RootLayout>{children}</RootLayout>),
-    "text/html",
-  );
+  return new DOMParser().parseFromString(renderToStaticMarkup(<RootLayout>{children}</RootLayout>), "text/html");
 }
 
 describe("공개 레이아웃 분리", () => {
@@ -60,19 +57,29 @@ describe("공개 레이아웃 분리", () => {
   });
 
   it("공개 화면만 탐색·푸터와 설정된 광고를 렌더링한다", () => {
-    const dom = parseLayout(<BlogLayout><p>공개 본문</p></BlogLayout>);
+    const dom = parseLayout(
+      <BlogLayout>
+        <p>공개 본문</p>
+      </BlogLayout>,
+    );
 
     expect(dom.querySelector("header")?.textContent).toBe("공개 탐색");
     expect(dom.querySelector("footer")?.textContent).toBe("공개 안내");
     expect(dom.querySelector("main")?.textContent).toBe("공개 본문");
-    expect(dom.querySelector('meta[name="google-adsense-account"]')?.getAttribute("content")).toBe("ca-pub-layout-fixture");
+    expect(dom.querySelector('meta[name="google-adsense-account"]')?.getAttribute("content")).toBe(
+      "ca-pub-layout-fixture",
+    );
     expect(dom.querySelector('script[src*="googlesyndication"]')?.getAttribute("src")).toBe(
       "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-layout-fixture",
     );
   });
 
   it("공개 레이아웃은 글을 조회하지 않아 DB 가 꺼져도 화면을 막지 않는다", () => {
-    const dom = parseLayout(<BlogLayout><p>공개 본문</p></BlogLayout>);
+    const dom = parseLayout(
+      <BlogLayout>
+        <p>공개 본문</p>
+      </BlogLayout>,
+    );
 
     expect(dom.querySelector("main")?.textContent).toBe("공개 본문");
     expect(getRepositories).not.toHaveBeenCalled();
@@ -80,7 +87,11 @@ describe("공개 레이아웃 분리", () => {
 
   it("광고 설정이 없으면 공개 화면에서도 광고를 생략한다", () => {
     fixture.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID = undefined;
-    const dom = parseLayout(<BlogLayout><p>공개 본문</p></BlogLayout>);
+    const dom = parseLayout(
+      <BlogLayout>
+        <p>공개 본문</p>
+      </BlogLayout>,
+    );
 
     expect(dom.querySelectorAll(adsSelector)).toHaveLength(0);
     expect(dom.querySelector("header")).not.toBeNull();

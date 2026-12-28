@@ -15,9 +15,7 @@ function isElement(node: RootContent): node is Element {
   return node.type === "element";
 }
 function findChildElement(parent: Element | Root, tagName: string): Element | undefined {
-  return (parent.children as RootContent[]).find(
-    (c): c is Element => isElement(c) && c.tagName === tagName,
-  );
+  return (parent.children as RootContent[]).find((c): c is Element => isElement(c) && c.tagName === tagName);
 }
 
 describe("rehype-pretty-code output structure (regression guard for plan017)", () => {
@@ -38,16 +36,13 @@ describe("rehype-pretty-code output structure (regression guard for plan017)", (
     const code = findChildElement(pre, "code");
     if (!code) throw new Error("code missing");
     const lineSpan = code.children.find(
-      (c): c is Element =>
-        isElement(c) && c.tagName === "span" && c.properties?.["data-line"] !== undefined,
+      (c): c is Element => isElement(c) && c.tagName === "span" && c.properties?.["data-line"] !== undefined,
     );
     expect(lineSpan).toBeDefined();
     if (!lineSpan) throw new Error("lineSpan missing");
 
     // 토큰 span 들이 --shiki-light + --shiki-dark CSS 변수를 inline style 로 보유
-    const tokenSpans = lineSpan.children.filter(
-      (c): c is Element => isElement(c) && c.tagName === "span",
-    );
+    const tokenSpans = lineSpan.children.filter((c): c is Element => isElement(c) && c.tagName === "span");
     expect(tokenSpans.length).toBeGreaterThan(0);
     const styleStrs = tokenSpans.map((s) => String(s.properties?.style ?? ""));
     expect(styleStrs.some((s) => s.includes("--shiki-light"))).toBe(true);
@@ -103,11 +98,7 @@ describe("KaTeX math rendering", () => {
   });
 
   it("근호, 중괄호, 취소선은 svg 로 그려지므로 sanitize 뒤에도 남는다", async () => {
-    const html = toHtml(
-      await parseMarkdownToHast(
-        "$$\\sqrt{x}$$ 와 $$\\overbrace{a+b}$$ 와 $$\\cancel{y}$$",
-      ),
-    );
+    const html = toHtml(await parseMarkdownToHast("$$\\sqrt{x}$$ 와 $$\\overbrace{a+b}$$ 와 $$\\cancel{y}$$"));
     expect(html).toMatch(/class="mord sqrt".*?<svg[^>]* viewBox="[^"]+"[^>]*><path d="[^"]+"/);
     expect(html.match(/<svg/g)).toHaveLength(5);
     expect(html).toMatch(/<line x1="0"[^>]* stroke-width="[^"]+"/);
@@ -146,8 +137,6 @@ describe("목차와 본문 제목", () => {
       .filter((heading) => heading.properties.id !== "footnote-label")
       .map((heading) => heading.properties.id);
 
-    expect(generateTableOfContents(markdown).map(({ slug }) => slug)).toEqual(
-      headingIds,
-    );
+    expect(generateTableOfContents(markdown).map(({ slug }) => slug)).toEqual(headingIds);
   });
 });

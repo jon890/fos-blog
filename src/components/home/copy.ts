@@ -11,8 +11,7 @@ const countWord = (count: number) => NATIVE_COUNTS[count - 1] ?? String(count);
 export const HOME_COPY = {
   /** 줄마다 한 항목 */
   headline: ["왜 그렇게 돌아가는지", "끝까지 따라갑니다"],
-  intro:
-    "커넥션 풀이 바닥나는 순간부터 GPU가 쉬는 이유까지. 백엔드 개발자가 일하며 부딪히고 공부한 것을 적습니다.",
+  intro: "커넥션 풀이 바닥나는 순간부터 GPU가 쉬는 이유까지. 백엔드 개발자가 일하며 부딪히고 공부한 것을 적습니다.",
   scenePicker: "그림 고르기",
   scenes: { find: "글 찾기", pile: "쌓인 기록", queue: "밀린 요청" },
   find: {

@@ -96,7 +96,10 @@ describe("POST /api/visit", () => {
   it.each([
     ["다른 사이트", { "sec-fetch-site": "cross-site" }],
     ["같은 도메인의 다른 하위 주소", { "sec-fetch-site": "same-site" }],
-    ["Sec-Fetch-Site 가 없는 브라우저로 다른 사이트", { "sec-fetch-site": null, "content-type": "text/plain;charset=UTF-8" }],
+    [
+      "Sec-Fetch-Site 가 없는 브라우저로 다른 사이트",
+      { "sec-fetch-site": null, "content-type": "text/plain;charset=UTF-8" },
+    ],
     ["본문 형식을 알리지 않은 다른 사이트", { "sec-fetch-site": null, "content-type": null }],
   ])("%s에서 온 요청은 403 으로 거절하고 기록하지 않는다", async (_, headers) => {
     expect((await POST(visitRequest({ pathname: "/" }, headers))).status).toBe(403);
@@ -139,7 +142,12 @@ describe("POST /api/visit", () => {
     expect((await POST(visitRequest({ pathname: "/posts/a.md" }))).status).toBe(500);
     expect(mocks.recordVisit).not.toHaveBeenCalled();
     expect(mocks.logError).toHaveBeenCalledWith(
-      expect.objectContaining({ component: "api.visit", operation: "recordVisit", pathname: "/posts/a.md", err: expect.any(Error) }),
+      expect.objectContaining({
+        component: "api.visit",
+        operation: "recordVisit",
+        pathname: "/posts/a.md",
+        err: expect.any(Error),
+      }),
       expect.any(String),
     );
   });

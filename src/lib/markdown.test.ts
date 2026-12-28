@@ -196,9 +196,7 @@ description: 진행기간 2026-01 \\~ 2026-03
 
 다음 문단`;
 
-    expect(extractDescription(content)).toBe(
-      "Remote Dictionary Server 원격 인메모리 저장소다. 다음 문단",
-    );
+    expect(extractDescription(content)).toBe("Remote Dictionary Server 원격 인메모리 저장소다. 다음 문단");
   });
 
   it("본문 중간 인용은 마커만 제거하고 남긴다", () => {
@@ -206,9 +204,7 @@ description: 진행기간 2026-01 \\~ 2026-03
 
 > [참고 링크](https://example.com)이지만 본문 인용이다.`;
 
-    expect(extractDescription(content)).toBe(
-      "첫 문단 참고 링크이지만 본문 인용이다.",
-    );
+    expect(extractDescription(content)).toBe("첫 문단 참고 링크이지만 본문 인용이다.");
   });
 
   it("목록과 겹친 인용 마커를 반복해서 제거한다", () => {
@@ -218,9 +214,7 @@ description: 진행기간 2026-01 \\~ 2026-03
 - > 겹친 인용
   - **강조 목록**`;
 
-    expect(extractDescription(content)).toBe(
-      "첫 항목 둘째 항목 셋째 항목 겹친 인용 강조 목록",
-    );
+    expect(extractDescription(content)).toBe("첫 항목 둘째 항목 셋째 항목 겹친 인용 강조 목록");
   });
 
   it("수평선, 표, 코드 펜스 블록을 제외한다", () => {
@@ -270,15 +264,11 @@ const hidden = true;
   });
 
   it("문단에 이어지는 4칸 들여쓰기 산문은 유지한다", () => {
-    expect(extractDescription("첫 문장\n    이어지는 문장")).toBe(
-      "첫 문장 이어지는 문장",
-    );
+    expect(extractDescription("첫 문장\n    이어지는 문장")).toBe("첫 문장 이어지는 문장");
   });
 
   it("목록에 이어지는 4칸 들여쓰기 설명은 유지한다", () => {
-    expect(extractDescription("- 첫 항목\n    이어지는 설명")).toBe(
-      "첫 항목 이어지는 설명",
-    );
+    expect(extractDescription("- 첫 항목\n    이어지는 설명")).toBe("첫 항목 이어지는 설명");
   });
 
   it("선두 파이프가 없는 GFM 표 전체를 제외한다", () => {
@@ -303,8 +293,7 @@ const hidden = true;
   });
 
   it("이미지는 대체 텍스트까지 제거하고 링크는 텍스트만 남긴다", () => {
-    const content =
-      "![대체 텍스트](https://example.com/image.png) [링크 텍스트](https://example.com) 본문";
+    const content = "![대체 텍스트](https://example.com/image.png) [링크 텍스트](https://example.com) 본문";
 
     expect(extractDescription(content)).toBe("링크 텍스트 본문");
   });
@@ -326,18 +315,10 @@ const hidden = true;
       "목록으로 쓴 링크",
       "- 이전 글: [캐시 기초](./01.md)\n- 다음 글: [캐시 무효화](./03.md)\n- [시리즈 목차](./README.md)",
     ],
-    [
-      "이전 글이 없는 첫 글",
-      "이전 글: 없음 | 다음 글: [캐시 무효화](./03.md) | [시리즈 목차](./README.md)",
-    ],
-    [
-      "괄호가 든 제목과 주소",
-      "이전 글: [[Redis] 캐시 기초](./01_(기초).md) | [시리즈 목차](./README.md)",
-    ],
+    ["이전 글이 없는 첫 글", "이전 글: 없음 | 다음 글: [캐시 무효화](./03.md) | [시리즈 목차](./README.md)"],
+    ["괄호가 든 제목과 주소", "이전 글: [[Redis] 캐시 기초](./01_(기초).md) | [시리즈 목차](./README.md)"],
   ])("이동 링크만 있는 줄을 제외한다: %s", (_, navigation) => {
-    expect(
-      extractDescription(`# 제목\n\n${navigation}\n\n실제 첫 문단이다.`),
-    ).toBe("실제 첫 문단이다.");
+    expect(extractDescription(`# 제목\n\n${navigation}\n\n실제 첫 문단이다.`)).toBe("실제 첫 문단이다.");
   });
 
   it("이동 링크 줄이 없는 글의 요약은 그대로 둔다", () => {
@@ -347,19 +328,10 @@ const hidden = true;
   });
 
   it.each([
-    [
-      "[이전 글](./01.md)에서 다룬 캐시를 이어서 본다.",
-      "이전 글에서 다룬 캐시를 이어서 본다.",
-    ],
-    [
-      "이전 글 [캐시 기초](./01.md)를 먼저 읽는다.",
-      "이전 글 캐시 기초를 먼저 읽는다.",
-    ],
+    ["[이전 글](./01.md)에서 다룬 캐시를 이어서 본다.", "이전 글에서 다룬 캐시를 이어서 본다."],
+    ["이전 글 [캐시 기초](./01.md)를 먼저 읽는다.", "이전 글 캐시 기초를 먼저 읽는다."],
     ["이전 글과 다음 글의 순서를 정한다.", "이전 글과 다음 글의 순서를 정한다."],
-    [
-      "자세한 내용은\n[이전 글](./01.md)\n앞부분을 본다.",
-      "자세한 내용은 이전 글 앞부분을 본다.",
-    ],
+    ["자세한 내용은\n[이전 글](./01.md)\n앞부분을 본다.", "자세한 내용은 이전 글 앞부분을 본다."],
     ["- [다음 글을 추천하는 방법](./03.md)", "다음 글을 추천하는 방법"],
     ["[Redis 문서](https://example.com)", "Redis 문서"],
   ])("문장과 일반 링크의 글자는 남긴다: %s", (content, expected) => {
@@ -369,27 +341,17 @@ const hidden = true;
   it("이동 링크 줄 뒤의 첫머리 인용에도 링크 유무 규칙을 적용한다", () => {
     const navigation = "[이전 글](./01.md) | [다음 글](./03.md)";
 
-    expect(
-      extractDescription(
-        `${navigation}\n\n> [캐시 기초](./01.md)에서 이어진다.\n\n본문`,
-      ),
-    ).toBe("본문");
-    expect(
-      extractDescription(`${navigation}\n\n> 캐시의 정의다.\n\n본문`),
-    ).toBe("캐시의 정의다. 본문");
+    expect(extractDescription(`${navigation}\n\n> [캐시 기초](./01.md)에서 이어진다.\n\n본문`)).toBe("본문");
+    expect(extractDescription(`${navigation}\n\n> 캐시의 정의다.\n\n본문`)).toBe("캐시의 정의다. 본문");
   });
 
   it("이동 링크로 시작하는 첫머리 인용은 안내문까지 제외한다", () => {
-    expect(
-      extractDescription("> [이전 글](./01.md)\n> 시리즈 안내다.\n\n본문"),
-    ).toBe("본문");
+    expect(extractDescription("> [이전 글](./01.md)\n> 시리즈 안내다.\n\n본문")).toBe("본문");
   });
 
   it("이동 링크 줄이 있어도 직접 적은 description을 쓴다", () => {
     expect(
-      extractDescription(
-        "---\ndescription: 직접 적은 설명\n---\n\n[이전 글](./01.md) | [다음 글](./03.md)\n\n본문",
-      ),
+      extractDescription("---\ndescription: 직접 적은 설명\n---\n\n[이전 글](./01.md) | [다음 글](./03.md)\n\n본문"),
     ).toBe("직접 적은 설명");
   });
 });
@@ -478,9 +440,7 @@ describe("generateTableOfContents: 본문 제목과의 일치", () => {
   });
 
   it("제목 안의 링크는 주소를 빼고 글자만 쓴다", () => {
-    expect(
-      generateTableOfContents("## 1. Look-Aside ([Cache-Aside](../cache-aside.md))"),
-    ).toEqual([
+    expect(generateTableOfContents("## 1. Look-Aside ([Cache-Aside](../cache-aside.md))")).toEqual([
       {
         level: 2,
         text: "1. Look-Aside (Cache-Aside)",
@@ -552,10 +512,7 @@ describe("extractRawText", () => {
   });
 
   it("nested element 의 모든 text 를 이어붙임", () => {
-    const tree = makeElement("span", {}, [
-      makeText("hello "),
-      makeElement("em", {}, [makeText("world")]),
-    ]);
+    const tree = makeElement("span", {}, [makeText("hello "), makeElement("em", {}, [makeText("world")])]);
     expect(extractRawText(tree)).toBe("hello world");
   });
 
@@ -579,40 +536,30 @@ describe("extractRawText", () => {
 describe("findCodeProp", () => {
   it("첫 <code> element 의 data-* 속성 반환", () => {
     const tree = makeElement("figure", {}, [
-      makeElement("pre", {}, [
-        makeElement("code", { "data-language": "typescript" }, []),
-      ]),
+      makeElement("pre", {}, [makeElement("code", { "data-language": "typescript" }, [])]),
     ]);
     expect(findCodeProp(tree, "data-language")).toBe("typescript");
   });
 
   it("nested 위치의 <code> 도 검색", () => {
     const tree = makeElement("div", {}, [
-      makeElement("section", {}, [
-        makeElement("code", { "data-theme": "github-dark" }, []),
-      ]),
+      makeElement("section", {}, [makeElement("code", { "data-theme": "github-dark" }, [])]),
     ]);
     expect(findCodeProp(tree, "data-theme")).toBe("github-dark");
   });
 
   it("<code> 미존재 시 undefined", () => {
-    const tree = makeElement("figure", {}, [
-      makeElement("pre", {}, [makeText("body")]),
-    ]);
+    const tree = makeElement("figure", {}, [makeElement("pre", {}, [makeText("body")])]);
     expect(findCodeProp(tree, "data-language")).toBeUndefined();
   });
 
   it("<code> 의 properties 에 해당 prop 이 없으면 undefined", () => {
-    const tree = makeElement("figure", {}, [
-      makeElement("code", { className: ["language-ts"] }, []),
-    ]);
+    const tree = makeElement("figure", {}, [makeElement("code", { className: ["language-ts"] }, [])]);
     expect(findCodeProp(tree, "data-language")).toBeUndefined();
   });
 
   it("string 이 아닌 prop 값은 undefined (방어적 타입 가드)", () => {
-    const tree = makeElement("figure", {}, [
-      makeElement("code", { "data-line-numbers": true }, []),
-    ]);
+    const tree = makeElement("figure", {}, [makeElement("code", { "data-line-numbers": true }, [])]);
     expect(findCodeProp(tree, "data-line-numbers")).toBeUndefined();
   });
 });
@@ -640,9 +587,7 @@ describe("parseFrontMatter — boolean coercion", () => {
     expect(frontMatter.title).toBe("false");
   });
   it("허용 키 외 (description) 가 'true' 값을 가지면 string 으로 유지", () => {
-    const { frontMatter } = parseFrontMatter(
-      "---\ndescription: true\n---\n본문",
-    );
+    const { frontMatter } = parseFrontMatter("---\ndescription: true\n---\n본문");
     expect(frontMatter.description).toBe("true");
   });
 });
@@ -670,9 +615,7 @@ describe("parseFrontMatter: 목록과 문자열 필드", () => {
   });
 
   it("tags에 값 하나만 쓰면 항목 하나인 목록으로 읽는다", () => {
-    expect(parseFrontMatter("---\ntags: java\n---\n본문").frontMatter.tags).toEqual([
-      "java",
-    ]);
+    expect(parseFrontMatter("---\ntags: java\n---\n본문").frontMatter.tags).toEqual(["java"]);
   });
 
   it.each([
@@ -681,18 +624,14 @@ describe("parseFrontMatter: 목록과 문자열 필드", () => {
     ["항목 사이에 주석 줄이 있는 경우", "tags:\n  - a\n  # 주석\n  - b"],
     ["값 뒤에 주석이 있는 경우", "tags: [a, b] # 주석"],
   ])("tags를 빠짐없이 읽는다: %s", (_name, lines) => {
-    const { frontMatter } = parseFrontMatter(
-      `---\n${lines}\ntitle: 제목\n---\n본문`,
-    );
+    const { frontMatter } = parseFrontMatter(`---\n${lines}\ntitle: 제목\n---\n본문`);
 
     expect(frontMatter.tags).toEqual(["a", "b"]);
     expect(frontMatter.title).toBe("제목");
   });
 
   it("닫히지 않은 대괄호 목록은 비우고 다음 필드는 그대로 읽는다", () => {
-    const { frontMatter } = parseFrontMatter(
-      "---\ntags: [a,\ntitle: 제목\ncategories: [b]\n---\n본문",
-    );
+    const { frontMatter } = parseFrontMatter("---\ntags: [a,\ntitle: 제목\ncategories: [b]\n---\n본문");
 
     expect(frontMatter.tags).toEqual([]);
     expect(frontMatter.title).toBe("제목");
@@ -700,8 +639,7 @@ describe("parseFrontMatter: 목록과 문자열 필드", () => {
   });
 
   it("대괄호로 시작하고 끝나는 제목과 요약은 문자열로 유지한다", () => {
-    const content =
-      '---\ntitle: "[Java] 정리 [1편]"\ndescription: [요약]\n---\n본문';
+    const content = '---\ntitle: "[Java] 정리 [1편]"\ndescription: [요약]\n---\n본문';
 
     expect(extractTitle(content)).toBe("[Java] 정리 [1편]");
     expect(extractDescription(content)).toBe("[요약]");
@@ -741,9 +679,7 @@ describe("parseFrontMatter: 여러 줄 값과 따옴표", () => {
   });
 
   it("들여 쓴 다른 필드는 앞 값에 붙이지 않는다", () => {
-    const { frontMatter } = parseFrontMatter(
-      "---\ntitle: 제목\n  tags: [a]\n---\n본문",
-    );
+    const { frontMatter } = parseFrontMatter("---\ntitle: 제목\n  tags: [a]\n---\n본문");
 
     expect(frontMatter).toEqual({ title: "제목", tags: ["a"] });
   });

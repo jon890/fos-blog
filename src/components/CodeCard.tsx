@@ -26,10 +26,7 @@ export function CodeCard({ filename, language, rawCode, children }: CodeCardProp
         setCopied(true);
         // 앞선 복사의 타이머가 남아 있으면 새 표시를 일찍 지운다.
         clearTimeout(resetTimerRef.current);
-        resetTimerRef.current = setTimeout(
-          () => setCopied(false),
-          COPY_TIMEOUT_MS,
-        );
+        resetTimerRef.current = setTimeout(() => setCopied(false), COPY_TIMEOUT_MS);
       },
       () => {
         // 복사 실패 — 사용자에게는 ARIA live region 으로 통지 (alert 금지)

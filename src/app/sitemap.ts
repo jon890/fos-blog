@@ -5,10 +5,7 @@ import { env } from "@/env";
 import { isCategoryIndexable } from "@/lib/category-index-policy";
 import { parseDate } from "@/lib/date-utils";
 import { isContentIndexable } from "@/lib/markdown";
-import {
-  computeFolderPaths,
-  normalizeCategoryPathSegments,
-} from "@/lib/path-utils";
+import { computeFolderPaths, normalizeCategoryPathSegments } from "@/lib/path-utils";
 
 // 이미지는 DB 없이 빌드한다. 빌드 때 만들어 두면 글이 빠진 sitemap 이 배포 직후에 나가므로 요청 때 만든다.
 export const dynamic = "force-dynamic";
@@ -29,9 +26,7 @@ function countDirectPostsByFolder(postPaths: string[]): Map<string, number> {
   return counts;
 }
 
-type SitemapPost = Awaited<
-  ReturnType<ReturnType<typeof getRepositories>["post"]["getAllPostsForSitemap"]>
->[number];
+type SitemapPost = Awaited<ReturnType<ReturnType<typeof getRepositories>["post"]["getAllPostsForSitemap"]>>[number];
 
 /** 날짜를 알 수 없으면 지금 시각으로 채우지 않고 뺀다. 검색엔진은 날짜가 실제와 다르면 사이트 전체의 날짜를 믿지 않는다. */
 function lastModifiedOf(date: Date | null | undefined): { lastModified?: Date } {
@@ -117,9 +112,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const folderPaths = computeFolderPaths(postsData.map(({ path }) => path));
-  const directPostCounts = countDirectPostsByFolder(
-    postsData.map(({ path }) => path),
-  );
+  const directPostCounts = countDirectPostsByFolder(postsData.map(({ path }) => path));
   const shouldIncludeCategory = (pathSegments: string[]) => {
     const folderPath = normalizedCategoryPath(pathSegments);
     return isCategoryIndexable({
@@ -130,41 +123,32 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   };
 
   const categoryLastModified = (pathSegments: string[]) =>
-    lastModifiedOf(
-      latestDate(postsByCategoryPage.get(normalizedCategoryPath(pathSegments)) ?? []),
-    );
+    lastModifiedOf(latestDate(postsByCategoryPage.get(normalizedCategoryPath(pathSegments)) ?? []));
 
   const categoryPages: MetadataRoute.Sitemap = categories
     .filter((cat) => shouldIncludeCategory([cat.slug]))
     .map((cat) => ({
-      url: `${baseUrl}/category/${normalizeCategoryPathSegments([cat.slug])
-        .map(encodeURIComponent)
-        .join("/")}`,
+      url: `${baseUrl}/category/${normalizeCategoryPathSegments([cat.slug]).map(encodeURIComponent).join("/")}`,
       ...categoryLastModified([cat.slug]),
       changeFrequency: "weekly" as const,
       priority: 0.6,
     }));
 
-  const folderPages: MetadataRoute.Sitemap = folderPaths
-    .filter(shouldIncludeCategory)
-    .map((pathSegments) => ({
-      url: `${baseUrl}/category/${normalizeCategoryPathSegments(pathSegments)
-        .map(encodeURIComponent)
-        .join("/")}`,
-      ...categoryLastModified(pathSegments),
-      changeFrequency: "weekly" as const,
-      priority: 0.6,
-    }));
-
-  const postPages: MetadataRoute.Sitemap = postsData.filter(({ content }) => isContentIndexable(content)).map(({ path, updatedAt }) => ({
-    url: `${baseUrl}/posts/${path
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/")}`,
-    ...lastModifiedOf(parseDate(updatedAt)),
-    changeFrequency: "monthly" as const,
-    priority: 0.8,
+  const folderPages: MetadataRoute.Sitemap = folderPaths.filter(shouldIncludeCategory).map((pathSegments) => ({
+    url: `${baseUrl}/category/${normalizeCategoryPathSegments(pathSegments).map(encodeURIComponent).join("/")}`,
+    ...categoryLastModified(pathSegments),
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
   }));
+
+  const postPages: MetadataRoute.Sitemap = postsData
+    .filter(({ content }) => isContentIndexable(content))
+    .map(({ path, updatedAt }) => ({
+      url: `${baseUrl}/posts/${path.split("/").map(encodeURIComponent).join("/")}`,
+      ...lastModifiedOf(parseDate(updatedAt)),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    }));
 
   const pages = [...staticPages, ...categoryPages, ...folderPages, ...postPages];
   const pagesByUrl = new Map<string, MetadataRoute.Sitemap[number]>();

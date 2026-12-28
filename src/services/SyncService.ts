@@ -1,10 +1,7 @@
 import { SyncLogRepository } from "@/infra/db/repositories/SyncLogRepository";
 import type { ChangedFile } from "@/infra/github/api";
 import logger from "@/lib/logger";
-import type {
-  GlossaryDefinitionSyncResult,
-  GlossarySyncMode,
-} from "./GlossarySyncService";
+import type { GlossaryDefinitionSyncResult, GlossarySyncMode } from "./GlossarySyncService";
 import { GlossarySyncService } from "./GlossarySyncService";
 import { MetadataSyncService } from "./MetadataSyncService";
 import { PostSyncService, type PostSyncResult } from "./PostSyncService";
@@ -13,21 +10,12 @@ const log = logger.child({ module: "SyncService" });
 
 type GithubApi = {
   getCurrentHeadSha: () => Promise<string>;
-  getChangedFilesSince: (
-    baseSha: string,
-    headSha: string,
-  ) => Promise<ChangedFile[] | null>;
+  getChangedFilesSince: (baseSha: string, headSha: string) => Promise<ChangedFile[] | null>;
 };
 
-type PostSync = Pick<
-  PostSyncService,
-  "refreshDerivedFields" | "syncAll" | "syncChanged"
->;
+type PostSync = Pick<PostSyncService, "refreshDerivedFields" | "syncAll" | "syncChanged">;
 type MetadataSync = Pick<MetadataSyncService, "refresh">;
-type GlossarySync = Pick<
-  GlossarySyncService,
-  "syncDefinitions" | "syncMentions"
->;
+type GlossarySync = Pick<GlossarySyncService, "syncDefinitions" | "syncMentions">;
 type SyncLogRepo = Pick<SyncLogRepository, "create" | "getLatest">;
 
 export type SyncResult = {
@@ -65,10 +53,7 @@ export class SyncService {
       const headSha = await this.githubApi.getCurrentHeadSha();
       const lastSyncedSha = (await this.syncLogRepo.getLatest())?.commitSha;
 
-      log.info(
-        { headSha: headSha.slice(0, 7) },
-        `현재 HEAD: ${headSha.slice(0, 7)}`,
-      );
+      log.info({ headSha: headSha.slice(0, 7) }, `현재 HEAD: ${headSha.slice(0, 7)}`);
       log.info(
         { lastSyncedSha: lastSyncedSha?.slice(0, 7) ?? null },
         `마지막 sync: ${lastSyncedSha ? lastSyncedSha.slice(0, 7) : "없음 (최초 sync)"}`,
@@ -76,16 +61,14 @@ export class SyncService {
 
       if (lastSyncedSha === headSha) {
         log.info("이미 최신 상태 — posts 변경 없음, metadata 만 재계산");
-        const glossaryDefinitions =
-          await this.glossarySyncService.syncDefinitions("incremental", []);
+        const glossaryDefinitions = await this.glossarySyncService.syncDefinitions("incremental", []);
         const derivedFields = await this.postSyncService.refreshDerivedFields();
         const metadataResult = await this.metadataSyncService.refresh();
-        const glossaryMentions =
-          await this.glossarySyncService.syncMentions({
-            definitionsChanged: glossaryDefinitions.definitionsChanged,
-            changedPosts: [],
-            changedReadmes: metadataResult.changedReadmes,
-          });
+        const glossaryMentions = await this.glossarySyncService.syncMentions({
+          definitionsChanged: glossaryDefinitions.definitionsChanged,
+          changedPosts: [],
+          changedReadmes: metadataResult.changedReadmes,
+        });
         return {
           added: 0,
           updated: 0,
@@ -102,11 +85,7 @@ export class SyncService {
       }
 
       const syncPlan = await this.resolveSyncPlan(lastSyncedSha, headSha);
-      const glossaryDefinitions =
-        await this.glossarySyncService.syncDefinitions(
-          syncPlan.mode,
-          syncPlan.changedFiles,
-        );
+      const glossaryDefinitions = await this.glossarySyncService.syncDefinitions(syncPlan.mode, syncPlan.changedFiles);
       const postResult = await this.syncPosts(syncPlan, headSha);
       const metadataResult = await this.metadataSyncService.refresh();
       const glossaryMentions = await this.glossarySyncService.syncMentions({
@@ -143,10 +122,7 @@ export class SyncService {
         glossary: { ...glossaryDefinitions, ...glossaryMentions },
       };
     } catch (error) {
-      log.error(
-        { err: error instanceof Error ? error : new Error(String(error)) },
-        "동기화 실패",
-      );
+      log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "동기화 실패");
 
       try {
         await this.syncLogRepo.create({
@@ -156,10 +132,7 @@ export class SyncService {
       } catch (logError) {
         log.error(
           {
-            err:
-              logError instanceof Error
-                ? logError
-                : new Error(String(logError)),
+            err: logError instanceof Error ? logError : new Error(String(logError)),
           },
           "동기화 실패 기록 저장 실패",
         );
@@ -169,28 +142,19 @@ export class SyncService {
     }
   }
 
-  private async resolveSyncPlan(
-    lastSyncedSha: string | null | undefined,
-    headSha: string,
-  ): Promise<SyncPlan> {
+  private async resolveSyncPlan(lastSyncedSha: string | null | undefined, headSha: string): Promise<SyncPlan> {
     if (!lastSyncedSha) {
       log.info("최초 sync — 전체 동기화 수행");
       return { mode: "full", changedFiles: [] };
     }
 
-    const changedFiles = await this.githubApi.getChangedFilesSince(
-      lastSyncedSha,
-      headSha,
-    );
+    const changedFiles = await this.githubApi.getChangedFilesSince(lastSyncedSha, headSha);
     if (changedFiles === null) {
       log.info("전체 동기화 폴백 수행");
       return { mode: "full", changedFiles: [] };
     }
 
-    log.info(
-      { changedCount: changedFiles.length },
-      `변경 파일 ${changedFiles.length}개에 대해 증분 동기화 수행`,
-    );
+    log.info({ changedCount: changedFiles.length }, `변경 파일 ${changedFiles.length}개에 대해 증분 동기화 수행`);
     return { mode: "incremental", changedFiles };
   }
 
@@ -199,5 +163,4 @@ export class SyncService {
       ? this.postSyncService.syncAll(headSha)
       : this.postSyncService.syncChanged(plan.changedFiles, headSha);
   }
-
 }

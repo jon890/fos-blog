@@ -125,7 +125,10 @@ describe("글 찾기", () => {
     const pages = progress.map((next) => next.kind === "find" && next.pagesRead);
     expect(pages.slice(0, depth)).toEqual(Array.from({ length: depth }, (_, page) => page + 1));
     expect(progress[0]).toMatchObject({ kind: "find", depth, post: { href: "/posts/0" } });
-    expect(labels[labels.length - 1]).toMatchObject({ target: { kind: "post", post: { href: "/posts/0" } }, opacity: 1 });
+    expect(labels[labels.length - 1]).toMatchObject({
+      target: { kind: "post", post: { href: "/posts/0" } },
+      opacity: 1,
+    });
   });
 
   it("다른 글 찾기를 누르면 다른 글을 뿌리부터 다시 찾는다", () => {

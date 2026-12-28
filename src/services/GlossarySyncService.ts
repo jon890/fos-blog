@@ -1,8 +1,5 @@
 import type { GlossaryRepository } from "@/infra/db/repositories/GlossaryRepository";
-import type {
-  GlossaryMentionInput,
-  GlossaryPageType,
-} from "@/infra/db/repositories/GlossaryRepository";
+import type { GlossaryMentionInput, GlossaryPageType } from "@/infra/db/repositories/GlossaryRepository";
 import type { FolderRepository } from "@/infra/db/repositories/FolderRepository";
 import type { PostRepository } from "@/infra/db/repositories/PostRepository";
 import type { ChangedFile } from "@/infra/github/api";
@@ -15,9 +12,7 @@ import type { SyncedPageChange } from "./PostSyncService";
 const GLOSSARY_PATH = "glossary.json";
 
 type GithubApi = {
-  getFileContent: (
-    path: string,
-  ) => Promise<{ content: string; sha: string } | null>;
+  getFileContent: (path: string) => Promise<{ content: string; sha: string } | null>;
 };
 
 type GlossaryRepo = Pick<
@@ -30,14 +25,8 @@ type GlossaryRepo = Pick<
   | "replacePageMentions"
   | "replaceTerms"
 >;
-type PostRepo = Pick<
-  PostRepository,
-  "getActiveMentionSource" | "getActiveMentionSources"
->;
-type FolderRepo = Pick<
-  FolderRepository,
-  "getReadmeMentionSource" | "getReadmeMentionSources"
->;
+type PostRepo = Pick<PostRepository, "getActiveMentionSource" | "getActiveMentionSources">;
+type FolderRepo = Pick<FolderRepository, "getReadmeMentionSource" | "getReadmeMentionSources">;
 
 export type GlossarySyncMode = "full" | "incremental";
 
@@ -113,9 +102,7 @@ export class GlossarySyncService {
       const posts = await this.postRepo.getActiveMentionSources();
       const readmes = await this.folderRepo.getReadmeMentionSources();
       const rows = [
-        ...posts.flatMap((post) =>
-          this.createMentionRows("post", post.path, post, terms),
-        ),
+        ...posts.flatMap((post) => this.createMentionRows("post", post.path, post, terms)),
         ...readmes.flatMap((readme) => {
           const pagePath = `${readme.path}/README.md`;
           return this.createMentionRows(
@@ -138,13 +125,8 @@ export class GlossarySyncService {
       };
     }
 
-    const pages = new Map<
-      string,
-      { pageType: GlossaryPageType; change: SyncedPageChange }
-    >();
-    changedPosts.forEach((change) =>
-      pages.set(`post:${change.path}`, { pageType: "post", change }),
-    );
+    const pages = new Map<string, { pageType: GlossaryPageType; change: SyncedPageChange }>();
+    changedPosts.forEach((change) => pages.set(`post:${change.path}`, { pageType: "post", change }));
     changedReadmes.forEach((change) =>
       pages.set(`category-readme:${change.path}`, {
         pageType: "category-readme",
@@ -218,20 +200,14 @@ export class GlossarySyncService {
 
   private getReadmeTitle(content: string, folderPath: string): string {
     const parsed = parseFrontMatter(content);
-    return (
-      extractTitle(content, parsed.frontMatter) ??
-      folderPath.split("/").at(-1) ??
-      folderPath
-    );
+    return extractTitle(content, parsed.frontMatter) ?? folderPath.split("/").at(-1) ?? folderPath;
   }
 
   private assertSourceWasNotRemoved(changedFiles: ChangedFile[]): void {
     const removed = changedFiles.some(
       (file) =>
         (file.filename === GLOSSARY_PATH && file.status === "removed") ||
-        (file.status === "renamed" &&
-          file.previous_filename === GLOSSARY_PATH &&
-          file.filename !== GLOSSARY_PATH),
+        (file.status === "renamed" && file.previous_filename === GLOSSARY_PATH && file.filename !== GLOSSARY_PATH),
     );
 
     if (removed) {

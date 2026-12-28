@@ -1,12 +1,4 @@
-import {
-  AMBER_LAMP,
-  BLUE_LAMP,
-  LAMP_COLORS,
-  RED_LAMP,
-  black,
-  white,
-  type MaterialName,
-} from "../drawing/colors";
+import { AMBER_LAMP, BLUE_LAMP, LAMP_COLORS, RED_LAMP, black, white, type MaterialName } from "../drawing/colors";
 import type { Drawer, IsometricPen, SceneBox } from "../drawing/isometric";
 import { pickIndex, type Random } from "../drawing/random";
 
@@ -48,7 +40,14 @@ const tree: DrawScene = (pen, layout, detail) => {
       pen.shadow(x, y, 1.2, 1.3, 2.2);
       pen.place(x, y, 1.2, 1.3, () => {
         const lamps = Array.from({ length: 7 }, () => pickLamp(layout));
-        pen.rack(x, y, 1.2, 1.3, 2.2, lamps.map((lamp, slot) => (slot < used ? lamp : null)));
+        pen.rack(
+          x,
+          y,
+          1.2,
+          1.3,
+          2.2,
+          lamps.map((lamp, slot) => (slot < used ? lamp : null)),
+        );
         if (isFound) pen.box(x + 0.08, y + 1.3, 0.16 + drawer * 0.27, 1, 1, 0.24, "amber");
       });
     }
@@ -85,9 +84,7 @@ const pool: DrawScene = (pen, layout, detail) => {
       const x = column * 1.9 - 3;
       const y = row * 2.1;
       pen.shadow(x, y, 1.3, 1.3, height);
-      pen.place(x, y, 1.3, 1.3, () =>
-        pen.rack(x, y, 1.3, 1.3, height, drawers, busy ? "amber" : "ivory"),
-      );
+      pen.place(x, y, 1.3, 1.3, () => pen.rack(x, y, 1.3, 1.3, height, drawers, busy ? "amber" : "ivory"));
     }
   }
   return sceneBox(-3, 4, 0, 5.5, 1.7);
@@ -109,7 +106,14 @@ const chips: DrawScene = (pen, layout, detail) => {
         pen.box(x, y, 0.35, 1.2, 1.2, height, busy ? "amber" : "ivory");
         for (let groove = 1; groove < 5; groove++) {
           const grooveX = x + groove * 0.24;
-          pen.line([[grooveX, y + 0.12, z], [grooveX, y + 1.08, z]], black(0.22), pen.scale / 28);
+          pen.line(
+            [
+              [grooveX, y + 0.12, z],
+              [grooveX, y + 1.08, z],
+            ],
+            black(0.22),
+            pen.scale / 28,
+          );
         }
       });
     }
@@ -132,7 +136,14 @@ const ship: DrawScene = (pen, layout) => {
           pen.box(x, y, z, 3.2, 1.4, 1.08, materials[pickIndex(layout, materials.length)]);
           for (let rib = 1; rib < 13; rib++) {
             const ribX = x + rib * 0.246;
-            pen.line([[ribX, y + 1.4, z + 0.12], [ribX, y + 1.4, z + 0.96]], black(0.17), pen.scale / 26);
+            pen.line(
+              [
+                [ribX, y + 1.4, z + 0.12],
+                [ribX, y + 1.4, z + 0.96],
+              ],
+              black(0.17),
+              pen.scale / 26,
+            );
           }
         }
       });
@@ -150,13 +161,18 @@ const queue: DrawScene = (pen, layout, detail) => {
   pen.box(-3.8, 1.4, 0, 7.6, 1.5, 0.35, "steel");
   for (let roller = 0; roller < 15; roller++) {
     const x = -3.6 + roller * 0.5;
-    pen.line([[x, 1.45, 0.35], [x, 2.85, 0.35]], black(0.2), pen.scale / 24);
+    pen.line(
+      [
+        [x, 1.45, 0.35],
+        [x, 2.85, 0.35],
+      ],
+      black(0.2),
+      pen.scale / 24,
+    );
   }
   heights.forEach((height, index) => {
     const x = -3.4 + index * 1.05;
-    pen.place(x, 1.7, 0.8, 0.9, () =>
-      pen.box(x, 1.7, 0.35, 0.8, 0.9, height, index === waiting - 1 ? "red" : "amber"),
-    );
+    pen.place(x, 1.7, 0.8, 0.9, () => pen.box(x, 1.7, 0.35, 0.8, 0.9, height, index === waiting - 1 ? "red" : "amber"));
   });
   pen.shadow(3.8, 0.6, 1.7, 3, rackHeight);
   pen.place(3.9, 0.8, 1.7, 3, () => pen.rack(3.9, 0.6, 1.7, 3, rackHeight, drawers));
@@ -185,7 +201,12 @@ const heap: DrawScene = (pen, layout) => {
 const layers: DrawScene = (pen, layout, detail) => {
   const count = 3 + pickIndex(layout, 2);
   const highlighted = pickIndex(layout, count);
-  const pillars = [[-2.1, 3.7], [2.5, 3.7], [2.5, 0.3], [0.2, 2]] as const;
+  const pillars = [
+    [-2.1, 3.7],
+    [2.5, 3.7],
+    [2.5, 0.3],
+    [0.2, 2],
+  ] as const;
   const parts = Array.from({ length: 6 }, (_, index) => ({
     x: -1.9 + (index % 3) * 1.8,
     y: 0.5 + Math.floor(index / 3) * 2,
@@ -231,10 +252,25 @@ const disk: DrawScene = (pen, layout, detail) => {
 
 /** 에이전트: 가운데 조정자와 둘러싼 작업자 */
 const agents: DrawScene = (pen, layout, detail) => {
-  const seats = [[-3.2, -0.2], [-3.2, 4.4], [2.8, -0.2], [2.8, 4.4], [-0.2, 5.4], [-0.2, -1.4]] as const;
+  const seats = [
+    [-3.2, -0.2],
+    [-3.2, 4.4],
+    [2.8, -0.2],
+    [2.8, 4.4],
+    [-0.2, 5.4],
+    [-0.2, -1.4],
+  ] as const;
   const workers = seats.slice(0, 4 + pickIndex(layout, 3));
   for (const [x, y] of workers) {
-    pen.line([[0.4, 2.6], [0.4, y + 0.6], [x + 0.6, y + 0.6]], white(0.55), pen.scale * 0.09);
+    pen.line(
+      [
+        [0.4, 2.6],
+        [0.4, y + 0.6],
+        [x + 0.6, y + 0.6],
+      ],
+      white(0.55),
+      pen.scale * 0.09,
+    );
   }
   pen.shadow(-0.6, 1.6, 2, 2, 2.8);
   pen.place(-0.6, 1.6, 2, 2, () => pen.rack(-0.6, 1.6, 2, 2, 2.8, filled(5, AMBER_LAMP), "red"));
@@ -243,9 +279,7 @@ const agents: DrawScene = (pen, layout, detail) => {
     const drawers = blinking(4, BLUE_LAMP, detail);
     const height = 0.95 + pickIndex(detail, 4) * 0.4;
     pen.shadow(x, y, 1.3, 1.3, height);
-    pen.place(x, y, 1.3, 1.3, () =>
-      pen.rack(x, y, 1.3, 1.3, height, drawers, index === active ? "amber" : "ivory"),
-    );
+    pen.place(x, y, 1.3, 1.3, () => pen.rack(x, y, 1.3, 1.3, height, drawers, index === active ? "amber" : "ivory"));
   });
   return sceneBox(-3.2, 4.4, -1.4, 6, 2);
 };

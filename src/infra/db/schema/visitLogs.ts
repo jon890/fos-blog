@@ -1,11 +1,4 @@
-import {
-  mysqlTable,
-  varchar,
-  int,
-  timestamp,
-  index,
-  date,
-} from "drizzle-orm/mysql-core";
+import { mysqlTable, varchar, int, timestamp, index, date } from "drizzle-orm/mysql-core";
 
 // 방문 로그 테이블 (IP 중복 방지용)
 // (pagePath, ipHash, visitedDate) 조합이 이미 있으면 visit_stats.visit_count 를 늘리지 않는다.
@@ -19,13 +12,7 @@ export const visitLogs = mysqlTable(
     visitedDate: date("visited_date", { mode: "string" }).notNull(),
     createdAt: timestamp("created_at").defaultNow(),
   },
-  (table) => [
-    index("visit_page_ip_date_idx").on(
-      table.pagePath,
-      table.ipHash,
-      table.visitedDate
-    ),
-  ]
+  (table) => [index("visit_page_ip_date_idx").on(table.pagePath, table.ipHash, table.visitedDate)],
 );
 
 export type VisitLog = typeof visitLogs.$inferSelect;

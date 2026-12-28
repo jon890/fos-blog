@@ -29,9 +29,12 @@ export function getTestDatabaseUrl(
     url.protocol !== "mysql:" ||
     !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
     !/^\/fos_blog_test_[a-zA-Z0-9_]+$/.test(url.pathname) ||
-    url.search || url.hash
+    url.search ||
+    url.hash
   ) {
-    throw new Error("TEST_DATABASE_URL은 loopback 호스트와 fos_blog_test_ 접두사 DB만 허용하며 query와 fragment는 금지합니다.");
+    throw new Error(
+      "TEST_DATABASE_URL은 loopback 호스트와 fos_blog_test_ 접두사 DB만 허용하며 query와 fragment는 금지합니다.",
+    );
   }
   return env.TEST_DATABASE_URL;
 }
@@ -52,9 +55,7 @@ export async function createTestDatabase() {
   return { connection, db };
 }
 
-export async function migrateTestDatabase(
-  fixture: Awaited<ReturnType<typeof createTestDatabase>>,
-): Promise<void> {
+export async function migrateTestDatabase(fixture: Awaited<ReturnType<typeof createTestDatabase>>): Promise<void> {
   await fixture.connection.query("SELECT GET_LOCK('fos_blog_test_migrations', 30)");
   try {
     await migrate(fixture.db, { migrationsFolder: path.resolve("drizzle") });

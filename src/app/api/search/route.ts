@@ -19,9 +19,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ results });
   } catch (error) {
     log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "Search error");
-    return NextResponse.json(
-      { results: [], error: "Search failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ results: [], error: "Search failed" }, { status: 500 });
   }
 }

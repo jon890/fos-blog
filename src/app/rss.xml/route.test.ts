@@ -34,10 +34,7 @@ describe("RSS 구독 목록", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("제목이나 요약에 보이지 않는 제어 문자가 든 글이 있어도 구독 목록 전체를 읽을 수 있다", async () => {
-    getRecentForFeedLite.mockResolvedValue([
-      { ...post, title: "커넥션\b 풀", description: "앞\u0000뒤\u001b" },
-      post,
-    ]);
+    getRecentForFeedLite.mockResolvedValue([{ ...post, title: "커넥션\b 풀", description: "앞\u0000뒤\u001b" }, post]);
 
     const { isBroken, items } = await readFeed();
 
@@ -48,14 +45,13 @@ describe("RSS 구독 목록", () => {
     ]);
   });
 
-  it.each([
-    "COUNT(*) 가 느릴 때 user_id 인덱스를 본다",
-    "~/.bashrc 와 `PATH` 를 정리한다",
-    "1. 로 시작하는 요약",
-  ])("저장한 요약의 기호를 지우지 않고 그대로 싣는다: %s", async (description) => {
-    getRecentForFeedLite.mockResolvedValue([{ ...post, description }]);
-    expect((await readFeed()).items[0].description).toBe(description);
-  });
+  it.each(["COUNT(*) 가 느릴 때 user_id 인덱스를 본다", "~/.bashrc 와 `PATH` 를 정리한다", "1. 로 시작하는 요약"])(
+    "저장한 요약의 기호를 지우지 않고 그대로 싣는다: %s",
+    async (description) => {
+      getRecentForFeedLite.mockResolvedValue([{ ...post, description }]);
+      expect((await readFeed()).items[0].description).toBe(description);
+    },
+  );
 
   it("300자를 넘는 요약만 자른다", async () => {
     getRecentForFeedLite.mockResolvedValue([

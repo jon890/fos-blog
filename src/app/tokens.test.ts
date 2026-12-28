@@ -82,7 +82,9 @@ describe("포커스 테두리의 명암비", () => {
   });
 
   it("주제 색 위에서는 흰 테두리를 쓰고 모든 주제에서 3:1 이상이다", () => {
-    expect(css).toMatch(/\[data-ground="topic"\]\) \.site-head:not\(\[data-stuck\]\) \{\s*--color-focus: var\(--color-on-field\);/);
+    expect(css).toMatch(
+      /\[data-ground="topic"\]\) \.site-head:not\(\[data-stuck\]\) \{\s*--color-focus: var\(--color-on-field\);/,
+    );
     const failed = Object.entries(TOPICS).filter(([, topic]) => contrast("#ffffff", topic.color) < RING);
     expect(failed).toEqual([]);
   });

@@ -7,7 +7,12 @@ const mocks = vi.hoisted(() => ({ query: vi.fn() }));
 // 어떤 조회를 부르든 이름과 함께 같은 mock 으로 보낸다. 화면이 조회를 바꿔도 이 테스트는 그대로 쓴다.
 const repository = new Proxy(
   {},
-  { get: (_target, method) => (...args: unknown[]) => mocks.query(method, ...args) },
+  {
+    get:
+      (_target, method) =>
+      (...args: unknown[]) =>
+        mocks.query(method, ...args),
+  },
 );
 
 vi.mock("@/infra/db/repositories", () => ({

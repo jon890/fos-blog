@@ -11,9 +11,7 @@ const validGlossary = JSON.stringify({
       aliases: ["DI"],
       summary: "의존성을 외부에서 전달하는 설계 방식",
       description: "## Dependency Injection\n\n객체 생성과 사용을 분리합니다.",
-      references: [
-        { label: "Reference", url: "https://example.com/di" },
-      ],
+      references: [{ label: "Reference", url: "https://example.com/di" }],
     },
   ],
 });
@@ -28,9 +26,7 @@ const validSlaGlossary = JSON.stringify({
       aliases: ["서비스 수준 협약"],
       summary: "서비스 제공 수준을 합의한 계약",
       description: "가용성, 응답 시간과 같은 서비스 목표를 정의합니다.",
-      references: [
-        { label: "Google SRE", url: "https://sre.google/sre-book/service-level-objectives/" },
-      ],
+      references: [{ label: "Google SRE", url: "https://sre.google/sre-book/service-level-objectives/" }],
     },
   ],
 });
@@ -54,9 +50,7 @@ function makeMocks(content: string | null = validGlossary) {
     replaceTerms: vi.fn().mockResolvedValue(undefined),
   };
   const githubApi: ConstructorParameters<typeof GlossarySyncService>[1] = {
-    getFileContent: vi.fn().mockResolvedValue(
-      content === null ? null : { content, sha: "glossary-sha" },
-    ),
+    getFileContent: vi.fn().mockResolvedValue(content === null ? null : { content, sha: "glossary-sha" }),
   };
   const postRepo: ConstructorParameters<typeof GlossarySyncService>[2] = {
     getActiveMentionSources: vi.fn().mockResolvedValue([]),
@@ -70,12 +64,7 @@ function makeMocks(content: string | null = validGlossary) {
 }
 
 function createService(mocks: ReturnType<typeof makeMocks>) {
-  return new GlossarySyncService(
-    mocks.glossaryRepo,
-    mocks.githubApi,
-    mocks.postRepo,
-    mocks.folderRepo,
-  );
+  return new GlossarySyncService(mocks.glossaryRepo, mocks.githubApi, mocks.postRepo, mocks.folderRepo);
 }
 
 describe("GlossarySyncService.syncDefinitions", () => {
@@ -90,9 +79,7 @@ describe("GlossarySyncService.syncDefinitions", () => {
       expect.objectContaining({
         id: "service-level-agreement",
         aliases: ["서비스 수준 협약"],
-        references: [
-          expect.objectContaining({ url: expect.stringMatching(/^https:/) }),
-        ],
+        references: [expect.objectContaining({ url: expect.stringMatching(/^https:/) })],
       }),
     ]);
   });
@@ -115,14 +102,9 @@ describe("GlossarySyncService.syncDefinitions", () => {
 
   it("incremental 변경 목록에 원본이 없으면 fetch하지 않는다", async () => {
     const mocks = makeMocks();
-    const changedFiles: ChangedFile[] = [
-      { filename: "AI/intro.md", status: "modified" },
-    ];
+    const changedFiles: ChangedFile[] = [{ filename: "AI/intro.md", status: "modified" }];
 
-    const result = await createService(mocks).syncDefinitions(
-      "incremental",
-      changedFiles,
-    );
+    const result = await createService(mocks).syncDefinitions("incremental", changedFiles);
 
     expect(mocks.githubApi.getFileContent).not.toHaveBeenCalled();
     expect(mocks.glossaryRepo.replaceTerms).not.toHaveBeenCalled();
@@ -147,9 +129,7 @@ describe("GlossarySyncService.syncDefinitions", () => {
   ])("$name는 기존 정의를 보존하고 실패한다", async ({ files }) => {
     const mocks = makeMocks();
 
-    await expect(
-      createService(mocks).syncDefinitions("incremental", files),
-    ).rejects.toThrow("빈 terms 배열");
+    await expect(createService(mocks).syncDefinitions("incremental", files)).rejects.toThrow("빈 terms 배열");
     expect(mocks.githubApi.getFileContent).not.toHaveBeenCalled();
     expect(mocks.glossaryRepo.replaceTerms).not.toHaveBeenCalled();
   });
@@ -157,9 +137,7 @@ describe("GlossarySyncService.syncDefinitions", () => {
   it("404 결과는 기존 정의를 보존하고 실패한다", async () => {
     const mocks = makeMocks(null);
 
-    await expect(createService(mocks).syncDefinitions("full")).rejects.toThrow(
-      "찾을 수 없습니다",
-    );
+    await expect(createService(mocks).syncDefinitions("full")).rejects.toThrow("찾을 수 없습니다");
     expect(mocks.glossaryRepo.replaceTerms).not.toHaveBeenCalled();
   });
 
@@ -306,20 +284,13 @@ describe("GlossarySyncService.syncMentions", () => {
       changedReadmes: [{ path: "AI/README.md", operation: "delete" }],
     });
 
-    expect(mocks.glossaryRepo.replacePageMentions).toHaveBeenCalledWith(
-      "post",
-      "AI/intro.md",
-      [
-        expect.objectContaining({
-          termId: "dependency-injection",
-          pageTitle: "갱신된 제목",
-        }),
-      ],
-    );
-    expect(mocks.glossaryRepo.deletePageMentions).toHaveBeenCalledWith(
-      "category-readme",
-      "AI/README.md",
-    );
+    expect(mocks.glossaryRepo.replacePageMentions).toHaveBeenCalledWith("post", "AI/intro.md", [
+      expect.objectContaining({
+        termId: "dependency-injection",
+        pageTitle: "갱신된 제목",
+      }),
+    ]);
+    expect(mocks.glossaryRepo.deletePageMentions).toHaveBeenCalledWith("category-readme", "AI/README.md");
     expect(result).toEqual({ mentions: 4, pagesReindexed: 2 });
   });
 
@@ -332,9 +303,6 @@ describe("GlossarySyncService.syncMentions", () => {
       changedReadmes: [],
     });
 
-    expect(mocks.glossaryRepo.deletePageMentions).toHaveBeenCalledWith(
-      "post",
-      "removed.md",
-    );
+    expect(mocks.glossaryRepo.deletePageMentions).toHaveBeenCalledWith("post", "removed.md");
   });
 });

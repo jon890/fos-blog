@@ -57,9 +57,7 @@ describe("Mermaid", () => {
 
     render(<Mermaid chart="flowchart LR\n A --> B" />);
 
-    await waitFor(() =>
-      expect(screen.queryByLabelText("다이어그램 확대 보기")).not.toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByLabelText("다이어그램 확대 보기")).not.toBeNull());
   });
 
   it("확대 버튼을 누르면 확대 모달이 열린다", async () => {
@@ -67,9 +65,7 @@ describe("Mermaid", () => {
 
     render(<Mermaid chart="flowchart LR\n A --> B" />);
 
-    const button = await waitFor(() =>
-      screen.getByLabelText("다이어그램 확대 보기"),
-    );
+    const button = await waitFor(() => screen.getByLabelText("다이어그램 확대 보기"));
     fireEvent.click(button);
 
     expect(screen.queryByRole("dialog")).not.toBeNull();

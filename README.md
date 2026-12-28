@@ -80,7 +80,9 @@ curl -X POST http://localhost:3000/api/sync \
 ```bash
 pnpm dev           # 개발 서버
 pnpm build         # 프로덕션 빌드
-pnpm lint          # ESLint
+pnpm lint          # 코드 규칙 검사 (oxlint)
+pnpm format        # 포맷 적용 (oxfmt)
+pnpm format:check  # 포맷 검사
 pnpm type-check    # TypeScript 검사
 pnpm test          # 테스트 (Vitest)
 

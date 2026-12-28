@@ -74,7 +74,7 @@ export function PostsInfiniteList({ initialItems, initialOffset, initialHasMore 
           loadMore();
         }
       },
-      { rootMargin: "200px" }
+      { rootMargin: "200px" },
     );
     observerRef.current.observe(sentinel);
 

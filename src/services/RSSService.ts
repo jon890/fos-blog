@@ -3,27 +3,12 @@ import type { PostData } from "@/infra/db/types";
 
 export type RSSPostData = Pick<
   PostData,
-  | "title"
-  | "path"
-  | "slug"
-  | "category"
-  | "subcategory"
-  | "folders"
-  | "description"
-  | "content"
-  | "createdAt"
+  "title" | "path" | "slug" | "category" | "subcategory" | "folders" | "description" | "content" | "createdAt"
 >;
 
 export type RSSPostDataLite = Pick<
   PostData,
-  | "title"
-  | "path"
-  | "slug"
-  | "category"
-  | "subcategory"
-  | "folders"
-  | "description"
-  | "createdAt"
+  "title" | "path" | "slug" | "category" | "subcategory" | "folders" | "description" | "createdAt"
 >;
 
 interface RSSPostRepository {
@@ -37,14 +22,10 @@ interface RSSRepositories {
 
 export function createRSSService(repos: RSSRepositories) {
   return {
-    async getRecentForFeed({ limit = 50 }: { limit?: number } = {}): Promise<
-      RSSPostData[]
-    > {
+    async getRecentForFeed({ limit = 50 }: { limit?: number } = {}): Promise<RSSPostData[]> {
       return repos.post.getRecentActive({ limit });
     },
-    async getRecentForFeedLite({
-      limit = 50,
-    }: { limit?: number } = {}): Promise<RSSPostDataLite[]> {
+    async getRecentForFeedLite({ limit = 50 }: { limit?: number } = {}): Promise<RSSPostDataLite[]> {
       return repos.post.getRecentActiveLite({ limit });
     },
   };

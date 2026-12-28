@@ -5,18 +5,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  GlossaryIndex,
-  type GlossaryIndexItem,
-  type GlossaryMentionView,
-} from "./GlossaryIndex";
+import { GlossaryIndex, type GlossaryIndexItem, type GlossaryMentionView } from "./GlossaryIndex";
 
 afterEach(cleanup);
 
-const pageSource = readFileSync(
-  join(__dirname, "../../app/(blog)/glossary/page.tsx"),
-  "utf-8",
-);
+const pageSource = readFileSync(join(__dirname, "../../app/(blog)/glossary/page.tsx"), "utf-8");
 
 const baseItems: GlossaryIndexItem[] = [
   makeItem({
@@ -48,9 +41,7 @@ describe("GlossaryIndex", () => {
       />,
     );
 
-    expect(
-      screen.getByRole("link", { name: /SRE 참고.*새 창에서 열림/ }),
-    ).toHaveProperty("target", "_blank");
+    expect(screen.getByRole("link", { name: /SRE 참고.*새 창에서 열림/ })).toHaveProperty("target", "_blank");
   });
 
   it("term, fullName, aliases, summary를 대소문자 구분 없이 검색하고 결과 색인을 갱신한다", async () => {
@@ -58,14 +49,8 @@ describe("GlossaryIndex", () => {
     render(<GlossaryIndex items={baseItems} />);
 
     expect(screen.getByRole("navigation", { name: "용어 색인" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "L" })).toHaveProperty(
-      "hash",
-      "#llm",
-    );
-    expect(screen.getByRole("link", { name: "ㄱ" })).toHaveProperty(
-      "hash",
-      "#virtual-machine",
-    );
+    expect(screen.getByRole("link", { name: "L" })).toHaveProperty("hash", "#llm");
+    expect(screen.getByRole("link", { name: "ㄱ" })).toHaveProperty("hash", "#virtual-machine");
 
     await user.type(screen.getByRole("searchbox", { name: "용어 검색" }), "vm");
 
@@ -111,7 +96,9 @@ describe("GlossaryIndex", () => {
 
   it("언급 페이지는 날짜와 함께 보이고 폴더 소개는 글과 구분된다", () => {
     render(
-      <GlossaryIndex items={[{ ...baseItems[0], mentions: [makeMention(0), { ...makeMention(1), updatedAt: null }] }]} />,
+      <GlossaryIndex
+        items={[{ ...baseItems[0], mentions: [makeMention(0), { ...makeMention(1), updatedAt: null }] }]}
+      />,
     );
 
     const [post, folder] = screen.getAllByRole("link", { name: /문맥/ });
@@ -120,9 +107,7 @@ describe("GlossaryIndex", () => {
   });
 
   it("언급 페이지는 최근 5개를 먼저 표시하고 버튼으로 나머지를 펼친다", async () => {
-    const mentions = Array.from({ length: 6 }, (_, index) =>
-      makeMention(index),
-    );
+    const mentions = Array.from({ length: 6 }, (_, index) => makeMention(index));
     const user = userEvent.setup();
     render(
       <GlossaryIndex
@@ -147,10 +132,7 @@ describe("GlossaryIndex", () => {
 
     expect(collapsed()).toEqual([]);
     expect(screen.getAllByRole("link", { name: /문맥/ })).toHaveLength(6);
-    expect(screen.getByRole("button", { name: "최근 5개만 보기" })).toHaveProperty(
-      "ariaExpanded",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "최근 5개만 보기" })).toHaveProperty("ariaExpanded", "true");
   });
 });
 
@@ -169,9 +151,7 @@ describe("GlossaryPage source contracts", () => {
   });
 });
 
-function makeItem(
-  metadata: GlossaryIndexItem["metadata"],
-): GlossaryIndexItem {
+function makeItem(metadata: GlossaryIndexItem["metadata"]): GlossaryIndexItem {
   return {
     metadata,
     description: <p>{metadata.term} 설명</p>,

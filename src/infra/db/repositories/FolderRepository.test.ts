@@ -25,10 +25,7 @@ function makeRepository(postRows: unknown[]) {
     limit: vi.fn().mockResolvedValue([]),
   };
   const db = {
-    select: vi
-      .fn()
-      .mockReturnValueOnce(postQuery)
-      .mockReturnValueOnce(folderQuery),
+    select: vi.fn().mockReturnValueOnce(postQuery).mockReturnValueOnce(folderQuery),
   };
 
   return new FolderRepository(db as unknown as DbInstance);
@@ -44,16 +41,11 @@ describe("FolderRepository.getFolderContents", () => {
 
     const result = await repository.getFolderContents("ai");
 
-    expect(result.posts.map(({ path }) => path)).toEqual([
-      "AI/intro.md",
-      "ai/guide.md",
-    ]);
+    expect(result.posts.map(({ path }) => path)).toEqual(["AI/intro.md", "ai/guide.md"]);
   });
 
   it("대문자 요청으로 소문자 저장 경로를 조회한다", async () => {
-    const repository = makeRepository([
-      { ...basePost, path: "ai/intro.md" },
-    ]);
+    const repository = makeRepository([{ ...basePost, path: "ai/intro.md" }]);
 
     const result = await repository.getFolderContents("AI");
 

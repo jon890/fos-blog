@@ -20,10 +20,7 @@ import { decodePathSegment, folderHref, postHref } from "./path-utils";
 export function resolveMarkdownLink(href: string, basePath: string): string {
   const hashIdx = href.indexOf("#");
   const fragment = hashIdx !== -1 ? href.slice(hashIdx) : "";
-  const linkPath = (hashIdx !== -1 ? href.slice(0, hashIdx) : href)
-    .split("/")
-    .map(decodePathSegment)
-    .join("/");
+  const linkPath = (hashIdx !== -1 ? href.slice(0, hashIdx) : href).split("/").map(decodePathSegment).join("/");
 
   let resolved: string[];
   if (linkPath.startsWith("/")) {

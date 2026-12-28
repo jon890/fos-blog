@@ -26,7 +26,8 @@ export const metadata: Metadata = {
 
 const ROW =
   "grid grid-cols-[220px_minmax(0,1fr)] gap-x-[72px] gap-y-3 border-t-2 border-ink pt-7 pb-14 tablet:grid-cols-1 phone:pb-11";
-const CONTACT_LINK = "text-[21px] font-semibold text-link underline underline-offset-[6px] hover:decoration-2 phone:text-[18px]";
+const CONTACT_LINK =
+  "text-[21px] font-semibold text-link underline underline-offset-[6px] hover:decoration-2 phone:text-[18px]";
 
 export default function ContactPage() {
   return (

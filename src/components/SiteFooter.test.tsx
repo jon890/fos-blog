@@ -49,10 +49,34 @@ describe("꼬리", () => {
   });
 
   it.each([
-    { name: "FOS Study", pathname: "/", options: {}, scrolls: true, when: "지금 보는 화면의 링크를 누르면 맨 위로 올라간다" },
-    { name: "모든 글", pathname: "/posts/latest", options: {}, scrolls: true, when: "목록에서 모든 글을 누르면 맨 위로 올라간다" },
-    { name: "소개", pathname: "/", options: {}, scrolls: false, when: "다른 화면으로 가는 링크는 화면을 먼저 움직이지 않는다" },
-    { name: "FOS Study", pathname: "/", options: { metaKey: true }, scrolls: false, when: "새 탭으로 열 때는 보던 자리에 둔다" },
+    {
+      name: "FOS Study",
+      pathname: "/",
+      options: {},
+      scrolls: true,
+      when: "지금 보는 화면의 링크를 누르면 맨 위로 올라간다",
+    },
+    {
+      name: "모든 글",
+      pathname: "/posts/latest",
+      options: {},
+      scrolls: true,
+      when: "목록에서 모든 글을 누르면 맨 위로 올라간다",
+    },
+    {
+      name: "소개",
+      pathname: "/",
+      options: {},
+      scrolls: false,
+      when: "다른 화면으로 가는 링크는 화면을 먼저 움직이지 않는다",
+    },
+    {
+      name: "FOS Study",
+      pathname: "/",
+      options: { metaKey: true },
+      scrolls: false,
+      when: "새 탭으로 열 때는 보던 자리에 둔다",
+    },
   ])("$when", ({ name, pathname, options, scrolls }) => {
     respond(true);
     navigation.pathname = pathname;

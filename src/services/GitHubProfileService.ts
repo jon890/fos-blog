@@ -32,11 +32,7 @@ const fallbackProfile: ProfileData = {
   followers: 0,
 };
 
-function requestProfile(
-  fetcher: typeof fetch,
-  token?: string,
-  revalidate = 3600,
-) {
+function requestProfile(fetcher: typeof fetch, token?: string, revalidate = 3600) {
   return fetcher(profileUrl, {
     headers: {
       Accept: "application/vnd.github+json",

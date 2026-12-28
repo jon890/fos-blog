@@ -23,7 +23,8 @@ const checksOf = (text: string, status = 200) =>
   pageProblems(readPage(`${SITE}/posts/a.md`, status, null, text)).map(({ check }) => check);
 
 describe("robots.txt 읽기", () => {
-  const robots = "User-Agent: *\nAllow: /\nAllow: /api/og/\nDisallow: /api/\nDisallow: /_next/\n\nUser-agent: Yeti\nDisallow: /\n";
+  const robots =
+    "User-Agent: *\nAllow: /\nAllow: /api/og/\nDisallow: /api/\nDisallow: /_next/\n\nUser-agent: Yeti\nDisallow: /\n";
 
   it("더 긴 규칙이 이겨 막힌 폴더 안에서 허용한 폴더는 읽을 수 있다", () => {
     expect(isAllowed(robots, "Googlebot", "/posts/a.md")).toBe(true);
@@ -92,6 +93,9 @@ it("스크립트의 글자는 본문으로 세지 않는다", () => {
 });
 
 it("제목이 같은 화면들을 한 건으로 묶어 알린다", () => {
-  const pages = ["a", "b"].map((name) => ({ ...readPage(`${SITE}/posts/${name}.md`, 200, null, html()), description: name }));
+  const pages = ["a", "b"].map((name) => ({
+    ...readPage(`${SITE}/posts/${name}.md`, 200, null, html()),
+    description: name,
+  }));
   expect(duplicateProblems(pages).map(({ check }) => check)).toEqual(["중복 title"]);
 });

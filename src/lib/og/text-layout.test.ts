@@ -6,9 +6,11 @@ const META = ["데이터베이스", "2026년 12월 3일"];
 const LONG_TITLE =
   "홈서버에서 돌리는 블로그의 커넥션 풀이 한밤중에 바닥난 원인을 스레드 덤프와 느린 쿼리 로그까지 하나씩 따라가며 확인한 뒤 풀 크기를 다시 정한 기록";
 
-const titleLines = (title: string) =>
-  layoutShareText({ title, meta: META }).filter(({ role }) => role === "title");
-const joined = (title: string) => titleLines(title).map(({ text }) => text).join(" ");
+const titleLines = (title: string) => layoutShareText({ title, meta: META }).filter(({ role }) => role === "title");
+const joined = (title: string) =>
+  titleLines(title)
+    .map(({ text }) => text)
+    .join(" ");
 
 describe("공유 이미지의 제목", () => {
   it("짧은 제목은 한 줄에 가장 크게 놓는다", () => {
@@ -31,20 +33,27 @@ describe("공유 이미지의 제목", () => {
 
   it("띄어쓰기 없이 긴 낱말은 글자 단위로 나누고 빠뜨리지 않는다", () => {
     const word = "org.springframework.transaction.annotation.Transactional.rollbackFor";
-    expect(titleLines(word).map(({ text }) => text).join("")).toBe(word);
+    expect(
+      titleLines(word)
+        .map(({ text }) => text)
+        .join(""),
+    ).toBe(word);
   });
 
-  it.each(["락", LONG_TITLE, "가".repeat(500), "W".repeat(500), "org.springframework.transaction.annotation.Transactional"])(
-    "어떤 길이의 제목도 여백 안에 있고 사이트 이름을 덮지 않는다 (%#)",
-    (title) => {
-      for (const rect of textRects(layoutShareText({ title, meta: META }))) {
-        expect(rect.left).toBeGreaterThanOrEqual(OG_PADDING);
-        expect(rect.right).toBeLessThanOrEqual(OG_WIDTH - OG_PADDING);
-        expect(rect.bottom).toBeLessThanOrEqual(OG_HEIGHT - OG_PADDING);
-        expect(rect.top).toBeGreaterThan(90);
-      }
-    },
-  );
+  it.each([
+    "락",
+    LONG_TITLE,
+    "가".repeat(500),
+    "W".repeat(500),
+    "org.springframework.transaction.annotation.Transactional",
+  ])("어떤 길이의 제목도 여백 안에 있고 사이트 이름을 덮지 않는다 (%#)", (title) => {
+    for (const rect of textRects(layoutShareText({ title, meta: META }))) {
+      expect(rect.left).toBeGreaterThanOrEqual(OG_PADDING);
+      expect(rect.right).toBeLessThanOrEqual(OG_WIDTH - OG_PADDING);
+      expect(rect.bottom).toBeLessThanOrEqual(OG_HEIGHT - OG_PADDING);
+      expect(rect.top).toBeGreaterThan(90);
+    }
+  });
 });
 
 describe("줄 나누기", () => {

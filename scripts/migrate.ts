@@ -10,12 +10,8 @@ function maskDatabaseUrl(message: string): string {
   return message.replace(/:([^@/]*)@/, ":***@");
 }
 
-async function connectWithRetry(
-  databaseUrl: string
-): Promise<mysql.Connection> {
-  let lastError: Error = new Error(
-    "DB 연결 최대 재시도 횟수 초과"
-  );
+async function connectWithRetry(databaseUrl: string): Promise<mysql.Connection> {
+  let lastError: Error = new Error("DB 연결 최대 재시도 횟수 초과");
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       const conn = await mysql.createConnection(databaseUrl);
@@ -27,13 +23,8 @@ async function connectWithRetry(
     } catch (error) {
       lastError = error instanceof Error ? error : new Error(String(error));
       const msg = maskDatabaseUrl(lastError.message);
-      const delay = Math.min(
-        INITIAL_DELAY_MS * Math.pow(2, attempt - 1),
-        MAX_DELAY_MS
-      );
-      console.log(
-        `[migrate] DB not ready (attempt ${attempt}/${MAX_RETRIES}): ${msg} — retry in ${delay}ms`
-      );
+      const delay = Math.min(INITIAL_DELAY_MS * Math.pow(2, attempt - 1), MAX_DELAY_MS);
+      console.log(`[migrate] DB not ready (attempt ${attempt}/${MAX_RETRIES}): ${msg} — retry in ${delay}ms`);
       await new Promise((r) => setTimeout(r, delay));
     }
   }
@@ -51,12 +42,8 @@ async function main() {
   try {
     conn = await connectWithRetry(databaseUrl);
   } catch (error) {
-    const rawMsg =
-      error instanceof Error ? error.message : String(error);
-    console.error(
-      "[migrate] DB connection failed after retries:",
-      maskDatabaseUrl(rawMsg)
-    );
+    const rawMsg = error instanceof Error ? error.message : String(error);
+    console.error("[migrate] DB connection failed after retries:", maskDatabaseUrl(rawMsg));
     process.exit(1);
   }
 
@@ -70,10 +57,7 @@ async function main() {
     await migrate(db, { migrationsFolder: "./drizzle" });
     console.log("[migrate] migrations applied");
   } catch (error) {
-    console.error(
-      "[migrate] migrations failed:",
-      error instanceof Error ? error.message : String(error)
-    );
+    console.error("[migrate] migrations failed:", error instanceof Error ? error.message : String(error));
     await conn.end();
     process.exit(1);
   }

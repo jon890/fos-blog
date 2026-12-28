@@ -40,7 +40,11 @@ export function ViewSwitch({ view, onChange, count }: ViewSwitchProps) {
   ] as const;
 
   return (
-    <div role="group" aria-label="글 목록 보기" className="noscript:hidden mb-9 flex flex-wrap gap-x-7 border-b border-line">
+    <div
+      role="group"
+      aria-label="글 목록 보기"
+      className="noscript:hidden mb-9 flex flex-wrap gap-x-7 border-b border-line"
+    >
       {views.map(({ key, name }) => (
         <button
           key={key}

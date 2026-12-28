@@ -1,10 +1,4 @@
-import {
-  mysqlTable,
-  varchar,
-  text,
-  int,
-  timestamp,
-} from "drizzle-orm/mysql-core";
+import { mysqlTable, varchar, text, int, timestamp } from "drizzle-orm/mysql-core";
 
 // 동기화 로그 테이블. 추가만 하고 최근 기록만 조회하므로 인덱스를 두지 않는다.
 export const syncLogs = mysqlTable("sync_logs", {

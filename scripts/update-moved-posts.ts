@@ -57,17 +57,32 @@ function git(repo: string, ...args: string[]): string {
 /** 이름 변경을 오래된 것부터 돌려준다. */
 function readRenames(repo: string): Rename[] {
   const log = git(
-    repo, "log", REF, "--topo-order", "--reverse", "-M50%", "--diff-filter=R", "--name-status", "-z", "--format=%x01%H",
+    repo,
+    "log",
+    REF,
+    "--topo-order",
+    "--reverse",
+    "-M50%",
+    "--diff-filter=R",
+    "--name-status",
+    "-z",
+    "--format=%x01%H",
   );
-  return log.split("\x01").slice(1).flatMap((entry) => {
-    const [commit, ...fields] = entry.split("\0").map((field) => field.replace(/^\n/, "")).filter(Boolean);
-    const renames: Rename[] = [];
-    // 상태(R100), 옛 경로, 새 경로가 차례로 나온다.
-    for (let i = 0; i + 2 < fields.length; i += 3) {
-      renames.push({ commit, from: fields[i + 1], to: fields[i + 2] });
-    }
-    return renames;
-  });
+  return log
+    .split("\x01")
+    .slice(1)
+    .flatMap((entry) => {
+      const [commit, ...fields] = entry
+        .split("\0")
+        .map((field) => field.replace(/^\n/, ""))
+        .filter(Boolean);
+      const renames: Rename[] = [];
+      // 상태(R100), 옛 경로, 새 경로가 차례로 나온다.
+      for (let i = 0; i + 2 < fields.length; i += 3) {
+        renames.push({ commit, from: fields[i + 1], to: fields[i + 2] });
+      }
+      return renames;
+    });
 }
 
 /** 글이었던 경로. README 와 agents.md 는 지금 글이 아니지만 예전에는 글로 나갔으므로 포함한다. */
@@ -165,9 +180,7 @@ export function mergeMoves(table: MovedPostTable, moves: Move[], livePaths: stri
   };
 
   return Object.fromEntries(
-    [...merged]
-      .map(([key, target]): [string, string] => [key, follow(target)])
-      .sort(([a], [b]) => (a < b ? -1 : 1)),
+    [...merged].map(([key, target]): [string, string] => [key, follow(target)]).sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 }
 
@@ -187,7 +200,9 @@ function main(args: string[]): number {
   for (const [key, target] of changed) console.log(`${key} -> ${target}`);
   for (const { from, to, oldTitle, newTitle, keptContent } of uncertain) {
     if (Object.hasOwn(merged, movedPostKey(from))) continue;
-    console.log(`확인 필요: ${from} -> ${to} ("${oldTitle}" -> "${newTitle}", 남은 내용 ${Math.round(keptContent * 100)}%)`);
+    console.log(
+      `확인 필요: ${from} -> ${to} ("${oldTitle}" -> "${newTitle}", 남은 내용 ${Math.round(keptContent * 100)}%)`,
+    );
   }
 
   if (check) {

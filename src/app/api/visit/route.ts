@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
         pathname,
         err: error instanceof Error ? error : new Error(String(error)),
       },
-      "방문 기록 실패"
+      "방문 기록 실패",
     );
     return new NextResponse(null, { status: 500 });
   }
@@ -92,10 +92,7 @@ export async function GET(request: NextRequest) {
     const total = searchParams.get("total");
 
     if (total === "true") {
-      const [totalCount, todayCount] = await Promise.all([
-        visit.getTotalVisitCount(),
-        visit.getTodayVisitorCount(),
-      ]);
+      const [totalCount, todayCount] = await Promise.all([visit.getTotalVisitCount(), visit.getTodayVisitorCount()]);
       return NextResponse.json({ totalCount, todayCount });
     }
 
@@ -114,9 +111,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ totalCount });
   } catch (error) {
     log.error({ err: error instanceof Error ? error : new Error(String(error)) }, "조회수 조회 실패");
-    return NextResponse.json(
-      { error: "조회수 조회에 실패했습니다." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "조회수 조회에 실패했습니다." }, { status: 500 });
   }
 }

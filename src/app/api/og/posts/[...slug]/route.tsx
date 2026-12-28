@@ -33,10 +33,7 @@ function renderPostImage({ post, content }: FoundPost): Promise<Response> {
   });
 }
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ slug: string[] }> }
-) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
   const decoded = slug.map(decodePathSegment).join("/");
 
@@ -52,7 +49,7 @@ export async function GET(
         slug: decoded,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "post fetch failed"
+      "post fetch failed",
     );
     return ogQueryFailedResponse();
   }
@@ -67,7 +64,7 @@ export async function GET(
         slug: decoded,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "OG image render failed"
+      "OG image render failed",
     );
     return new Response("Internal Server Error", { status: 500 });
   }

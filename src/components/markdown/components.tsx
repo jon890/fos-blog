@@ -21,10 +21,7 @@ import { CodeTabs } from "../CodeTabs";
 import { Mermaid } from "../Mermaid";
 import { GlossaryTooltip } from "../glossary/GlossaryTooltip";
 import { resolveMarkdownLink } from "@/lib/resolve-markdown-link";
-import {
-  extractRawText,
-  findCodeProp,
-} from "@/lib/markdown";
+import { extractRawText, findCodeProp } from "@/lib/markdown";
 
 // ==================================================
 // Mermaid helper — data-language 기반 (rehype-pretty-code 적용 후)
@@ -39,18 +36,13 @@ import {
  * 시그니처는 baseline 부분형 그대로 유지 (HastElement 강제 시 9개 test fixture 가
  * tagName/type 필수 위반 → strict TS 깨짐).
  */
-export function isMermaidPreNode(node: {
-  children?: HastChild[];
-  properties?: Record<string, unknown>;
-}): boolean {
+export function isMermaidPreNode(node: { children?: HastChild[]; properties?: Record<string, unknown> }): boolean {
   // 신규: pretty-code 가 pre 에 부여하는 data-language 속성 검사
   if (node?.properties?.["data-language"] === "mermaid") return true;
   // 기존 fallback: children 의 className 검사 (레거시 호환)
   return (
     node?.children?.some(
-      (child) =>
-        child.type === "element" &&
-        child.properties?.className?.includes("language-mermaid"),
+      (child) => child.type === "element" && child.properties?.className?.includes("language-mermaid"),
     ) ?? false
   );
 }
@@ -63,10 +55,7 @@ export function isMermaidPreNode(node: {
 function extractCodeText(figure: HastElement): string {
   const code = findElement(figure, "code");
   return (code?.children ?? [])
-    .filter(
-      (child) =>
-        child.type === "element" && child.properties["data-line"] !== undefined,
-    )
+    .filter((child) => child.type === "element" && child.properties["data-line"] !== undefined)
     .map(extractRawText)
     .join("")
     .replace(/\n$/, "")
@@ -74,20 +63,13 @@ function extractCodeText(figure: HastElement): string {
 }
 
 function isCodeTitle(node: ElementContent): boolean {
-  return (
-    node.type === "element" &&
-    node.properties["data-rehype-pretty-code-title"] !== undefined
-  );
+  return node.type === "element" && node.properties["data-rehype-pretty-code-title"] !== undefined;
 }
 
-function findElement(
-  parent: HastElement,
-  tagName: string,
-): HastElement | undefined {
+function findElement(parent: HastElement, tagName: string): HastElement | undefined {
   for (const child of parent.children) {
     if (child.type !== "element") continue;
-    const found =
-      child.tagName === tagName ? child : findElement(child, tagName);
+    const found = child.tagName === tagName ? child : findElement(child, tagName);
     if (found) return found;
   }
   return undefined;
@@ -108,8 +90,7 @@ export function createMarkdownComponents(
     // --------------------------------------------------
     figure: ({ children, node, ...props }) => {
       const hastNode = node as HastElement | undefined;
-      const isPrettyCodeFigure =
-        hastNode?.properties?.["data-rehype-pretty-code-figure"] !== undefined;
+      const isPrettyCodeFigure = hastNode?.properties?.["data-rehype-pretty-code-figure"] !== undefined;
 
       if (!isPrettyCodeFigure || !hastNode) {
         return <figure {...props}>{children}</figure>;
@@ -128,11 +109,7 @@ export function createMarkdownComponents(
       const rawCode = extractCodeText(hastNode);
 
       return (
-        <CodeCard
-          filename={filename}
-          language={language}
-          rawCode={rawCode}
-        >
+        <CodeCard filename={filename} language={language} rawCode={rawCode}>
           {children}
         </CodeCard>
       );
@@ -158,19 +135,13 @@ export function createMarkdownComponents(
 
     // 파일명은 CodeCard 머리에 표시하므로 본문에서는 뺀다.
     figcaption: ({ children, node, ...props }) =>
-      node && isCodeTitle(node as HastElement) ? null : (
-        <figcaption {...props}>{children}</figcaption>
-      ),
+      node && isCodeTitle(node as HastElement) ? null : <figcaption {...props}>{children}</figcaption>,
 
     // --------------------------------------------------
     // pre — mermaid guard (pretty-code 거치지 않은 경우 대비)
     // --------------------------------------------------
     pre: ({ children, node, ...props }) => {
-      if (
-        isMermaidPreNode(
-          node as { children?: HastChild[]; properties?: Record<string, unknown> },
-        )
-      ) {
+      if (isMermaidPreNode(node as { children?: HastChild[]; properties?: Record<string, unknown> })) {
         return <>{children}</>;
       }
       // pretty-code 가 처리한 pre 는 figure 핸들러에서 이미 처리됨.
@@ -189,19 +160,12 @@ export function createMarkdownComponents(
     },
 
     abbr: ({ children, node, ...props }) => {
-      const glossaryId = String(
-        (node as HastElement | undefined)?.properties?.dataGlossaryId ?? "",
-      );
+      const glossaryId = String((node as HastElement | undefined)?.properties?.dataGlossaryId ?? "");
       const glossary = glossaryById.get(glossaryId);
 
       if (!glossary) return <abbr {...props}>{children}</abbr>;
       return (
-        <GlossaryTooltip
-          id={glossary.id}
-          term={glossary.term}
-          fullName={glossary.fullName}
-          summary={glossary.summary}
-        >
+        <GlossaryTooltip id={glossary.id} term={glossary.term} fullName={glossary.fullName} summary={glossary.summary}>
           {children}
         </GlossaryTooltip>
       );
@@ -211,13 +175,9 @@ export function createMarkdownComponents(
       const isExternal = /^https?:\/\//i.test(href ?? "");
       const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(href ?? "");
       const isAnchor = href?.startsWith("#");
-      const isRelativeMd =
-        !hasScheme && !isAnchor && /\.mdx?($|#)/.test(href ?? "");
+      const isRelativeMd = !hasScheme && !isAnchor && /\.mdx?($|#)/.test(href ?? "");
 
-      const resolvedHref =
-        isRelativeMd && basePath && href
-          ? resolveMarkdownLink(href, basePath)
-          : href;
+      const resolvedHref = isRelativeMd && basePath && href ? resolveMarkdownLink(href, basePath) : href;
 
       return (
         <a

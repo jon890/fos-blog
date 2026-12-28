@@ -4,14 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -124,12 +117,7 @@ export function CommentForm(props: CommentFormProps) {
             <FormItem>
               <FormLabel>내용</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder="댓글을 작성해주세요..."
-                  rows={4}
-                  className="resize-none"
-                  {...field}
-                />
+                <Textarea placeholder="댓글을 작성해주세요..." rows={4} className="resize-none" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -138,12 +126,7 @@ export function CommentForm(props: CommentFormProps) {
 
         <div className="flex justify-end gap-2">
           {props.onCancel && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={props.onCancel}
-              disabled={isSubmitting}
-            >
+            <Button type="button" variant="outline" onClick={props.onCancel} disabled={isSubmitting}>
               취소
             </Button>
           )}

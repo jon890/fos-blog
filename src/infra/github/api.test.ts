@@ -34,12 +34,7 @@ vi.mock("@/lib/logger", () => ({
 
 import { PostSyncService } from "@/services/PostSyncService";
 import * as githubApi from "./api";
-import {
-  getChangedFilesSince,
-  getDirectoryContents,
-  getFileContent,
-  getRepositoryFolderPaths,
-} from "./api";
+import { getChangedFilesSince, getDirectoryContents, getFileContent, getRepositoryFolderPaths } from "./api";
 
 function httpError(status: number): Error & { status: number } {
   return Object.assign(new Error(`HTTP ${status}`), { status });
@@ -79,9 +74,7 @@ describe("getRepositoryFolderPaths", () => {
       data: { truncated: false, tree: [] },
     });
 
-    await expect(getRepositoryFolderPaths("head-sha")).resolves.toEqual(
-      new Set(),
-    );
+    await expect(getRepositoryFolderPaths("head-sha")).resolves.toEqual(new Set());
   });
 
   it("recursive tree가 잘리면 하위 tree를 비재귀 순회해 경로를 완성한다", async () => {
@@ -117,14 +110,12 @@ describe("getRepositoryFolderPaths", () => {
   });
 
   it("필수 tree 정보가 없으면 null을 반환한다", async () => {
-    mocks.getTree
-      .mockResolvedValueOnce({ data: { truncated: true, tree: [] } })
-      .mockResolvedValueOnce({
-        data: {
-          truncated: false,
-          tree: [{ path: "AI", type: "tree", sha: null }],
-        },
-      });
+    mocks.getTree.mockResolvedValueOnce({ data: { truncated: true, tree: [] } }).mockResolvedValueOnce({
+      data: {
+        truncated: false,
+        tree: [{ path: "AI", type: "tree", sha: null }],
+      },
+    });
 
     await expect(getRepositoryFolderPaths("head-sha")).resolves.toBeNull();
     expect(mocks.warn).toHaveBeenCalledOnce();
@@ -174,11 +165,7 @@ describe("GitHub 조회 실패 전파", () => {
       create: vi.fn(),
       deactive: vi.fn(),
       deactivateByIds: vi.fn().mockResolvedValue(1),
-      getAllForSync: vi
-        .fn()
-        .mockResolvedValue([
-          { id: 1, path: "AI/intro.md", sha: "sha", isActive: true },
-        ]),
+      getAllForSync: vi.fn().mockResolvedValue([{ id: 1, path: "AI/intro.md", sha: "sha", isActive: true }]),
       getAllWithContent: vi.fn().mockResolvedValue([]),
       getPostId: vi.fn(),
       getSyncState: vi.fn(),
@@ -186,9 +173,7 @@ describe("GitHub 조회 실패 전파", () => {
       update: vi.fn(),
     };
 
-    await expect(
-      new PostSyncService(postRepo, githubApi).syncAll("head-sha"),
-    ).rejects.toThrow("HTTP 403");
+    await expect(new PostSyncService(postRepo, githubApi).syncAll("head-sha")).rejects.toThrow("HTTP 403");
     expect(postRepo.deactivateByIds).not.toHaveBeenCalled();
   });
 });

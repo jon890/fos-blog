@@ -73,7 +73,14 @@ describe("두 가지 그리기 방식", () => {
 
   it("SVG 에 넣는 색의 특수 문자는 속성을 벗어나지 못한다", () => {
     const svg = createSvgPainter({ width: 10, height: 10 });
-    svg.polygon([[0, 0], [1, 0], [1, 1]], { fill: '"/><script>' });
+    svg.polygon(
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+      { fill: '"/><script>' },
+    );
     expect(svg.toSvg()).not.toContain("<script>");
   });
 });

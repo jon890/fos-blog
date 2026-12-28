@@ -8,14 +8,13 @@ import { MarkdownRenderer } from "../MarkdownRenderer";
 const block = (info: string, code = "code") => `\`\`\`${info}\n${code}\n\`\`\``;
 
 async function render(...blocks: string[]) {
-  const html = renderToStaticMarkup(
-    await MarkdownRenderer({ content: blocks.join("\n\n"), basePath: "java/post.md" }),
-  );
+  const html = renderToStaticMarkup(await MarkdownRenderer({ content: blocks.join("\n\n"), basePath: "java/post.md" }));
   return {
     html,
-    groups: html.split('role="tablist"').slice(1).map((group) =>
-      [...group.matchAll(/role="tab"[^>]*>([^<]*)</g)].map(([, name]) => name),
-    ),
+    groups: html
+      .split('role="tablist"')
+      .slice(1)
+      .map((group) => [...group.matchAll(/role="tab"[^>]*>([^<]*)</g)].map(([, name]) => name)),
   };
 }
 
@@ -39,11 +38,7 @@ describe("언어 탭으로 묶기", () => {
   });
 
   it("탭 이름이 없는 코드 블록이 사이에 끼면 그 앞뒤를 하나로 묶지 않는다", async () => {
-    const { groups } = await render(
-      block('python tab="Python"'),
-      block("bash"),
-      block('java tab="Java"'),
-    );
+    const { groups } = await render(block('python tab="Python"'), block("bash"), block('java tab="Java"'));
 
     expect(groups).toEqual([]);
   });
@@ -99,10 +94,7 @@ describe("언어 탭으로 묶기", () => {
   });
 
   it("다이어그램에 탭 이름을 적어도 탭으로 묶지 않는다", async () => {
-    const { groups } = await render(
-      block('mermaid tab="그림"', "graph TD; A-->B;"),
-      block('java tab="Java"'),
-    );
+    const { groups } = await render(block('mermaid tab="그림"', "graph TD; A-->B;"), block('java tab="Java"'));
 
     expect(groups).toEqual([]);
   });

@@ -130,9 +130,7 @@ export class PileScene implements HeroScene {
     if (this.hovered) {
       const { row: hoveredRow } = this.hovered;
       for (let row = hoveredRow; row < this.rows.length; row++) {
-        this.months.forEach((_, column) =>
-          this.drawStack(pen, row, column, row === hoveredRow ? "amber" : "ivory"),
-        );
+        this.months.forEach((_, column) => this.drawStack(pen, row, column, row === hoveredRow ? "amber" : "ivory"));
       }
     } else if (this.current >= 0) {
       const reach = Math.max(3, Math.ceil((this.tallest * SHEET_HEIGHT) / 1.34));

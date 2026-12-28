@@ -39,10 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     empty = (await getRepositories().post.getPostsBySeries(series)).length === 0;
   } catch (error) {
-    log.warn(
-      { err: error instanceof Error ? error : new Error(String(error)), series },
-      "시리즈 메타데이터 생성 실패",
-    );
+    log.warn({ err: error instanceof Error ? error : new Error(String(error)), series }, "시리즈 메타데이터 생성 실패");
   }
 
   const description = getSeriesDescription(series) ?? `${series} 시리즈 글 모음`;

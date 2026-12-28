@@ -119,9 +119,7 @@ describe("MermaidZoomModal", () => {
   });
 
   it("열려 있는 동안 배경 스크롤을 잠그고 닫을 때 되돌린다", () => {
-    const { unmount } = render(
-      <MermaidZoomModal svg={SVG} label="다이어그램 확대 보기" onClose={vi.fn()} />,
-    );
+    const { unmount } = render(<MermaidZoomModal svg={SVG} label="다이어그램 확대 보기" onClose={vi.fn()} />);
 
     expect(document.body.style.overflow).toBe("hidden");
     unmount();

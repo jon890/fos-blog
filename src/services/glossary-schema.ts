@@ -55,9 +55,8 @@ export const glossaryFileSchema = z
       [term.term, ...term.aliases].forEach((value, expressionIndex) => {
         const folded = value.toLocaleLowerCase("en-US");
         const existing = expressions.get(folded);
-        const path = expressionIndex === 0
-          ? ["terms", termIndex, "term"]
-          : ["terms", termIndex, "aliases", expressionIndex - 1];
+        const path =
+          expressionIndex === 0 ? ["terms", termIndex, "term"] : ["terms", termIndex, "aliases", expressionIndex - 1];
 
         if (existing) {
           ctx.addIssue({

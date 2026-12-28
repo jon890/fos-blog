@@ -79,7 +79,8 @@ export function HeroArt({
     const visible = label !== null && label.opacity > 0.05;
     element.style.visibility = visible ? "visible" : "hidden";
     if (!visible) return;
-    const fit = (value: number, room: number) => Math.round(Math.max(LABEL_MARGIN, Math.min(value, room - LABEL_MARGIN)));
+    const fit = (value: number, room: number) =>
+      Math.round(Math.max(LABEL_MARGIN, Math.min(value, room - LABEL_MARGIN)));
     const x = fit(label.x, host.clientWidth - element.offsetWidth);
     const y = fit(label.y, host.clientHeight - element.offsetHeight);
     element.style.opacity = String(label.opacity);

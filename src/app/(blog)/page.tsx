@@ -34,13 +34,15 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   openGraph: {
     ...blogMetadata.openGraph,
-    images: [{
-      url: `${siteUrl}/opengraph-image`,
-      width: OG_WIDTH,
-      height: OG_HEIGHT,
-      type: "image/png",
-      alt: SITE.title,
-    }],
+    images: [
+      {
+        url: `${siteUrl}/opengraph-image`,
+        width: OG_WIDTH,
+        height: OG_HEIGHT,
+        type: "image/png",
+        alt: SITE.title,
+      },
+    ],
   },
 };
 
@@ -80,11 +82,7 @@ export default async function HomePage() {
   return (
     <>
       <VisitReporter pathname="/" />
-      <WebsiteJsonLd
-        url={siteUrl}
-        name="FOS Study"
-        description={SITE.description}
-      />
+      <WebsiteJsonLd url={siteUrl} name="FOS Study" description={SITE.description} />
       <HomeHero
         posts={toHeroPosts(postsByVisits)}
         topics={toHeroTopics(topics)}

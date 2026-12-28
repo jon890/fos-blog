@@ -23,8 +23,7 @@ const TAB_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
 /** 자바스크립트를 끄면 움직이지 않는 것(그림, 단추, 진행 상황)을 감춘다. */
 const NEEDS_SCRIPT = "noscript:hidden";
-const FIELD_LINK_CLASS =
-  "text-on-field underline decoration-amber decoration-2 underline-offset-[5px]";
+const FIELD_LINK_CLASS = "text-on-field underline decoration-amber decoration-2 underline-offset-[5px]";
 
 export type RelatedPosts = Partial<Record<HeroSceneName, Pick<HeroPost, "title" | "href">>>;
 

@@ -28,13 +28,15 @@ export const metadata: Metadata = {
     url: `${siteUrl}/categories`,
     type: "website",
     // 특수 metadata 파일은 루트 categories에 두어 기존 공개 이미지 URL을 유지한다.
-    images: [{
-      url: `${siteUrl}/categories/opengraph-image`,
-      width: OG_WIDTH,
-      height: OG_HEIGHT,
-      type: "image/png",
-      alt: shareTitle(PAGES.topics.title),
-    }],
+    images: [
+      {
+        url: `${siteUrl}/categories/opengraph-image`,
+        width: OG_WIDTH,
+        height: OG_HEIGHT,
+        type: "image/png",
+        alt: shareTitle(PAGES.topics.title),
+      },
+    ],
   },
 };
 

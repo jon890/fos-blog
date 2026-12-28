@@ -5,7 +5,11 @@ import { posts } from "./schema";
 import { createTestDatabase, getTestDatabaseUrl, migrateTestDatabase } from "./test-utils";
 
 vi.mock("@/env", () => ({
-  env: { get DATABASE_URL() { return getTestDatabaseUrl() ?? undefined; } },
+  env: {
+    get DATABASE_URL() {
+      return getTestDatabaseUrl() ?? undefined;
+    },
+  },
 }));
 
 describe.skipIf(!getTestDatabaseUrl())("런타임 MySQL UTC 저장 계약", () => {
@@ -42,7 +46,12 @@ describe.skipIf(!getTestDatabaseUrl())("런타임 MySQL UTC 저장 계약", () =
     const updatedAt = new Date("2026-08-08T00:01:02.000Z");
     expect(createdAt.getTimezoneOffset()).toBe(-540);
     await getDb().insert(posts).values({
-      path: postPath, title: "UTC fixture", slug: postPath, category: "fixture", createdAt, updatedAt,
+      path: postPath,
+      title: "UTC fixture",
+      slug: postPath,
+      category: "fixture",
+      createdAt,
+      updatedAt,
     });
     if (!observer) throw new Error("격리 MySQL 관찰 연결이 필요합니다.");
     // CAST 결과는 문자열이다. mysql2의 Date 역변환으로 왕복 오차를 숨기지 않는다.
