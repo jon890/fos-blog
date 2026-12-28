@@ -22,9 +22,11 @@ import { Wrap } from "@/components/ui/wrap";
 import { VisitReporter } from "@/components/VisitReporter";
 import { MissingPage } from "@/app/missing-page";
 import { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 import { env } from "@/env";
 import { createGlossaryService } from "@/services";
 import logger from "@/lib/logger";
+import { findMovedPost } from "@/lib/moved-posts";
 import { decodePathSegment, postHref } from "@/lib/path-utils";
 import { AUTHOR } from "@/lib/site";
 
@@ -129,6 +131,8 @@ export default async function PostPage({ params }: PostPageProps) {
   const data = await postRepo.getPost(slug);
 
   if (!data) {
+    const movedTo = findMovedPost(slug);
+    if (movedTo) permanentRedirect(postHref(movedTo));
     return <MissingPage />;
   }
 

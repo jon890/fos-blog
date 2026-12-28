@@ -38,6 +38,10 @@ vi.mock("@/lib/logger", () => ({
   default: { child: vi.fn().mockReturnValue({ warn: vi.fn(), error: vi.fn() }) },
 }));
 
+vi.mock("@/lib/moved-posts.json", () => ({
+  default: { "ai/옛 글.md": "AI/RAG/새 글.md", "java/a.md": "java/b.md" },
+}));
+
 // 테스트 안에서 불러오면 모듈을 읽는 시간이 테스트 제한 시간에 포함된다.
 import PostPage, { generateMetadata } from "./page";
 
@@ -107,6 +111,41 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
     mocks.getPost.mockRejectedValue(new Error("db down"));
 
     await expect(PostPage(params(["살아있는글.md"]))).rejects.toThrow("db down");
+  });
+});
+
+describe("옮긴 글의 옛 주소", () => {
+  const newUrl = `/posts/AI/RAG/${encodeURIComponent("새 글.md")}`;
+  // Next 는 이동을 이 모양의 digest 로 알린다. 308 이 영구 이동이다.
+  const redirectTo = (url: string) => ({ digest: `NEXT_REDIRECT;replace;${url};308;` });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["인코딩된 한글 주소", ["AI", encodeURIComponent("옛 글.md")]],
+    ["대소문자가 다른 주소", ["ai", encodeURIComponent("옛 글.MD")]],
+  ])("%s로 열면 지금 주소로 영구 이동한다", async (_name, slug) => {
+    mocks.getPost.mockResolvedValue(null);
+
+    await expect(PostPage(params(slug))).rejects.toMatchObject(redirectTo(newUrl));
+  });
+
+  it("옛 주소에 글이 있으면 이동하지 않고 그 글을 보인다", async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "java/a.md", title: "제목", category: "java", createdAt: null, updatedAt: null },
+    });
+
+    expect(findReportedPathname(await PostPage(params(["java", "a.md"])))).toBe("/posts/java/a.md");
+  });
+
+  // 영구 이동은 브라우저와 검색엔진이 오래 기억하므로 일시 장애에 답으로 내면 되돌리기 어렵다.
+  it("DB 조회가 실패하면 표에 있는 주소라도 이동하지 않고 오류를 던진다", async () => {
+    mocks.getPost.mockRejectedValue(new Error("db down"));
+
+    await expect(PostPage(params(["java", "a.md"]))).rejects.toThrow("db down");
   });
 });
 
