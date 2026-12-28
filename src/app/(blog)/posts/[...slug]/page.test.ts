@@ -2,19 +2,21 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MissingPage } from "@/app/missing-page";
+import { ArticleJsonLd } from "@/components/JsonLd";
 import { VisitReporter } from "@/components/VisitReporter";
 
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
 }));
 
-/** 화면이 돌려준 맨 바깥 조각에서 방문을 알리는 컴포넌트가 받은 주소를 찾는다. */
-function findReportedPathname(page: ReactElement<{ children?: ReactNode }>): string | undefined {
-  const reporter = Children.toArray(page.props.children).find(
-    (child): child is ReactElement<{ pathname: string }> => isValidElement(child) && child.type === VisitReporter,
-  );
-  return reporter?.props.pathname;
+/** 화면이 돌려준 맨 바깥 조각에서 컴포넌트가 받은 값을 찾는다. */
+function findProps<P>(page: ReactElement<{ children?: ReactNode }>, component: (props: P) => ReactNode): P | undefined {
+  return Children.toArray(page.props.children).find(
+    (child): child is ReactElement<P> => isValidElement(child) && child.type === component,
+  )?.props;
 }
+
+const findReportedPathname = (page: ReactElement<{ children?: ReactNode }>) => findProps(page, VisitReporter)?.pathname;
 
 // vitest node 환경에서 server-only 가드 우회
 vi.mock("server-only", () => ({}));
@@ -111,6 +113,25 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
     mocks.getPost.mockRejectedValue(new Error("db down"));
 
     await expect(PostPage(params(["살아있는글.md"]))).rejects.toThrow("db down");
+  });
+});
+
+describe("글의 공유 이미지", () => {
+  it.each([
+    ["대표 그림이 없으면 제목으로 그린 이미지", null, `https://example.com/api/og/posts/AI/${encodeURIComponent("한글.md")}`],
+    ["대표 그림이 있으면 그 그림", "https://example.com/thumb.jpg", "https://example.com/thumb.jpg"],
+  ])("%s를 공유 미리보기와 구조화 데이터에 똑같이 넣는다", async (_name, thumbnailUrl, expected) => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "AI/한글.md", title: "제목", category: "AI", thumbnailUrl, createdAt: null, updatedAt: null },
+    });
+    const slug = ["AI", encodeURIComponent("한글.md")];
+
+    const metadata = await generateMetadata(params(slug));
+    const page = await PostPage(params(slug));
+
+    expect(metadata.openGraph).toMatchObject({ images: [{ url: expected }] });
+    expect(findProps(page, ArticleJsonLd)?.imageUrl).toBe(expected);
   });
 });
 

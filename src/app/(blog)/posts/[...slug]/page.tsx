@@ -44,6 +44,11 @@ const NOT_FOUND_METADATA: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** 공유 미리보기와 구조화 데이터가 함께 쓰는 대표 이미지의 절대 주소 */
+function shareImageUrl(slug: string, thumbnailUrl: string | null | undefined): string {
+  return thumbnailUrl || `${siteUrl}/api/og/posts/${slug.split("/").map(encodeURIComponent).join("/")}`;
+}
+
 interface PostPageProps {
   params: Promise<{
     slug: string[];
@@ -75,8 +80,7 @@ export async function generateMetadata({
     const publishedTime = data.post.createdAt?.toISOString();
     const modifiedTime = data.post.updatedAt?.toISOString();
 
-    const ogImageUrl = `${siteUrl}/api/og/posts/${slug.split("/").map(encodeURIComponent).join("/")}`;
-    const socialImageUrl = data.post.thumbnailUrl || ogImageUrl;
+    const socialImageUrl = shareImageUrl(slug, data.post.thumbnailUrl);
 
     return {
       title,
@@ -221,6 +225,7 @@ export default async function PostPage({ params }: PostPageProps) {
         dateModified={postData.updatedAt?.toISOString()}
         authorName={AUTHOR.name}
         authorUrl={AUTHOR.url}
+        imageUrl={shareImageUrl(slug, postData.thumbnailUrl)}
       />
       <BreadcrumbJsonLd items={breadcrumbJsonLdItems} />
 

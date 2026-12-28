@@ -100,7 +100,7 @@ pnpm moved-posts <글 저장소 경로> --check  # 빠진 것이 있으면 종�
 
 제목과 요약, 작성·수정 시각, Article·Breadcrumb 구조화 데이터를 제공한다.
 canonical은 글 경로의 각 세그먼트를 인코딩한 URL이다.
-공유 이미지는 [대표 이미지 선택](../features/post-cards/design.md#대표-이미지-선택)을 따른다.
+공유 이미지는 [대표 이미지 선택](../features/post-cards/design.md#대표-이미지-선택)을 따르고, Article 구조화 데이터의 `image`에도 같은 절대 주소를 넣는다.
 
 | 조건 | robots 처리 |
 | --- | --- |
