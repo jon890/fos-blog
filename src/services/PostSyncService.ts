@@ -45,6 +45,7 @@ type PostRepo = Pick<
   | "getAllWithContent"
   | "getPostId"
   | "getSyncState"
+  | "moveVisitsAndComments"
   | "update"
 >;
 
@@ -85,6 +86,8 @@ type MarkdownFile = {
   path: string;
   sha: string;
 };
+
+type StoredFile = Awaited<ReturnType<PostRepo["getAllForSync"]>>[number];
 
 export function parsePath(filePath: string) {
   const pathParts = filePath.split("/");
@@ -197,6 +200,34 @@ function isSameExceptSearchFields(before: string, after: string): boolean {
   return isDeepStrictEqual(previous, next);
 }
 
+/**
+ * 전체 동기화에서 옮긴 글을 찾아 새 경로마다 옛 경로를 돌려준다. 변경 목록이 없어 파일 해시로 견준다.
+ * 같은 해시의 파일이나 사라진 글이 여럿이면 어느 글을 옮겼는지 알 수 없으므로 새 글로 둔다.
+ */
+function findMovedPaths(
+  files: MarkdownFile[],
+  storedPosts: StoredFile[],
+): Map<string, string> {
+  // DB 처럼 경로의 대소문자를 구분하지 않는다. 대소문자만 바뀐 글은 같은 행이라 옮긴 글이 아니다.
+  const filePaths = new Set(files.map(({ path }) => path.toLowerCase()));
+  const activePaths = new Set(
+    storedPosts.filter(({ isActive }) => isActive).map(({ path }) => path.toLowerCase()),
+  );
+  const gonePosts = storedPosts.filter(({ path }) => !filePaths.has(path.toLowerCase()));
+
+  const movedPaths = new Map<string, string>();
+  for (const { path, sha } of files) {
+    if (activePaths.has(path.toLowerCase())) continue;
+    if (files.filter((file) => file.sha === sha).length > 1) continue;
+    const sameContent = gonePosts.filter((post) => post.sha === sha);
+    const justGone = sameContent.filter(({ isActive }) => isActive);
+    // 앞 동기화가 옛 글을 내린 뒤 실패했으면 이미 비활성이다. 이번에 사라진 글이 없을 때만 본다.
+    const candidates = justGone.length > 0 ? justGone : sameContent;
+    if (candidates.length === 1) movedPaths.set(path, candidates[0].path);
+  }
+  return movedPaths;
+}
+
 export class PostSyncService {
   constructor(
     private postRepo: PostRepo,
@@ -229,6 +260,7 @@ export class PostSyncService {
       sources.set(file.path, await this.fetchSource(file.path));
     }
 
+    const movedPaths = findMovedPaths(githubFiles, existingPosts);
     const githubPaths = new Set(githubFiles.map((file) => file.path));
     const missingPosts = existingPosts.filter(
       (post) => post.isActive && !githubPaths.has(post.path),
@@ -261,7 +293,12 @@ export class PostSyncService {
     }
 
     for (const [path, source] of sources) {
-      const outcome = await this.upsert(path, source, repositoryFolderPaths);
+      const outcome = await this.upsert(
+        path,
+        source,
+        repositoryFolderPaths,
+        movedPaths.get(path),
+      );
       if (outcome === "skipped") continue;
       if (outcome === "added") added++;
       if (outcome === "updated") updated++;
@@ -361,6 +398,7 @@ export class PostSyncService {
         file.filename,
         source,
         repositoryFolderPaths,
+        file.status === "renamed" ? file.previous_filename : undefined,
       );
       if (outcome === "added") added++;
       if (outcome === "updated") updated++;
@@ -462,10 +500,12 @@ export class PostSyncService {
     return { title, fileData, commitDates };
   }
 
+  /** previousPath 는 옮긴 글의 옛 경로다. 그 글의 날짜, 조회수, 댓글을 이어받는다. */
   private async upsert(
     filePath: string,
     source: PostSource | null,
     repositoryFolderPaths: ReadonlySet<string> | null,
+    previousPath?: string,
   ): Promise<UpsertOutcome> {
     if (!source) return "skipped";
     const { title, fileData, commitDates } = source;
@@ -485,16 +525,31 @@ export class PostSyncService {
     const categories = mergeCategories(category, frontMatter.categories);
 
     const existing = await this.postRepo.getSyncState(filePath);
+    const previous = previousPath
+      ? await this.postRepo.getSyncState(previousPath)
+      : null;
+    // 경로의 대소문자만 바뀐 글은 옛 경로가 같은 행이다. 이어받을 것이 없고 조회수도 이미 그 글의 것이다.
+    const moved = previous && previous.id !== existing?.id ? previous : null;
+    if (moved) {
+      // 글보다 먼저 옮긴다. 글을 저장한 뒤에 실패하면 다음 전체 동기화가 옮긴 글인 줄 모르고 지나간다.
+      await this.postRepo.moveVisitsAndComments(moved.path, filePath);
+    }
+
+    // 요약이나 색인 여부만 고친 글과 그대로 옮긴 글이 방금 고친 글로 보이지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
+    // 새 경로의 글이 활성이면 앞 동기화가 이미 옮긴 것이라 그 글과, 아니면 옛 경로의 글과 비교한다.
+    // 저장된 이미지 주소에는 저장할 때의 경로가 들어 있어, 새 원문도 그 경로로 바꿔 비교한다.
+    const stored = existing?.isActive ? existing : (moved ?? existing);
+    const keptUpdatedAt =
+      stored &&
+      stored.content !== null &&
+      isSameExceptSearchFields(
+        stored.content,
+        rewriteImagePaths(fileData.content, stored.path),
+      )
+        ? stored.updatedAt
+        : null;
 
     if (existing) {
-      // 요약이나 색인 여부만 고친 글이 최신 글 맨 위로 올라오지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
-      // 저장된 이미지 주소에는 저장할 때의 경로가 들어 있어, 새 원문도 그 경로로 바꿔 비교한다.
-      const keepsUpdatedAt =
-        existing.content !== null &&
-        isSameExceptSearchFields(
-          existing.content,
-          rewriteImagePaths(fileData.content, existing.path),
-        );
       await this.postRepo.update(existing.id, {
         title,
         path: filePath,
@@ -511,9 +566,14 @@ export class PostSyncService {
         seriesOrder,
         categories,
         isActive: true,
-        updatedAt: keepsUpdatedAt
-          ? existing.updatedAt
-          : (commitDates?.updatedAt ?? new Date()),
+        // 옮겼다가 되돌린 글은 두 경로에 행이 있다. 먼저 쓴 날짜를 지킨다.
+        ...(moved && {
+          createdAt:
+            moved.createdAt < existing.createdAt
+              ? moved.createdAt
+              : existing.createdAt,
+        }),
+        updatedAt: keptUpdatedAt ?? commitDates?.updatedAt ?? new Date(),
       });
       // 앞 동기화가 뒤 단계에서 실패하면 이미 저장한 글을 다시 저장한다.
       // 대소문자만 바뀐 글은 sha 가 같아도 경로가 다르다.
@@ -541,10 +601,9 @@ export class PostSyncService {
         description,
         thumbnailUrl,
         sha: fileData.sha,
-        ...(commitDates && {
-          createdAt: commitDates.createdAt,
-          updatedAt: commitDates.updatedAt,
-        }),
+        // GitHub 의 커밋 이력은 이름 변경을 따라가지 않아, 옮긴 글의 첫 커밋은 옮긴 날이다.
+        createdAt: moved?.createdAt ?? commitDates?.createdAt,
+        updatedAt: keptUpdatedAt ?? commitDates?.updatedAt,
       });
       this.options.onPostsChanged?.();
       return "added";

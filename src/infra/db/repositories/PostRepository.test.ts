@@ -1,4 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { eq, like } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { comments, visitLogs, visitStats } from "../schema";
+import { createTestDatabase, migrateTestDatabase } from "../test-utils";
 import { PostRepository, tagIntersectionSize } from "./PostRepository";
 import type { DbInstance } from "./BaseRepository";
 
@@ -478,5 +481,119 @@ describe("PostRepository.searchPostPaths", () => {
     const where = vi.fn();
     expect(await makePathRepo(where).searchPostPaths("  ")).toEqual([]);
     expect(where).not.toHaveBeenCalled();
+  });
+});
+
+describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.moveVisitsAndComments MySQL", () => {
+  const root = "test-fixtures-move";
+  const oldPath = `${root}/old.md`;
+  const newPath = `${root}/new.md`;
+  const early = new Date("2026-03-01T01:02:03Z");
+  const late = new Date("2026-04-01T01:02:03Z");
+  let fixture: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+
+  const deleteFixtures = async () => {
+    const { db } = fixture!;
+    await db.delete(visitStats).where(like(visitStats.pagePath, `${root}%`));
+    await db.delete(visitLogs).where(like(visitLogs.pagePath, `${root}%`));
+    await db.delete(comments).where(like(comments.postSlug, `${root}%`));
+  };
+  const move = () => new PostRepository(fixture!.db).moveVisitsAndComments(oldPath, newPath);
+  const readStats = () =>
+    fixture!.db
+      .select({
+        pagePath: visitStats.pagePath,
+        visitCount: visitStats.visitCount,
+        updatedAt: visitStats.updatedAt,
+      })
+      .from(visitStats)
+      .where(like(visitStats.pagePath, `${root}%`));
+
+  beforeAll(async () => {
+    fixture = await createTestDatabase();
+    await migrateTestDatabase(fixture);
+  }, 30_000);
+  beforeEach(deleteFixtures);
+  afterAll(async () => {
+    if (!fixture) return;
+    try {
+      await deleteFixtures();
+    } finally {
+      await fixture.connection.end();
+    }
+  });
+
+  it("새 경로에 조회수가 없으면 조회수와 마지막 방문 시각을 그대로 옮긴다", async () => {
+    await fixture!.db
+      .insert(visitStats)
+      .values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
+
+    await move();
+
+    expect(await readStats()).toEqual([{ pagePath: newPath, visitCount: 30, updatedAt: early }]);
+  });
+
+  it.each([
+    ["옛 경로", late, early],
+    ["새 경로", early, late],
+  ])(
+    "두 경로에 조회수가 있으면 더하고 %s의 늦은 방문 시각을 남기며, 다시 불러도 두 번 더하지 않는다",
+    async (_name, oldVisitedAt, newVisitedAt) => {
+      await fixture!.db.insert(visitStats).values([
+        { pagePath: oldPath, visitCount: 30, updatedAt: oldVisitedAt },
+        { pagePath: newPath, visitCount: 5, updatedAt: newVisitedAt },
+      ]);
+
+      await move();
+      await move();
+
+      expect(await readStats()).toEqual([{ pagePath: newPath, visitCount: 35, updatedAt: late }]);
+    },
+  );
+
+  it("방문 기록과 댓글의 경로를 바꾸고 댓글을 고친 시각은 지킨다", async () => {
+    const { db } = fixture!;
+    await db
+      .insert(visitLogs)
+      .values({ pagePath: oldPath, ipHash: "ip", visitedDate: "2026-03-01" });
+    await db.insert(comments).values({
+      postSlug: oldPath,
+      nickname: "작성자",
+      password: "hash",
+      content: "댓글",
+      createdAt: early,
+      updatedAt: early,
+    });
+
+    await move();
+
+    expect(await db.select().from(visitLogs).where(eq(visitLogs.pagePath, newPath))).toHaveLength(1);
+    expect(await db.select().from(comments).where(eq(comments.postSlug, newPath))).toMatchObject([
+      { content: "댓글", createdAt: early, updatedAt: early },
+    ]);
+  });
+
+  it("중간에 실패하면 조회수도 옮기지 않은 상태로 되돌린다", async () => {
+    await fixture!.db
+      .insert(visitStats)
+      .values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
+    // 마지막 단계인 댓글의 갱신만 실패하게 한다.
+    const db = fixture!.db;
+    const transaction = db.transaction.bind(db);
+    const spy = vi.spyOn(db, "transaction").mockImplementation((run, config) =>
+      transaction(async (tx) => {
+        const update = tx.update.bind(tx);
+        vi.spyOn(tx, "update").mockImplementation((table) => {
+          if ((table as unknown) === comments) throw new Error("DB 연결 끊김");
+          return update(table);
+        });
+        return run(tx);
+      }, config),
+    );
+
+    await expect(move()).rejects.toThrow("DB 연결 끊김");
+    spy.mockRestore();
+
+    expect(await readStats()).toEqual([{ pagePath: oldPath, visitCount: 30, updatedAt: early }]);
   });
 });
