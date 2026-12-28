@@ -16,6 +16,10 @@
 - 지운 번호: 003, 005, 010, 013, 014, 022, 028, 031, 034, 035, 036
 - 그 전부터 비어 있던 번호: 006, 012
 
+다음 기록은 기능을 없애면서 지웠다. 원문은 커밋 `5c4888b`의 `docs/adr/`에서 볼 수 있다.
+
+- 037, 038: 학습자료와 관리자 로그인. 운영에서 쓰이지 않아 기능과 테이블을 함께 없앴다(사용자 결정).
+
 ---
 
 ## 콘텐츠 & UX
@@ -64,8 +68,3 @@
 - [ADR-026](./026-markdown-sanitize.md) — 원시 HTML을 HAST 단계에서 정제하고 필요한 속성만 허용
 - [ADR-027](./027-katex.md) — KaTeX 수식 렌더링 도입 (remark-math, rehype-katex output:"html", plan044)
 - [ADR-032](./032-glossary-sync-and-mentions.md) — 콘텐츠 용어집 동기화, 언급 페이지 사전 계산, sanitize 이후 요청별 HAST 변환 (plan054)
-
-## 개인 학습자료
-
-- [ADR-037](./037-private-study-domain.md): 공개 글과 개인 자료를 분리하고 관리자와 수집기 권한을 구분한다.
-- [ADR-038](./038-study-atomic-ingestion.md): 수집 cursor와 자료, 재시도 영수증을 원자적으로 저장한다.

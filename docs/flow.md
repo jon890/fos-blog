@@ -47,29 +47,6 @@ flowchart TD
 방문은 화면이 열린 뒤 브라우저가 방문 API에 알리므로, 링크를 보고 미리 읽은 페이지는 세지 않는다.
 방문 기록은 인기 글 순서, 조회수, 꼬리의 방문자 수에 쓴다.
 
-### 학습자료가 관리자 화면에 나오기까지
-
-career-os는 자료를 모으고 추천하는 별도 저장소다. fos-blog는 받은 결과를 저장하고 보여준다.
-
-```mermaid
-sequenceDiagram
-    participant C as career-os
-    participant A as 학습자료 API
-    participant D as MySQL
-    participant U as 관리자
-    C->>A: 수집기 토큰으로 자료와 다음 수집 위치 전송
-    A->>D: 자료, 수집 위치, 영수증을 함께 저장
-    C->>A: 후보 조회 뒤 추천 리포트 저장
-    A->>D: 중복 검사 뒤 추천 이력 저장
-    C->>A: 외부 채널에 게시한 결과 기록
-    U->>A: 관리자 세션으로 자료와 이력 조회
-    A->>D: 세션과 허용 계정 확인 뒤 조회
-    U->>A: 즐겨찾기, 읽음, 메모 저장
-```
-
-수집기 토큰과 관리자 세션은 서로를 대신하지 못한다.
-관리자 화면과 API는 요청마다 세션과 허용 계정을 다시 확인한다.
-
 ## 상세 설계
 
 | 흐름 | 자세한 문서 |
@@ -80,9 +57,6 @@ sequenceDiagram
 | 달별 목록과 낱말로 찾기, 인기 글 이어 보기 | [글 목록 탐색 설계](./features/post-list-browsing/design.md) |
 | 목록의 그림과 대표 이미지 선택 | [글 카드 설계](./features/post-cards/design.md) |
 | 글 검색 | [글 검색 설계](./features/post-search/design.md) |
-| 로그인, 로그아웃, 세션 확인 | [관리자 인증 설계](./features/admin-auth/design.md#로그인과-세션-흐름) |
-| 학습자료 화면과 저장 | [학습자료 설계](./features/study-library/design.md) |
-| career-os와 주고받는 요청과 응답 | [학습자료 HTTP 계약](./api/study-library.md) |
 | 페이지마다의 화면과 이동 | [페이지 문서](./pages) |
 
 ## 공통 상태와 실패 처리

@@ -61,7 +61,6 @@ diff <(printf '%s\n' "$SCHEMA_FILES") <(printf '%s\n' "$DOC_FILES")
 ### 페이지 문서
 
 공개 페이지는 `docs/pages/`에 대응 문서를 가져야 한다.
-관리자 페이지는 `docs/features/`의 기능 문서에서 관리하며 별도 페이지 문서를 만들지 않는다.
 
 문서 이름은 라우트 경로에서 유추되지 않는다.
 `(blog)/page.tsx`는 `home.md`, `(blog)/series/page.tsx`는 `series-index.md`이고,
@@ -83,12 +82,6 @@ catch-all 라우트는 `-detail` 접미사를 쓴다.
 | `src/app/(blog)/series/page.tsx` | `docs/pages/series-index.md` |
 | `src/app/(blog)/series/[name]/page.tsx` | `docs/pages/series-detail.md` |
 | `src/app/(blog)/tag/[name]/page.tsx` | `docs/pages/tag.md` |
-| `src/app/admin/login/page.tsx` | `docs/features/admin-auth/spec.md`, `docs/features/admin-auth/design.md` |
-| `src/app/admin/(protected)/page.tsx` | `docs/features/admin-auth/spec.md`, `docs/features/admin-auth/design.md` |
-| `src/app/admin/(protected)/study/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
-| `src/app/admin/(protected)/study/recommendations/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
-| `src/app/admin/(protected)/study/recommendations/[reportId]/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
-| `src/app/admin/(protected)/study/imports/page.tsx` | `docs/features/study-library/spec.md`, `docs/features/study-library/design.md` |
 
 표가 라우트 집합과 어긋났는지 먼저 확인한다.
 개수 비교로는 라우트 추가와 문서 삭제가 상쇄돼 통과하므로 집합을 대조한다.

@@ -75,7 +75,7 @@ describe("POST /api/visit", () => {
     expect(mocks.recordVisit).toHaveBeenCalledOnce();
   });
 
-  it.each(["/categories", "/admin/study", "posts/a.md", "", "/posts/%E0%A4%A"])(
+  it.each(["/categories", "/about", "posts/a.md", "", "/posts/%E0%A4%A"])(
     "홈도 글도 아니거나 읽을 수 없는 주소 '%s' 는 오류 없이 기록하지 않는다",
     async (pathname) => {
       expect((await POST(visitRequest({ pathname }))).status).toBe(204);

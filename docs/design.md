@@ -90,7 +90,7 @@ Tailwind 에서는 `bg-field`, `text-mut`, `border-line` 처럼 쓴다.
 | 주제의 색 표시 | `TopicMark` | 어두운 테마에서는 바탕에 묻히지 않게 테두리를 두른다 |
 | 단추 | `Button` | 색 바탕 위에서는 `variant="field"` |
 | 목록에서 찾는 입력칸 | `SearchField` | 화면 읽기 도구가 읽을 `label` 이 필수다 |
-| 양식의 입력칸 | `Input`, `Textarea`, `form.tsx` | 댓글과 관리자 화면 |
+| 양식의 입력칸 | `Input`, `Textarea`, `form.tsx` | 댓글 |
 | 확인 창 | `alert-dialog.tsx` | 지우기처럼 되돌리기 어려운 동작 |
 
 단추와 확인 창은 `@base-ui/react` 위에 만들고, 모양의 종류는 `cva` 로 나눈다.
