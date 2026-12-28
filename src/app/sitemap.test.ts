@@ -161,6 +161,37 @@ describe("sitemap", () => {
     expect(urls).toContain("https://example.com/category/ai");
   });
 
+  it("목록에서 뺀 폴더는 글이 많고 README 가 길어도 카테고리 주소를 빼고, 글 주소는 그대로 넣는다", async () => {
+    mocks.getCategories.mockResolvedValue([{ slug: "resume" }, { slug: "java" }]);
+    mocks.getReadmeLengths.mockResolvedValue(new Map(["resume", "resume/old", "java"].map((path) => [path, 800])));
+    mocks.getAllPostsForSitemap.mockResolvedValue([
+      ...Array.from({ length: 5 }, (_, index) => makePost(`resume/sample-${index}.md`)),
+      makePost("Resume/old/sample.md"),
+      makePost("java/a.md"),
+    ]);
+
+    const paths = [...(await getEntries()).keys()];
+
+    expect(paths.filter((path) => path.startsWith("/category/"))).toEqual(["/category/java"]);
+    expect(paths.filter((path) => path.startsWith("/posts/"))).toHaveLength(7);
+  });
+
+  it("목록에서 뺀 글만 다른 폴더를 categories 로 적었으면 그 폴더의 색인 여부와 날짜에 넣지 않는다", async () => {
+    const older = new Date("2026-08-01T00:00:00.000Z");
+    const newer = new Date("2026-08-05T00:00:00.000Z");
+    mocks.getReadmeLengths.mockResolvedValue(new Map(["java", "go"].map((path) => [path, 800])));
+    mocks.getAllPostsForSitemap.mockResolvedValue([
+      makePost("resume/sample.md", { categories: ["resume", "java", "go"], updatedAt: newer }),
+      makePost("java/a.md", { updatedAt: older }),
+      makePost("go/a.md", { content: "---\nindex: false\n---\n\n본문이다." }),
+    ]);
+
+    const entries = await getEntries();
+
+    expect(entries.get("/category/java")?.lastModified).toEqual(older);
+    expect(entries.has("/category/go")).toBe(false);
+  });
+
   it.each([
     ["카테고리", mocks.getCategories],
     ["폴더 README", mocks.getReadmeLengths],
