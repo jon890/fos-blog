@@ -37,7 +37,7 @@ export function tryGetDb(): MySql2Database<typeof schema> | null {
   cachedDb = drizzle(pool, {
     schema,
     mode: "default",
-    // 인증 SQL parameter에는 개인 정보와 세션 토큰이 포함된다.
+    // SQL parameter에는 댓글 비밀번호와 방문자 IP의 해시가 포함된다.
     logger: false,
   });
 

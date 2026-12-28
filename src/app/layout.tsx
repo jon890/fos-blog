@@ -7,7 +7,7 @@ import { env } from "@/env";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { PRELOAD_FONTS } from "./fonts/preload";
 
-// 공개 metadata는 (blog)에서만 적용한다. 미등록 관리자 경로의 루트 404도 색인하지 않는다.
+// 공개 metadata는 (blog)에서만 적용한다. 루트 404는 색인하지 않는다.
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   robots: { index: false, follow: false },
