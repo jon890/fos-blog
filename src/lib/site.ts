@@ -13,6 +13,12 @@ export const SITE = {
   repository: "https://github.com/jon890/fos-study",
 } as const;
 
+/** 모든 화면의 공유 미리보기에 같게 들어갈 값. 화면이 openGraph 를 적으면 레이아웃의 값이 통째로 빠지므로 함께 펼친다. */
+export const OPEN_GRAPH_COMMON = {
+  siteName: SITE.name,
+  locale: "ko_KR",
+} as const;
+
 /** 글 화면의 저자 표시와 구조화 데이터가 함께 쓴다. */
 export const AUTHOR = {
   name: "jon890",

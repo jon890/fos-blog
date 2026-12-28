@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MissingPage } from "@/app/missing-page";
 import { ArticleJsonLd } from "@/components/JsonLd";
 import { VisitReporter } from "@/components/VisitReporter";
+import { SITE } from "@/lib/site";
 
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
@@ -82,6 +83,17 @@ describe("글 상세 generateMetadata", () => {
     const metadata = await generateMetadata(params(["정상글.md"]));
 
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it("공유 미리보기에 글 정보와 함께 사이트 이름과 언어를 넣는다", async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { title: "제목", createdAt: null, updatedAt: null, thumbnailUrl: null },
+    });
+
+    const metadata = await generateMetadata(params(["정상글.md"]));
+
+    expect(metadata.openGraph).toMatchObject({ type: "article", title: "제목", siteName: SITE.name, locale: "ko_KR" });
   });
 
   // frontmatter 로 색인을 끈 글은 follow 를 유지해야 한다. 크롤러가 글 안의 링크를 따라가는 길은 막지 않는다.

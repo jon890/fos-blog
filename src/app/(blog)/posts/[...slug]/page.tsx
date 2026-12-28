@@ -28,7 +28,7 @@ import { createGlossaryService } from "@/services";
 import logger from "@/lib/logger";
 import { findMovedPost } from "@/lib/moved-posts";
 import { decodePathSegment, postHref } from "@/lib/path-utils";
-import { AUTHOR } from "@/lib/site";
+import { AUTHOR, OPEN_GRAPH_COMMON } from "@/lib/site";
 
 const log = logger.child({ module: "app/posts/[...slug]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -88,6 +88,7 @@ export async function generateMetadata({
       alternates: { canonical: postUrl },
       ...(!isPostIndexable(frontMatter) && { robots: { index: false, follow: true } }),
       openGraph: {
+        ...OPEN_GRAPH_COMMON,
         title,
         description,
         type: "article",
