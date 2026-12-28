@@ -89,13 +89,17 @@ export async function generateMetadata({
     .map(encodeURIComponent)
     .join("/")}`;
   const topic = topicOfFirstScreen(pathSegments);
-  const folderNames = originalFolderPath(await getCachedPosts(), folderPath).split("/");
+  const allPosts = await getCachedPosts();
+  const folderNames = originalFolderPath(allPosts, folderPath).split("/");
   const title = topic?.name ?? folderNames[folderNames.length - 1];
   const description =
     topic?.description ?? `${folderNames.join(" > ")} 폴더의 모든 글을 확인하세요.`;
   const indexable = isCategoryIndexable({
     readmeLength: new TextEncoder().encode(readme ?? "").byteLength,
     directPostCount: posts.length,
+    postContents: await getRepositories().post.getContentsByPaths(
+      postsInFolder(allPosts, folderPath).map(({ path }) => path),
+    ),
   });
 
   return {

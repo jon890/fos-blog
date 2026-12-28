@@ -4,7 +4,7 @@ import { getRepositories } from "@/infra/db/repositories";
 import { env } from "@/env";
 import { isCategoryIndexable } from "@/lib/category-index-policy";
 import { parseDate } from "@/lib/date-utils";
-import { isPostIndexable, parseFrontMatter } from "@/lib/markdown";
+import { isContentIndexable } from "@/lib/markdown";
 import {
   computeFolderPaths,
   normalizeCategoryPathSegments,
@@ -67,10 +67,6 @@ function groupPostsByCategoryPage(posts: SitemapPost[]): Map<string, SitemapPost
   return groups;
 }
 
-function isIndexable({ content }: SitemapPost): boolean {
-  return content === null || isPostIndexable(parseFrontMatter(content).frontMatter);
-}
-
 async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.NEXT_PUBLIC_SITE_URL;
 
@@ -129,6 +125,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     return isCategoryIndexable({
       readmeLength: readmeLengths.get(folderPath) ?? 0,
       directPostCount: directPostCounts.get(folderPath) ?? 0,
+      postContents: (postsByCategoryPage.get(folderPath) ?? []).map(({ content }) => content),
     });
   };
 
@@ -159,7 +156,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-  const postPages: MetadataRoute.Sitemap = postsData.filter(isIndexable).map(({ path, updatedAt }) => ({
+  const postPages: MetadataRoute.Sitemap = postsData.filter(({ content }) => isContentIndexable(content)).map(({ path, updatedAt }) => ({
     url: `${baseUrl}/posts/${path
       .split("/")
       .map(encodeURIComponent)

@@ -314,6 +314,16 @@ export class PostRepository extends BaseRepository {
       .orderBy(desc(posts.createdAt), desc(posts.id));
   }
 
+  /** 색인 여부를 판정할 원문을 읽는다. 순서는 보장하지 않는다. */
+  async getContentsByPaths(paths: string[]): Promise<(string | null)[]> {
+    if (paths.length === 0) return [];
+    const rows = await this.db
+      .select({ content: posts.content })
+      .from(posts)
+      .where(and(inArray(posts.path, paths), eq(posts.isActive, true)));
+    return rows.map(({ content }) => content);
+  }
+
   async getPostsByPaths(paths: string[]): Promise<PostData[]> {
     if (paths.length === 0) return [];
     const result = await this.db

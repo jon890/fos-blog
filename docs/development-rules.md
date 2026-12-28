@@ -105,6 +105,7 @@ DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 �
 - frontmatter가 `index: false`인 글은 사이트맵에서 뺀다. 판정은 [markdown](../src/lib/markdown.ts)의 `isPostIndexable`이 한다.
   저장된 원문을 읽지 못하면 넣는다. RSS, 글 목록, 카테고리의 날짜와 글 수에는 그대로 포함한다.
 - 등록된 용어가 없으면 용어 사전을 뺀다.
+- 색인하지 않는 카테고리를 뺀다. 기준은 [얇은 카테고리](./pages/category-detail.md#얇은-카테고리)에 있다.
 - 글의 `updated_at`을 정하는 규칙은 [글 날짜](./features/content-sync/design.md#글-날짜)에 있다.
 
 ## 크롤링 허용 범위
