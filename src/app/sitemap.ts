@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { unstable_cache } from "next/cache";
 import { getRepositories } from "@/infra/db/repositories";
+import { isUnlistedPath } from "@/infra/db/unlisted-posts";
 import { env } from "@/env";
 import { isCategoryIndexable } from "@/lib/category-index-policy";
 import { parseDate } from "@/lib/date-utils";
@@ -75,7 +76,9 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const latestPostDate = lastModifiedOf(latestDate(postsData));
-  const postsByCategoryPage = groupPostsByCategoryPage(postsData);
+  // 카테고리 화면은 목록에서 뺀 글을 세지 않는다. 함께 세면 404 나 noindex 인 주소가 사이트맵에 들어간다.
+  const listedPosts = postsData.filter(({ path }) => !isUnlistedPath(path));
+  const postsByCategoryPage = groupPostsByCategoryPage(listedPosts);
 
   const staticPages: MetadataRoute.Sitemap = [
     {
@@ -111,8 +114,8 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const folderPaths = computeFolderPaths(postsData.map(({ path }) => path));
-  const directPostCounts = countDirectPostsByFolder(postsData.map(({ path }) => path));
+  const folderPaths = computeFolderPaths(listedPosts.map(({ path }) => path));
+  const directPostCounts = countDirectPostsByFolder(listedPosts.map(({ path }) => path));
   const shouldIncludeCategory = (pathSegments: string[]) => {
     const folderPath = normalizedCategoryPath(pathSegments);
     return isCategoryIndexable({

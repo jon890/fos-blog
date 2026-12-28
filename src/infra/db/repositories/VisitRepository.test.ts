@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq, type SQL } from "drizzle-orm";
+import { eq, like, type SQL } from "drizzle-orm";
 import { MySqlDialect } from "drizzle-orm/mysql-core";
 import { VisitRepository } from "./VisitRepository";
 import type { DbInstance } from "./BaseRepository";
@@ -23,6 +23,7 @@ function makeDb(rows: unknown[] = []) {
     select: vi.fn().mockReturnThis(),
     from: vi.fn().mockReturnThis(),
     leftJoin: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
     orderBy: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
     offset: vi.fn().mockResolvedValue(rows),
@@ -33,12 +34,14 @@ function makeDbForTotal(rows: unknown[], shouldThrow = false) {
   if (shouldThrow) {
     return {
       select: vi.fn().mockReturnThis(),
-      from: vi.fn().mockRejectedValue(new Error("DB error")),
+      from: vi.fn().mockReturnThis(),
+      where: vi.fn().mockRejectedValue(new Error("DB error")),
     };
   }
   return {
     select: vi.fn().mockReturnThis(),
-    from: vi.fn().mockResolvedValue(rows),
+    from: vi.fn().mockReturnThis(),
+    where: vi.fn().mockResolvedValue(rows),
   };
 }
 
@@ -72,6 +75,19 @@ describe("VisitRepository.getPopularPostPathsOffset", () => {
     const repo = new VisitRepository(db as unknown as DbInstance);
     await repo.getPopularPostPathsOffset({ limit: 10, offset: 20 });
     expect(db.offset).toHaveBeenCalledWith(20);
+  });
+
+  it("목록에서 뺀 폴더의 방문 기록은 인기 글 순위와 전체 수의 조건에서 모두 거른다", async () => {
+    const list = makeDb([]);
+    const total = makeDbForTotal([{ total: "0" }]);
+    await new VisitRepository(list as unknown as DbInstance).getPopularPostPathsOffset({ limit: 10, offset: 0 });
+    await new VisitRepository(total as unknown as DbInstance).getPopularPostPathsTotal();
+
+    for (const { where } of [list, total]) {
+      expect(new MySqlDialect().sqlToQuery(where.mock.calls[0][0]).sql).toContain(
+        "LOWER(SUBSTRING_INDEX(`visit_stats`.`page_path`, '/', 1)) not in",
+      );
+    }
   });
 });
 
@@ -112,6 +128,46 @@ describe("VisitRepository.getPopularPostPathsTotal", () => {
       }),
       expect.any(String),
     );
+  });
+});
+
+describe.skipIf(process.env.RUN_DB_TESTS !== "1")("VisitRepository 의 인기 글 MySQL", () => {
+  const name = "test-fixtures-popular";
+  // 다른 기록보다 앞에 오도록 큰 조회수를 쓴다.
+  const top = 2_000_000_000;
+  let fixture: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+
+  const deleteFixtures = () => fixture!.db.delete(visitStats).where(like(visitStats.pagePath, `%${name}%`));
+
+  beforeAll(async () => {
+    fixture = await createTestDatabase();
+    await migrateTestDatabase(fixture);
+    await deleteFixtures();
+  }, 30_000);
+
+  afterAll(async () => {
+    if (!fixture) return;
+    try {
+      await deleteFixtures();
+    } finally {
+      await fixture.connection.end();
+    }
+  });
+
+  it("목록에서 뺀 폴더의 글이 가장 많이 읽혔어도 순위와 전체 수에서 빠지고, 정한 개수가 채워진다", async () => {
+    const repo = new VisitRepository(fixture!.db);
+    const before = await repo.getPopularPostPathsTotal();
+    await fixture!.db.insert(visitStats).values([
+      { pagePath: `resume/${name}.md`, visitCount: top + 3 },
+      { pagePath: `Resume/${name}-old.md`, visitCount: top + 2 },
+      { pagePath: `java/${name}-1.md`, visitCount: top + 1 },
+      { pagePath: `java/${name}-2.md`, visitCount: top },
+    ]);
+
+    const rows = await repo.getPopularPostPathsOffset({ limit: 2, offset: 0 });
+
+    expect(rows.map(({ path }) => path)).toEqual([`java/${name}-1.md`, `java/${name}-2.md`]);
+    expect(await repo.getPopularPostPathsTotal()).toBe(before + 2);
   });
 });
 

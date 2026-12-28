@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MissingPage } from "@/app/missing-page";
 import { InArticleAd } from "@/components/InArticleAd";
+import { ArticleHeader } from "@/components/ArticleHeader";
 import { ArticleJsonLd } from "@/components/JsonLd";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { VisitReporter } from "@/components/VisitReporter";
@@ -11,6 +12,7 @@ import { SITE } from "@/lib/site";
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
   env: { NEXT_PUBLIC_SITE_URL: "https://example.com", NEXT_PUBLIC_GOOGLE_ADSENSE_ID: undefined as string | undefined },
+  getSeriesNeighbors: vi.fn(),
 }));
 
 /** 화면이 돌려준 맨 바깥 조각에서 컴포넌트가 받은 값을 찾는다. */
@@ -27,7 +29,11 @@ vi.mock("server-only", () => ({}));
 
 vi.mock("@/infra/db/repositories", () => ({
   getRepositories: vi.fn(() => ({
-    post: { getPost: mocks.getPost, getRelatedPosts: async () => [] },
+    post: {
+      getPost: mocks.getPost,
+      getSeriesNeighbors: mocks.getSeriesNeighbors,
+      getRelatedPosts: async () => [],
+    },
     visit: { getVisitCount: async () => 0 },
   })),
 }));
@@ -165,12 +171,12 @@ describe("글 중간의 광고", () => {
     return undefined;
   }
 
-  const renderPost = () => {
+  const renderPost = (path = "java/a.md") => {
     mocks.getPost.mockResolvedValue({
       content: "# 제목\n\n본문이다.",
-      post: { path: "java/a.md", title: "제목", category: "java", createdAt: null, updatedAt: null },
+      post: { path, title: "제목", category: path.split("/")[0], createdAt: null, updatedAt: null },
     });
-    return PostPage(params(["java", "a.md"]));
+    return PostPage(params(path.split("/")));
   };
 
   afterEach(() => {
@@ -187,8 +193,40 @@ describe("글 중간의 광고", () => {
     });
   });
 
+  it("목록에서 뺀 이력서 글에는 광고 자리를 넘기지 않는다", async () => {
+    mocks.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID = "ca-pub-fixture";
+
+    expect(findMiddleSlot(await renderPost("resume/a.md"))).toBeUndefined();
+  });
+
   it("애드센스 번호가 없으면 광고 자리를 넘기지 않는다", async () => {
     expect(findMiddleSlot(await renderPost())).toBeUndefined();
+  });
+});
+
+describe("글 머리의 시리즈 차례", () => {
+  const readSeries = async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "java/c.md", title: "제목", category: "java", series: "연재", seriesOrder: 3 },
+    });
+    const page = await PostPage(params(["java", "c.md"]));
+    const article = Children.toArray(page.props.children).find(
+      (child): child is ReactElement<{ children?: ReactNode }> => isValidElement(child) && child.type === "article",
+    );
+    return findProps(article!, ArticleHeader)?.series;
+  };
+
+  it("앞표지의 순서가 3이어도 보이는 두 편 가운데 둘째면 2/2 로 보인다", async () => {
+    mocks.getSeriesNeighbors.mockResolvedValue({ prev: null, next: null, order: 2, total: 2 });
+
+    expect(await readSeries()).toEqual({ name: "연재", order: 2, total: 2 });
+  });
+
+  it("시리즈에서 글의 차례를 찾지 못하면 맞지 않는 숫자 대신 시리즈 줄을 뺀다", async () => {
+    mocks.getSeriesNeighbors.mockResolvedValue({ prev: null, next: null, order: null, total: 2 });
+
+    expect(await readSeries()).toBeNull();
   });
 });
 
