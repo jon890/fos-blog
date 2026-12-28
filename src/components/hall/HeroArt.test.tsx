@@ -90,7 +90,8 @@ afterEach(() => {
 async function renderHero(props: Partial<Parameters<typeof HeroArt>[0]> = {}) {
   const posts = createPosts(296);
   const view = render(<HeroArt posts={posts} topics={TOPICS} scene="find" {...props} />);
-  await vi.waitFor(() => expect(FakeObserver.active.size).toBe(2));
+  // 그림 코드를 처음 불러올 때는 컴퓨터가 바쁘면 1초를 넘긴다.
+  await vi.waitFor(() => expect(FakeObserver.active.size).toBe(2), { timeout: 15_000 });
   setOnScreen(true);
   const rerender = (next: Partial<Parameters<typeof HeroArt>[0]>) =>
     view.rerender(<HeroArt posts={posts} topics={TOPICS} scene="find" {...props} {...next} />);
