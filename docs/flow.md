@@ -13,6 +13,7 @@ sequenceDiagram
     participant D as MySQL
     participant P as 공개 페이지
     participant V as 방문자
+    G->>S: main push 웹훅이 홈서버 작업을 거쳐 호출
     S->>G: 현재 커밋과 바뀐 파일 조회
     S->>D: 용어 정의 저장
     S->>D: 글 저장과 비활성화
@@ -23,6 +24,8 @@ sequenceDiagram
     P->>D: 캐시가 없으면 조회
     P-->>V: 화면
 ```
+
+주기적으로 도는 동기화는 없다. 웹훅을 놓치거나 동기화가 실패하면 다음 push 나 수동 호출이 그동안의 변경을 함께 반영한다.
 
 글이 바뀐 뒤 뒷단계가 실패해도 캐시는 비운다.
 글이 바뀌지 않은 갱신은 각 페이지의 갱신 주기 안에서 반영한다.
