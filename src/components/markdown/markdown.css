@@ -14,7 +14,7 @@
 
 /* 제목 */
 .markdown :is(h1, h2, h3, h4, h5, h6) {
-  scroll-margin-top: 40px;
+  scroll-margin-top: calc(var(--stuck-head) + 24px);
 }
 .markdown h1 {
   font-size: 36px;

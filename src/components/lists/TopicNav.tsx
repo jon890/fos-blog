@@ -23,7 +23,7 @@ export function TopicNav({ topics, total, current, currentType, query }: TopicNa
   ];
 
   return (
-    <nav aria-label="주제" className="sticky top-8 self-start narrow:static narrow:mb-9">
+    <nav aria-label="주제" className="sticky top-[calc(var(--stuck-head)+24px)] self-start narrow:static narrow:mb-9">
       <ul className="narrow:flex narrow:flex-wrap narrow:gap-x-5 narrow:gap-y-1">
         {links.map(({ key, name, color, href, count }) => (
           <li key={key}>
