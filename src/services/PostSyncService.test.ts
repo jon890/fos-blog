@@ -974,6 +974,8 @@ describe("PostSyncService 수정일", () => {
     ["index 값을 바꾸면", withFields("index: false\n"), withFields("index: true\n")],
     ["index: false 를 지우면", withFields("index: false\n"), withFields()],
     ["frontmatter 가 없던 글에 index 만 붙이면", body, `---\nindex: false\n---\n\n${body}`],
+    ["대표 이미지만 바꾸면", withFields("thumbnail: ./images/a-thumbnail.jpg\n"), withFields("thumbnail: ./images/a-thumbnail.png\n")],
+    ["대표 이미지를 새로 넣으면", withFields(""), withFields("thumbnail: ./images/a-thumbnail.png\n")],
     ["요약과 index 를 함께 바꾸면", withFields("description: 옛 요약\n"), withFields("index: false\ndescription: 새 요약\n")],
   ])("%s 저장된 수정일을 지키고 캐시를 비우도록 알린다", async (_name, before, after) => {
     const { row, syncModified, onPostsChanged } = setup(before, after);
