@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRepositories } from "@/infra/db/repositories";
+import { isNewPost } from "@/lib/new-post";
 import { clampPageLimit } from "@/lib/pagination";
 import logger from "@/lib/logger";
 
@@ -31,7 +32,11 @@ export async function GET(request: Request): Promise<Response> {
       .map((path) => {
         const postData = postMap.get(path);
         if (!postData) return null;
-        return { ...postData, visitCount: visitCountMap.get(path) ?? 0 };
+        return {
+          ...postData,
+          visitCount: visitCountMap.get(path) ?? 0,
+          isNew: isNewPost(postData.createdAt),
+        };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 

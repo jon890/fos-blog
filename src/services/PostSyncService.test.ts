@@ -1,10 +1,11 @@
-import { like } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq, like } from "drizzle-orm";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PostRepository } from "@/infra/db/repositories/PostRepository";
-import { posts } from "@/infra/db/schema";
+import { comments, posts, visitStats } from "@/infra/db/schema";
 import { createTestDatabase, migrateTestDatabase } from "@/infra/db/test-utils";
 import { extractDescription } from "@/lib/markdown";
 import { rewriteImagePaths } from "@/infra/github/image-rewrite";
+import type { ChangedFile } from "@/infra/github/api";
 import {
   mergeCategories,
   parsePath,
@@ -23,7 +24,11 @@ vi.mock("@/lib/logger", () => ({
 }));
 
 /** 원문을 비교하지 않는 테스트에서 저장된 글에 채울 값. */
-const storedSource = { content: null, updatedAt: new Date("2026-01-02T03:04:05Z") };
+const storedSource = {
+  content: null,
+  createdAt: new Date("2026-01-01T03:04:05Z"),
+  updatedAt: new Date("2026-01-02T03:04:05Z"),
+};
 
 function makeMocks() {
   const postRepo: ConstructorParameters<typeof PostSyncService>[0] = {
@@ -34,6 +39,7 @@ function makeMocks() {
     getAllWithContent: vi.fn().mockResolvedValue([]),
     getPostId: vi.fn().mockResolvedValue(null),
     getSyncState: vi.fn().mockResolvedValue(null),
+    movePost: vi.fn().mockResolvedValue(true),
     update: vi.fn().mockResolvedValue(undefined),
   };
   const githubApi: ConstructorParameters<typeof PostSyncService>[1] = {
@@ -481,12 +487,13 @@ type StoredPost = {
   sha: string | null;
   isActive: boolean;
   content: string | null;
+  createdAt: Date;
   updatedAt: Date;
   description?: string | null;
 };
 
-/** 운영 DB처럼 경로의 대소문자를 구분하지 않는 저장소. */
-function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
+/** 운영 DB처럼 경로의 대소문자를 구분하지 않는 저장소. visits 는 경로마다의 조회수다. */
+function makeCaseInsensitivePostRepo(rows: StoredPost[], visits = new Map<string, number>()) {
   const find = (path: string) =>
     rows.find((row) => row.path.toLowerCase() === path.toLowerCase());
   const postRepo: ConstructorParameters<typeof PostSyncService>[0] = {
@@ -499,6 +506,7 @@ function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
         sha: post.sha ?? null,
         isActive: true,
         content: post.content ?? null,
+        createdAt: post.createdAt ?? new Date(),
         updatedAt: post.updatedAt ?? new Date(),
       });
     },
@@ -520,6 +528,26 @@ function makeCaseInsensitivePostRepo(rows: StoredPost[]) {
       const row = find(path);
       return row ? { ...row } : null;
     },
+    // 트랜잭션처럼 중간에 실패하면 모두 되돌린다.
+    movePost: async (fromPath, post, existingId) => {
+      const before = { rows: rows.map((row) => ({ ...row })), visits: [...visits] };
+      try {
+        const deactivated = await postRepo.deactive(fromPath);
+        const count = visits.get(fromPath);
+        if (count !== undefined) {
+          visits.set(post.path, (visits.get(post.path) ?? 0) + count);
+          visits.delete(fromPath);
+        }
+        if (existingId === undefined) await postRepo.create(post);
+        else await postRepo.update(existingId, post);
+        return deactivated;
+      } catch (error) {
+        rows.splice(0, rows.length, ...before.rows);
+        visits.clear();
+        before.visits.forEach(([path, count]) => visits.set(path, count));
+        throw error;
+      }
+    },
     update: async (id, values) => {
       Object.assign(rows.find((row) => row.id === id) ?? {}, values);
     },
@@ -535,6 +563,7 @@ describe("PostSyncService 글 유실 방지", () => {
     sha: "same-sha",
     isActive: true,
     content: "# 소개",
+    createdAt: new Date("2026-01-01T03:04:05Z"),
     updatedAt: new Date("2026-01-02T03:04:05Z"),
   };
 
@@ -695,6 +724,7 @@ describe("PostSyncService 중간 실패", () => {
     sha: "old-sha",
     isActive: true,
     content: "# 앞에 저장한 글",
+    createdAt: new Date("2026-01-01T03:04:05Z"),
     updatedAt: new Date("2026-01-02T03:04:05Z"),
   });
   const activePaths = (rows: StoredPost[]) =>
@@ -815,9 +845,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
     }
   }
 
-  const deleteFixtures = () =>
-    fixture!.db.delete(posts).where(like(posts.path, `${root}%`));
-  const sync = (files: Record<string, string | Error>) =>
+  const deleteFixtures = async () => {
+    const { db } = fixture!;
+    await db.delete(posts).where(like(posts.path, `${root}%`));
+    await db.delete(visitStats).where(like(visitStats.pagePath, `${root}%`));
+    await db.delete(comments).where(like(comments.postSlug, `${root}%`));
+  };
+  const makeService = (files: Record<string, string | Error>) =>
     new PostSyncService(
       new FixturePostRepository(fixture!.db),
       makeGithubFiles(
@@ -825,7 +859,13 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
           Object.entries(files).map(([name, content]) => [`${root}/${name}`, content]),
         ),
       ),
-    ).syncAll("head-sha");
+    );
+  const sync = (files: Record<string, string | Error>) => makeService(files).syncAll("head-sha");
+  const syncRenamed = (from: string, to: string, content: string) =>
+    makeService({ [to]: content }).syncChanged(
+      [{ status: "renamed", filename: `${root}/${to}`, previous_filename: `${root}/${from}` }],
+      "head-sha",
+    );
   const readActive = async () => {
     const rows = await fixture!.db
       .select()
@@ -873,6 +913,89 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostSyncService MySQL", () =>
     expect(await readActive()).toMatchObject([{ id: before.id, name: "AI/a.md" }]);
   });
 
+  it("옮긴 글이 저장된 작성일과 수정일을 그대로 이어받는다", async () => {
+    await sync({ "old/a.md": "# A" });
+    const [before] = await readActive();
+    const createdAt = new Date("2026-03-01T01:02:03Z");
+    const updatedAt = new Date("2026-04-01T01:02:03Z");
+    await fixture!.db.update(posts).set({ createdAt, updatedAt }).where(eq(posts.id, before.id));
+
+    await sync({ "new/a.md": "# A" });
+
+    expect(await readActive()).toMatchObject([{ name: "new/a.md", createdAt, updatedAt }]);
+  });
+
+  describe("옮긴 글의 저장이 실패하면", () => {
+    const createdAt = new Date("2026-03-01T01:02:03Z");
+    const updatedAt = new Date("2026-04-01T01:02:03Z");
+
+    /** 작성일이 오래되고 조회수와 댓글이 있는 글 */
+    async function seed(name: string) {
+      const { db } = fixture!;
+      const path = `${root}/${name}`;
+      await db.update(posts).set({ createdAt, updatedAt }).where(eq(posts.path, path));
+      await db.insert(visitStats).values({ pagePath: path, visitCount: 30, updatedAt });
+      await db
+        .insert(comments)
+        .values({ postSlug: path, nickname: "작성자", password: "hash", content: "댓글", updatedAt });
+    }
+    const failNextSave = () =>
+      vi.spyOn(PostRepository.prototype, "create").mockRejectedValueOnce(new Error("DB 연결 끊김"));
+    /** 글과 조회수, 댓글이 있는 행 전체 */
+    async function readAll() {
+      const { db } = fixture!;
+      return {
+        posts: await db.select().from(posts).where(like(posts.path, `${root}%`)).orderBy(posts.id),
+        visits: await db.select().from(visitStats).where(like(visitStats.pagePath, `${root}%`)),
+        comments: await db.select().from(comments).where(like(comments.postSlug, `${root}%`)),
+      };
+    }
+    async function expectMovedTo(name: string) {
+      const path = `${root}/${name}`;
+      expect(await readActive()).toMatchObject([{ name, createdAt, updatedAt }]);
+      const { visits, comments: moved } = await readAll();
+      expect(visits).toMatchObject([{ pagePath: path, visitCount: 30, updatedAt }]);
+      expect(moved).toMatchObject([{ postSlug: path, updatedAt }]);
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each(["전체", "증분"])("%s 동기화는 글, 조회수, 댓글을 하나도 바꾸지 않는다", async (mode) => {
+      await sync({ "a.md": "# A" });
+      await seed("a.md");
+      const before = await readAll();
+      failNextSave();
+
+      await expect(
+        mode === "전체" ? sync({ "b.md": "# A" }) : syncRenamed("a.md", "b.md", "# A"),
+      ).rejects.toThrow("DB 연결 끊김");
+
+      expect(await readAll()).toEqual(before);
+    });
+
+    it("전에 옮긴 적이 있는 글도 다시 돌린 전체 동기화가 옮긴 글로 알아본다", async () => {
+      await sync({ "a.md": "# A" });
+      await seed("a.md");
+      await sync({ "b.md": "# A" });
+      failNextSave();
+      await expect(sync({ "c.md": "# A" })).rejects.toThrow("DB 연결 끊김");
+
+      await sync({ "c.md": "# A" });
+
+      await expectMovedTo("c.md");
+    });
+
+    it("그사이 파일을 다른 경로로 또 옮겨도 조회수와 댓글이 마지막 경로로 온다", async () => {
+      await sync({ "a.md": "# A" });
+      await seed("a.md");
+      failNextSave();
+      await expect(syncRenamed("a.md", "b.md", "# A")).rejects.toThrow("DB 연결 끊김");
+
+      await syncRenamed("a.md", "c.md", "# A");
+
+      await expectMovedTo("c.md");
+    });
+  });
+
   it("틀린 시리즈 값은 비우고, 제목이 너무 긴 글만 건너뛰며 나머지 글을 저장한다", async () => {
     const withSeries = (series: string, order: string) =>
       `---\nseries: ${series}\nseriesOrder: ${order}\n---\n# 제목`;
@@ -911,6 +1034,7 @@ describe("PostSyncService 수정일", () => {
       sha: "old-sha",
       isActive: true,
       content: rewriteImagePaths(before, storedPath),
+      createdAt: storedDate,
       updatedAt: storedDate,
       ...stored,
     };
@@ -1057,6 +1181,262 @@ describe("PostSyncService 수정일", () => {
 
     await syncModified();
     expect(row.updatedAt).toEqual(storedDate);
+  });
+});
+
+describe("PostSyncService 옮긴 글", () => {
+  const oldPath = "java/tip.md";
+  const newPath = "database/tip.md";
+  const writtenAt = new Date("2026-03-01T00:00:00Z");
+  const editedAt = new Date("2026-04-01T00:00:00Z");
+  const movedAt = new Date("2026-12-01T00:00:00Z");
+  const body = "# 요령\n\n본문이다.\n\n![그림](./images/a.png)\n";
+  const sha = "sha-of-body";
+  const MODES = ["증분", "전체"] as const;
+
+  function makeRow(path: string, values: Partial<StoredPost> = {}): StoredPost {
+    return {
+      id: 1,
+      path,
+      slug: path,
+      sha,
+      isActive: true,
+      content: rewriteImagePaths(body, path),
+      createdAt: writtenAt,
+      updatedAt: editedAt,
+      ...values,
+    };
+  }
+
+  /** files 는 GitHub 에 지금 있는 파일이다. 커밋 이력은 옮긴 날부터만 보인다. */
+  function setup(rows: StoredPost[], files: Record<string, { content: string; sha: string }>) {
+    const { githubApi } = makeMocks();
+    vi.mocked(githubApi.getDirectoryContents).mockResolvedValue(
+      Object.entries(files).map(([path, file]) => ({
+        name: path.split("/").at(-1) ?? path,
+        path,
+        sha: file.sha,
+        type: "file",
+      })),
+    );
+    vi.mocked(githubApi.getFileContent).mockImplementation(async (path) => files[path] ?? null);
+    vi.mocked(githubApi.getFileCommitDates).mockResolvedValue({
+      createdAt: movedAt,
+      updatedAt: movedAt,
+    });
+    const visits = new Map([[oldPath, 30]]);
+    const postRepo = makeCaseInsensitivePostRepo(rows, visits);
+    const service = new PostSyncService(postRepo, githubApi);
+    const sync = (mode: (typeof MODES)[number], from = oldPath, to = newPath) =>
+      mode === "전체"
+        ? service.syncAll("head-sha")
+        : service.syncChanged(
+            [{ status: "renamed", filename: to, previous_filename: from }],
+            "head-sha",
+          );
+    const find = (path: string) => rows.find((row) => row.path === path);
+    return { postRepo, visits, service, sync, find };
+  }
+
+  it.each(MODES)("%s 동기화에서 그대로 옮긴 글은 작성일과 수정일, 조회수를 이어받는다", async (mode) => {
+    const { visits, sync, find } = setup([makeRow(oldPath)], { [newPath]: { content: body, sha } });
+
+    await sync(mode);
+
+    expect(find(oldPath)?.isActive).toBe(false);
+    expect(find(newPath)).toMatchObject({
+      isActive: true,
+      createdAt: writtenAt,
+      updatedAt: editedAt,
+    });
+    expect(find(newPath)?.content).toContain("/database/images/a.png");
+    expect([...visits]).toEqual([[newPath, 30]]);
+  });
+
+  it("옮기면서 본문도 고친 글은 작성일만 이어받고 수정일은 마지막 커밋 시각이다", async () => {
+    const { sync, find } = setup([makeRow(oldPath)], {
+      [newPath]: { content: `${body}\n덧붙인 글\n`, sha: "edited" },
+    });
+
+    await sync("증분");
+
+    expect(find(newPath)).toMatchObject({ createdAt: writtenAt, updatedAt: movedAt });
+  });
+
+  it("옮기면서 앞표지의 요약만 더한 글은 수정일도 이어받는다", async () => {
+    const { sync, find } = setup([makeRow(oldPath)], {
+      [newPath]: { content: `---\ndescription: 새 요약\n---\n\n${body}`, sha: "described" },
+    });
+
+    await sync("증분");
+
+    expect(find(newPath)).toMatchObject({ createdAt: writtenAt, updatedAt: editedAt });
+  });
+
+  it.each(
+    MODES.flatMap((mode) =>
+      (["글을 저장하기 전", "글을 저장한 뒤"] as const).map((when) => [mode, when] as const),
+    ),
+  )("%s 동기화가 %s 실패해 다시 돌려도 날짜를 이어받고 조회수를 두 번 더하지 않는다", async (mode, when) => {
+    const { postRepo, visits, sync, find } = setup([makeRow(oldPath)], {
+      [newPath]: { content: body, sha },
+    });
+    visits.set(newPath, 5);
+    vi.spyOn(postRepo, when === "글을 저장하기 전" ? "create" : "getAllWithContent")
+      .mockRejectedValueOnce(new Error("DB 연결 끊김"));
+
+    await expect(sync(mode)).rejects.toThrow("DB 연결 끊김");
+    await sync(mode);
+
+    expect(find(oldPath)?.isActive).toBe(false);
+    expect(find(newPath)).toMatchObject({
+      isActive: true,
+      createdAt: writtenAt,
+      updatedAt: editedAt,
+    });
+    expect([...visits]).toEqual([[newPath, 35]]);
+  });
+
+  it("옮기면서 고친 글의 동기화를 다시 돌려도 수정일이 옛 값으로 돌아가지 않는다", async () => {
+    const { postRepo, sync, find } = setup([makeRow(oldPath)], {
+      [newPath]: { content: `${body}\n덧붙인 글\n`, sha: "edited" },
+    });
+    vi.spyOn(postRepo, "getAllWithContent").mockRejectedValueOnce(new Error("실패"));
+
+    await expect(sync("증분")).rejects.toThrow("실패");
+    await sync("증분");
+
+    expect(find(newPath)).toMatchObject({ createdAt: writtenAt, updatedAt: movedAt });
+  });
+
+  it.each(MODES)("%s 동기화에서 옮겼다가 되돌린 글은 두 행 가운데 이른 작성일을 쓴다", async (mode) => {
+    const rows = [
+      makeRow(oldPath, { isActive: false, content: "# 옮기기 전 본문" }),
+      makeRow(newPath, { id: 2, createdAt: movedAt }),
+    ];
+    const { sync, find } = setup(rows, { [oldPath]: { content: body, sha } });
+
+    await sync(mode, newPath, oldPath);
+
+    expect(rows).toHaveLength(2);
+    expect(find(newPath)?.isActive).toBe(false);
+    expect(find(oldPath)).toMatchObject({
+      id: 1,
+      isActive: true,
+      createdAt: writtenAt,
+      updatedAt: editedAt,
+    });
+  });
+
+  it.each(MODES)("%s 동기화에서 경로의 대소문자만 바뀐 글은 조회수를 건드리지 않는다", async (mode) => {
+    const casedPath = "Java/tip.md";
+    const rows = [makeRow(oldPath)];
+    const { postRepo, visits, sync } = setup(rows, { [casedPath]: { content: body, sha } });
+    const move = vi.spyOn(postRepo, "movePost");
+
+    await sync(mode, oldPath, casedPath);
+
+    expect(rows).toMatchObject([
+      { path: casedPath, isActive: true, createdAt: writtenAt, updatedAt: editedAt },
+    ]);
+    expect(move).not.toHaveBeenCalled();
+    expect([...visits]).toEqual([[oldPath, 30]]);
+  });
+
+  it.each([
+    [
+      "사라진 글 둘의 내용이 같으면",
+      [makeRow(oldPath), makeRow("java/copy.md", { id: 2 })],
+      { [newPath]: { content: body, sha } },
+    ],
+    [
+      "내용이 같은 새 파일이 둘이면",
+      [makeRow(oldPath)],
+      { [newPath]: { content: body, sha }, "database/copy.md": { content: body, sha } },
+    ],
+    [
+      "예전에 옮긴 글과 내용이 같은 파일을 더하면",
+      [makeRow(oldPath, { isActive: false }), makeRow("java/now.md", { id: 2 })],
+      { "java/now.md": { content: body, sha }, [newPath]: { content: body, sha } },
+    ],
+  ])("전체 동기화에서 %s 옮긴 글로 보지 않는다", async (_name, rows, files) => {
+    const { visits, sync, find } = setup(rows, files);
+
+    await sync("전체");
+
+    expect(find(newPath)).toMatchObject({ isActive: true, createdAt: movedAt });
+    expect([...visits]).toEqual([[oldPath, 30]]);
+  });
+
+  // GitHub 는 두 경로가 모두 남아 있으면 이름 변경이 아니라 수정으로 알려 준다. 이름 변경으로 오더라도 글을 잃지 않는지 함께 본다.
+  const otherBody = "# 다른 글\n\n다른 본문이다.\n";
+  const other = { content: otherBody, sha: "sha-of-other" };
+  const mine = { content: body, sha };
+  const makePair = () => [
+    makeRow(oldPath),
+    makeRow(newPath, { id: 2, sha: other.sha, content: otherBody }),
+  ];
+
+  it.each([
+    [
+      "맞바꾼 두 글을 수정으로 받아도",
+      { [oldPath]: other, [newPath]: mine },
+      [
+        { status: "modified", filename: oldPath },
+        { status: "modified", filename: newPath },
+      ],
+    ],
+    [
+      "맞바꾼 두 글을 이름 변경으로 받아도",
+      { [oldPath]: other, [newPath]: mine },
+      [
+        { status: "renamed", filename: newPath, previous_filename: oldPath },
+        { status: "renamed", filename: oldPath, previous_filename: newPath },
+      ],
+    ],
+    [
+      "차례로 밀린 두 글을 삭제, 수정, 추가로 받아도",
+      { [newPath]: mine, "kafka/tip.md": other },
+      [
+        { status: "removed", filename: oldPath },
+        { status: "modified", filename: newPath },
+        { status: "added", filename: "kafka/tip.md" },
+      ],
+    ],
+    [
+      "차례로 밀린 두 글을 이름 변경으로 받아도",
+      { [newPath]: mine, "kafka/tip.md": other },
+      [
+        { status: "renamed", filename: newPath, previous_filename: oldPath },
+        { status: "renamed", filename: "kafka/tip.md", previous_filename: newPath },
+      ],
+    ],
+    ["맞바꾼 두 글을 전체 동기화해도", { [oldPath]: other, [newPath]: mine }, null],
+    ["차례로 밀린 두 글을 전체 동기화해도", { [newPath]: mine, "kafka/tip.md": other }, null],
+  ] satisfies Array<[string, Record<string, typeof mine>, ChangedFile[] | null]>)(
+    "%s GitHub 에 있는 글만 제 본문으로 보이고 조회수의 합이 그대로다",
+    async (_name, files, changes) => {
+      const rows = makePair();
+      const { visits, service } = setup(rows, files);
+      visits.set(newPath, 5);
+
+      await (changes ? service.syncChanged(changes, "head-sha") : service.syncAll("head-sha"));
+
+      const shown = rows.filter(({ isActive }) => isActive).map((row) => [row.path, row.sha]);
+      expect(Object.fromEntries(shown)).toEqual(
+        Object.fromEntries(Object.entries(files).map(([path, file]) => [path, file.sha])),
+      );
+      expect([...visits.values()].reduce((sum, count) => sum + count, 0)).toBe(35);
+    },
+  );
+
+  it("옮기지 않고 지운 글의 조회수는 옛 경로에 남긴다", async () => {
+    const { visits, sync, find } = setup([makeRow(oldPath)], {});
+
+    await sync("전체");
+
+    expect(find(oldPath)?.isActive).toBe(false);
+    expect([...visits]).toEqual([[oldPath, 30]]);
   });
 });
 

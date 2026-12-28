@@ -69,6 +69,11 @@ describe("달 제목과 한 줄 목록", () => {
     expect(link.textContent).toBe("1일가비지 컬렉션Java");
   });
 
+  it("새 글이면 제목 뒤에 한 칸 띄운 배지를 붙여 제목과 이어 읽어도 자연스럽다", () => {
+    render(<PostLine href="/a" title="가비지 컬렉션" date={MONTH_EDGE} isNew />);
+    expect(screen.getByRole("link").textContent).toBe("1일가비지 컬렉션\u00a0새 글");
+  });
+
   it("첫 칸을 넘기면 날짜 대신 그 값을 보인다", () => {
     render(<PostLine href="/a" title="첫 편" lead="1" />);
     expect(screen.getByRole("link").textContent).toBe("1첫 편");
@@ -83,6 +88,36 @@ describe("글 정보 줄", () => {
     expect(screen.getByText("0번 읽음")).toBeTruthy();
     rerender(<PostMeta category="java" date={MONTH_EDGE} views={1234} />);
     expect(screen.getByText("1,234번 읽음")).toBeTruthy();
+  });
+
+  it("새 글일 때만 맨 앞에 배지를 보이고, 색 바탕 위에서는 흰 바탕을 쓴다", () => {
+    const { container, rerender } = render(<PostMeta category="java" date={MONTH_EDGE} />);
+    expect(screen.queryByText("새 글")).toBeNull();
+    rerender(<PostMeta category="java" date={MONTH_EDGE} isNew />);
+    expect(container.querySelector("p")?.firstElementChild?.textContent).toBe("새 글");
+    expect(screen.getByText("새 글").className).toMatch(/bg-link text-bg/);
+    rerender(<PostMeta category="java" date={MONTH_EDGE} isNew tone="field" />);
+    expect(screen.getByText("새 글").className).toMatch(/bg-on-field text-label-ink/);
+  });
+
+  it("고친 날이 쓴 날과 다르면 작성일 뒤에 수정일을 보인다", () => {
+    const { container } = render(
+      <PostMeta category="java" date="2026-04-01T03:00:00.000Z" updated="2026-12-28T03:00:00.000Z" />,
+    );
+    const dates = [...container.querySelectorAll("time")].map((time) => time.parentElement?.textContent);
+    expect(dates.at(-1)).toBe("2026년 12월 28일 수정");
+    expect(container.textContent).toMatch(/2026년 4월 1일.*2026년 12월 28일 수정/);
+  });
+
+  // UTC 로는 4월 1일과 2일이지만 한국 시간으로는 같은 2일이다.
+  it.each([
+    ["한국 시간으로 같은 날 고쳤으면", "2026-04-02T10:00:00.000Z"],
+    ["수정일을 모르면", null],
+    ["수정일을 넘기지 않으면", undefined],
+  ])("%s 작성일만 보인다", (_name, updated) => {
+    const { container } = render(<PostMeta category="java" date="2026-04-01T15:30:00.000Z" updated={updated} />);
+    expect([...container.querySelectorAll("time")].map((time) => time.textContent)).toEqual(["2026년 4월 2일"]);
+    expect(container.textContent).not.toContain("수정");
   });
 
   it("색 바탕 위에서는 흐린 글자색을 쓰지 않는다", () => {

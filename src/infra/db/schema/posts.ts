@@ -43,6 +43,7 @@ export const posts = mysqlTable(
     sha: varchar("sha", { length: 64 }), // GitHub file SHA for change detection
     isActive: boolean("is_active").notNull().default(true),
     // GitHub 커밋 날짜를 우선하고 글을 갱신해도 유지한다. 커밋을 최대 100개만 조회하므로 전체 이력의 최초 날짜는 아닐 수 있다.
+    // 글을 옮기면 옛 경로의 행에서 이어받는다.
     // 두 시각은 DB 기본값에 맡기지 않고 앱이 넣는다. 이유는 docs/data-schema.md 의 "시각 저장" 참고.
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),

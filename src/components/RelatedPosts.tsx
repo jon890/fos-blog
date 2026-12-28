@@ -26,7 +26,7 @@ export function RelatedPosts({ category, posts }: RelatedPostsProps) {
           title={post.title}
           description={post.description}
           art={<PostArt path={post.path} title={post.title} thumbnailUrl={post.thumbnailUrl} />}
-          meta={<PostMeta category={post.category} date={post.createdAt} />}
+          meta={<PostMeta category={post.category} date={post.createdAt} updated={post.updatedAt} />}
         />
       ))}
     </Wrap>

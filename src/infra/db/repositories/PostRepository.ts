@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, like, ne, or, sql, type SQL } from "drizzle-orm";
-import { NewPost, posts } from "../schema";
+import { comments, NewPost, posts, visitLogs, visitStats } from "../schema";
 import { UpdatePost } from "../schema/posts";
 import type { PostData, SeriesInfo } from "../types";
 import { BaseRepository } from "./BaseRepository";
@@ -220,6 +220,7 @@ export class PostRepository extends BaseRepository {
     sha: string | null;
     isActive: boolean;
     content: string | null;
+    createdAt: Date;
     updatedAt: Date;
   } | null> {
     const rows = await this.db
@@ -229,6 +230,7 @@ export class PostRepository extends BaseRepository {
         sha: posts.sha,
         isActive: posts.isActive,
         content: posts.content,
+        createdAt: posts.createdAt,
         updatedAt: posts.updatedAt,
       })
       .from(posts)
@@ -337,6 +339,7 @@ export class PostRepository extends BaseRepository {
         description: posts.description,
         thumbnailUrl: posts.thumbnailUrl,
         createdAt: posts.createdAt,
+        updatedAt: posts.updatedAt,
       })
       .from(posts)
       .where(and(inArray(posts.path, paths), eq(posts.isActive, true)));
@@ -429,6 +432,54 @@ export class PostRepository extends BaseRepository {
       .set(DEACTIVATED)
       .where(inArray(posts.id, ids));
     return result[0].affectedRows;
+  }
+
+  /**
+   * 글을 새 경로로 옮긴다. 옛 글 내리기, 조회수와 댓글 옮기기, 새 글 저장을 한 트랜잭션으로 해서 실패하면 아무것도 바뀌지 않는다.
+   * `existingId` 는 새 경로에 이미 있는 행이다. 활성인 옛 글을 내렸으면 true 를 돌려준다.
+   * 두 경로는 서로 다른 행이어야 한다. DB 가 같다고 보는 경로(대소문자만 다른 경로)를 넘기면 조회수가 지워진다.
+   */
+  async movePost(fromPath: string, post: NewPost, existingId?: number): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const repo = new PostRepository(tx);
+      const deactivated = await repo.deactive(fromPath);
+      await repo.moveVisitsAndComments(fromPath, post.path);
+      if (existingId === undefined) await repo.create(post);
+      else await repo.update(existingId, post);
+      return deactivated;
+    });
+  }
+
+  /** 옛 경로에 남은 것이 없으면 아무것도 바꾸지 않는다. 트랜잭션 안에서 부른다. */
+  private async moveVisitsAndComments(fromPath: string, toPath: string): Promise<void> {
+    const [stat] = await this.db
+      .select({ visitCount: visitStats.visitCount, updatedAt: visitStats.updatedAt })
+      .from(visitStats)
+      .where(eq(visitStats.pagePath, fromPath))
+      .for("update");
+    if (stat) {
+      // updated_at 은 마지막 방문 시각이다. 넣지 않으면 옮긴 시각으로 바뀌므로 두 행 가운데 늦은 값을 넣는다.
+      const { visitCount, updatedAt } = visitStats;
+      await this.db
+        .insert(visitStats)
+        .values({ pagePath: toPath, ...stat })
+        .onDuplicateKeyUpdate({
+          set: {
+            visitCount: sql`${visitCount} + VALUES(${visitCount})`,
+            updatedAt: sql`GREATEST(COALESCE(${updatedAt}, VALUES(${updatedAt})), COALESCE(VALUES(${updatedAt}), ${updatedAt}))`,
+          },
+        });
+      await this.db.delete(visitStats).where(eq(visitStats.pagePath, fromPath));
+    }
+    await this.db
+      .update(visitLogs)
+      .set({ pagePath: toPath })
+      .where(eq(visitLogs.pagePath, fromPath));
+    // ON UPDATE 컬럼이라 제 값을 다시 넣지 않으면 댓글을 고친 시각이 옮긴 시각으로 바뀐다.
+    await this.db
+      .update(comments)
+      .set({ postSlug: toPath, updatedAt: sql`${comments.updatedAt}` })
+      .where(eq(comments.postSlug, fromPath));
   }
 
   /** 태그가 달린 모든 활성 글을 쓴 날짜의 역순으로 돌려준다. */

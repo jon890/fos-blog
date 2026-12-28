@@ -48,6 +48,7 @@ export function MonthlyPosts({ posts, words = NO_WORDS }: MonthlyPostsProps) {
                   href={postHref(post.path)}
                   title={highlight(post.title, words)}
                   date={post.date}
+                  isNew={post.isNew}
                   label={post.folder ?? getTopic(post.path).name}
                 />
               </li>

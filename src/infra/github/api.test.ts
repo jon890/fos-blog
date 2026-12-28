@@ -182,6 +182,7 @@ describe("GitHub 조회 실패 전파", () => {
       getAllWithContent: vi.fn().mockResolvedValue([]),
       getPostId: vi.fn(),
       getSyncState: vi.fn(),
+      movePost: vi.fn(),
       update: vi.fn(),
     };
 

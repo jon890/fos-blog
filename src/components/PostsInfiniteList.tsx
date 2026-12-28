@@ -13,7 +13,11 @@ import { PostRow } from "./ui/post-row";
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
-export type PostItem = PostData & { visitCount: number };
+export type PostItem = PostData & {
+  visitCount: number;
+  /** 서버가 isNewPost 로 정한다 */
+  isNew: boolean;
+};
 
 interface PostsInfiniteListProps {
   initialItems: PostItem[];
@@ -96,7 +100,15 @@ export function PostsInfiniteList({ initialItems, initialOffset, initialHasMore 
               title={item.title}
               description={item.description}
               art={<PostArt path={item.path} title={item.title} thumbnailUrl={item.thumbnailUrl} />}
-              meta={<PostMeta category={item.path} date={item.createdAt} views={item.visitCount} />}
+              meta={
+                <PostMeta
+                  category={item.path}
+                  date={item.createdAt}
+                  updated={item.updatedAt}
+                  isNew={item.isNew}
+                  views={item.visitCount}
+                />
+              }
               className="border-t-0"
             />
           </li>
