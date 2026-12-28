@@ -306,6 +306,31 @@
   font-size: 0.89em;
 }
 
+/* 글 중간의 광고. 채워지기 전에는 자리를 차지하지 않는다.
+ * 광고가 없거나 광고 차단, 자바스크립트를 끈 화면에서 "광고" 표시만 남은 빈 칸이 생기지 않는다. */
+.markdown .in-article-ad {
+  margin-top: 0;
+}
+.markdown .in-article-ad-label {
+  display: none;
+  margin-bottom: 10px;
+  color: var(--color-mut);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.markdown .in-article-ad:has(> [data-ad-status="filled"]) {
+  margin-top: 3.5em;
+  padding-block: 14px 22px;
+  border-block: 1px solid var(--color-line);
+}
+.markdown .in-article-ad:has(> [data-ad-status="filled"]) .in-article-ad-label {
+  display: block;
+}
+/* 자리의 인라인 display: block 을 이긴다 */
+.markdown .in-article-ad > [data-ad-status="unfilled"] {
+  display: none !important;
+}
+
 /* 누를 수 없는 단추는 자바스크립트를 껐을 때 숨긴다 */
 @media (scripting: none) {
   .markdown .code-card-head button {

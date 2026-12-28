@@ -1,4 +1,5 @@
 import { getRepositories } from "@/infra/db/repositories";
+import { isUnlistedPath } from "@/infra/db/unlisted-posts";
 import {
   extractTitle,
   extractDescription,
@@ -8,6 +9,7 @@ import {
   parseFrontMatter,
   stripLeadingH1,
 } from "@/lib/markdown";
+import { InArticleAd } from "@/components/InArticleAd";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { TableOfContents } from "@/components/TableOfContents";
 import { ReadingProgressBar } from "@/components/ReadingProgressBar";
@@ -175,6 +177,8 @@ export default async function PostPage({ params }: PostPageProps) {
     );
   }
   const desc = extractDescription(content, 200, parsed);
+  // 목록에서 뺀 이력서 글에는 광고를 넣지 않는다.
+  const adsenseId = isUnlistedPath(postData.path) ? undefined : env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID;
 
   const postUrl = `${siteUrl}/posts/${postData.path.split("/").map(encodeURIComponent).join("/")}`;
 
@@ -229,7 +233,12 @@ export default async function PostPage({ params }: PostPageProps) {
           <div>
             <div className="text-[18px] leading-[1.88] [--bleed:var(--pad)] phone:text-[17px]">
               <LightboxProvider>
-                <MarkdownRenderer content={stripped} basePath={slug} glossaryTerms={glossaryTerms} />
+                <MarkdownRenderer
+                  content={stripped}
+                  basePath={slug}
+                  glossaryTerms={glossaryTerms}
+                  middleSlot={adsenseId && <InArticleAd key={postData.path} clientId={adsenseId} />}
+                />
               </LightboxProvider>
             </div>
             <ArticleFooter

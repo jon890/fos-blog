@@ -1,14 +1,17 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MissingPage } from "@/app/missing-page";
+import { InArticleAd } from "@/components/InArticleAd";
 import { ArticleHeader } from "@/components/ArticleHeader";
 import { ArticleJsonLd } from "@/components/JsonLd";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { VisitReporter } from "@/components/VisitReporter";
 import { SITE } from "@/lib/site";
 
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
+  env: { NEXT_PUBLIC_SITE_URL: "https://example.com", NEXT_PUBLIC_GOOGLE_ADSENSE_ID: undefined as string | undefined },
   getSeriesNeighbors: vi.fn(),
 }));
 
@@ -35,9 +38,7 @@ vi.mock("@/infra/db/repositories", () => ({
   })),
 }));
 
-vi.mock("@/env", () => ({
-  env: { NEXT_PUBLIC_SITE_URL: "https://example.com" },
-}));
+vi.mock("@/env", () => ({ env: mocks.env }));
 
 vi.mock("@/services", () => ({
   createGlossaryService: () => ({ getMatchableTerms: async () => [] }),
@@ -155,6 +156,51 @@ describe("글의 공유 이미지", () => {
 
     expect(metadata.openGraph).toMatchObject({ images: [{ url: expected }] });
     expect(findProps(page, ArticleJsonLd)?.imageUrl).toBe(expected);
+  });
+});
+
+describe("글 중간의 광고", () => {
+  /** 화면 안쪽 깊이 있는 본문 렌더러가 받은 광고 조각을 찾는다. */
+  function findMiddleSlot(node: ReactNode): ReactNode {
+    for (const child of Children.toArray(node)) {
+      if (!isValidElement<{ children?: ReactNode; middleSlot?: ReactNode }>(child)) continue;
+      if (child.type === MarkdownRenderer) return child.props.middleSlot;
+      const found = findMiddleSlot(child.props.children);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  const renderPost = (path = "java/a.md") => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path, title: "제목", category: path.split("/")[0], createdAt: null, updatedAt: null },
+    });
+    return PostPage(params(path.split("/")));
+  };
+
+  afterEach(() => {
+    mocks.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID = undefined;
+  });
+
+  it("애드센스 번호가 있으면 글마다 새로 만드는 광고 자리를 본문에 넘긴다", async () => {
+    mocks.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID = "ca-pub-fixture";
+
+    expect(findMiddleSlot(await renderPost())).toMatchObject({
+      type: InArticleAd,
+      key: expect.stringContaining("java/a.md"),
+      props: { clientId: "ca-pub-fixture" },
+    });
+  });
+
+  it("목록에서 뺀 이력서 글에는 광고 자리를 넘기지 않는다", async () => {
+    mocks.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID = "ca-pub-fixture";
+
+    expect(findMiddleSlot(await renderPost("resume/a.md"))).toBeUndefined();
+  });
+
+  it("애드센스 번호가 없으면 광고 자리를 넘기지 않는다", async () => {
+    expect(findMiddleSlot(await renderPost())).toBeUndefined();
   });
 });
 
