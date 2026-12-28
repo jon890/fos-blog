@@ -1,7 +1,8 @@
+import { ChevronRight, Folder, FolderOpen } from "lucide-react";
 import Link from "next/link";
 
 import { getTopic, topicKeyOf } from "@/lib/category-meta";
-import { folderHref, topicHref, type FolderLink } from "./archive";
+import { folderHref, topicHref, type SubfolderLink } from "./archive";
 
 const LINK_CLASS = "decoration-amber decoration-2 underline-offset-[6px] hover:underline";
 
@@ -35,21 +36,35 @@ export function FolderParents({ pathSegments }: { pathSegments: string[] }) {
   );
 }
 
-/** 목록 위의 하위 폴더. 골라서 더 좁혀 본다. */
-export function SubfolderNav({ folders }: { folders: FolderLink[] }) {
+/** 목록 위의 하위 폴더. 칸 전체를 눌러 들어가고, 들어가기 전에 안의 폴더와 최근 글을 보인다. */
+export function SubfolderNav({ folders }: { folders: SubfolderLink[] }) {
   return (
-    <nav aria-label="하위 폴더" className="mb-11 border-y border-line py-4">
-      <ul className="flex flex-wrap gap-x-7 gap-y-1">
-        {folders.map(({ name, href, count }) => (
-          <li key={href}>
-            <Link href={href} className="group flex items-baseline gap-2 py-1 text-[16px]">
-              <span className="font-semibold decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
-                {name}
+    <nav aria-label="하위 폴더" className="mb-14">
+      <h2 className="border-b-2 border-ink pb-3 text-[21px] leading-[1.46] font-bold">폴더 {folders.length}개</h2>
+      <ul className="grid grid-cols-2 gap-x-10 tablet:grid-cols-1">
+        {folders.map(({ name, href, count, folders: inner, latestTitle }) => (
+          <li key={href} className="border-b border-line">
+            <Link
+              href={href}
+              className="group grid h-full grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-3 py-4 hover:bg-soft"
+            >
+              <span aria-hidden className="pt-[3px] text-link">
+                <Folder className="size-[22px] group-hover:hidden" />
+                <FolderOpen className="hidden size-[22px] group-hover:block" />
               </span>
-              <small className="font-mono text-[15px] text-mut">
-                {count}
-                <span className="sr-only">편</span>
-              </small>
+              <span className="min-w-0">
+                <span className="block text-[18px] leading-[1.5] font-semibold decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
+                  {name}
+                </span>
+                {inner.length > 0 && (
+                  <span className="mt-0.5 block truncate text-[15px] text-mut">안의 폴더: {inner.join(", ")}</span>
+                )}
+                <span className="mt-0.5 block truncate text-[15px] text-mut">최근 글: {latestTitle}</span>
+              </span>
+              <span className="flex items-center gap-1 pt-[3px] pr-1 font-mono text-[15px] text-mut">
+                {count}편
+                <ChevronRight aria-hidden className="size-4" />
+              </span>
             </Link>
           </li>
         ))}

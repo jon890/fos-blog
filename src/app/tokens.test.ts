@@ -76,15 +76,21 @@ describe("포커스 테두리의 명암비", () => {
   });
 
   it("색 바탕 위의 amber 가 두 테마에서 3:1 이상이다", () => {
-    expect(css).toMatch(/\.site-head \{\s*--color-focus: var\(--color-amber\);/);
+    expect(css).toMatch(/\.site-head:not\(\[data-stuck\]\) \{\s*--color-focus: var\(--color-amber\);/);
     expect(contrast(light.amber, light.field)).toBeGreaterThanOrEqual(RING);
     expect(contrast(dark.amber, dark.field)).toBeGreaterThanOrEqual(RING);
   });
 
   it("주제 색 위에서는 흰 테두리를 쓰고 모든 주제에서 3:1 이상이다", () => {
-    expect(css).toMatch(/\[data-ground="topic"\]\) \.site-head \{\s*--color-focus: var\(--color-on-field\);/);
+    expect(css).toMatch(/\[data-ground="topic"\]\) \.site-head:not\(\[data-stuck\]\) \{\s*--color-focus: var\(--color-on-field\);/);
     const failed = Object.entries(TOPICS).filter(([, topic]) => contrast("#ffffff", topic.color) < RING);
     expect(failed).toEqual([]);
+  });
+
+  it("화면 위에 남은 머리는 밝은 바탕에 놓이므로 색 바탕용 포커스 색을 쓰지 않는다", () => {
+    const rules = [...css.matchAll(/([^{}]*\.site-head[^{}]*)\{[^}]*--color-focus:/g)].map(([, selector]) => selector);
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.filter((selector) => !selector.includes(".site-head:not([data-stuck])"))).toEqual([]);
   });
 
   it("포커스 테두리가 포커스 토큰을 쓴다", () => {

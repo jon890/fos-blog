@@ -61,7 +61,7 @@ export default async function CategoriesPage() {
         </ul>
       )}
       {etcFolders.length > 0 && (
-        <section id={ETC_SECTION_ID} className="scroll-mt-10 pt-20">
+        <section id={ETC_SECTION_ID} className="scroll-mt-[var(--stuck-head)] pt-20">
           <SectionTitle>{TOPICS.etc.name}</SectionTitle>
           <p className="mb-7 text-mut">{TOPICS.etc.description}</p>
           <ul className="border-t-2 border-ink">

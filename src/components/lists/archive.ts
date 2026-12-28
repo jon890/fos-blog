@@ -30,6 +30,19 @@ export interface FolderLink {
   count: number;
 }
 
+/** 폴더 화면의 하위 폴더 한 칸. 들어가기 전에 무엇이 들었는지 보인다. */
+export interface SubfolderLink extends FolderLink {
+  /** 그 안에 든 폴더의 이름 */
+  folders: string[];
+  /** 가장 최근에 쓴 글의 제목 */
+  latestTitle: string;
+}
+
+interface DatedPost extends FolderedPost {
+  title: string;
+  createdAt: Date;
+}
+
 export interface TopicLink extends FolderLink {
   key: TopicKey;
   color: string;
@@ -121,20 +134,34 @@ export function originalFolderPath(posts: FolderedPost[], folderPath: string): s
   return posts.flatMap(({ categories }) => categories).find((name) => name.toLowerCase() === folder) ?? folderPath;
 }
 
-/** 바로 아래 폴더 */
-export function listSubfolders(posts: FolderedPost[], folderPath: string): FolderLink[] {
+function childFolderPaths(posts: FolderedPost[], folderPath: string): string[] {
   const prefix = `${folderPath.toLowerCase()}/`;
   const depth = folderPath.split("/").length;
-  const subfolders = uniqueNames(
+  return uniqueNames(
     posts
       .filter(({ path }) => path.toLowerCase().startsWith(prefix) && path.split("/").length > depth + 1)
       .map(({ path }) => path.split("/").slice(0, depth + 1).join("/")),
   );
-  return subfolders
-    .map((path) => ({
-      name: path.split("/")[depth],
-      href: folderHref(path),
-      count: postsInFolder(posts, path).length,
-    }))
+}
+
+function folderName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+/** 바로 아래 폴더 */
+export function listSubfolders(posts: DatedPost[], folderPath: string): SubfolderLink[] {
+  return childFolderPaths(posts, folderPath)
+    .map((path) => {
+      const inside = postsInFolder(posts, path);
+      return {
+        name: folderName(path),
+        href: folderHref(path),
+        count: inside.length,
+        folders: childFolderPaths(posts, path)
+          .map(folderName)
+          .sort((a, b) => a.localeCompare(b, "ko")),
+        latestTitle: inside.reduce((latest, post) => (post.createdAt > latest.createdAt ? post : latest)).title,
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
 }

@@ -53,7 +53,7 @@ export function TableOfContents({ toc }: TableOfContentsProps) {
   return (
     <nav
       aria-labelledby="toc-title"
-      className="sticky top-11 flex max-h-[calc(100svh-88px)] flex-col text-[15.5px] leading-[1.5]"
+      className="sticky top-[calc(var(--stuck-head)+24px)] flex max-h-[calc(100svh-var(--stuck-head)-68px)] flex-col text-[15.5px] leading-[1.5]"
     >
       <p id="toc-title" className="pb-3 font-semibold">
         목차
