@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   posts: [] as Array<Record<string, unknown>>,
@@ -77,6 +77,7 @@ describe("홈", () => {
     mocks.visits = [];
     mocks.series = [];
   });
+  afterEach(() => vi.useRealTimers());
 
   it("구조화 데이터의 설명이 사이트 설명과 같다", async () => {
     const html = await renderHome();
@@ -101,6 +102,20 @@ describe("홈", () => {
     expect(recent.match(/2026년 12월 27일<\/time> 수정/g)).toHaveLength(1);
     const order = [...recent.matchAll(/href="\/posts\/(\w+\/\d+\.md)"/g)].map(([, path]) => path);
     expect(order).toEqual(mocks.posts.slice(0, 8).map(({ path }) => path));
+  });
+
+  it("쓴 지 7일이 안 된 글에만 새 글 배지가 붙고, 방금 고친 오래된 글에는 붙지 않는다", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-28T00:00:00Z"), toFake: ["Date"] });
+    const [first, second, ...rest] = mocks.posts;
+    mocks.posts = [
+      { ...first, createdAt: new Date("2026-12-27T00:00:00Z") },
+      { ...second, createdAt: new Date("2026-12-22T00:00:00Z") },
+      ...rest.map((post) => ({ ...post, updatedAt: new Date("2026-12-27T00:00:00Z") })),
+    ];
+    const html = await renderHome();
+    const links = [...html.matchAll(/<a [^>]*href="\/posts\/([^"]+)"[^>]*>(.*?)<\/a>/g)];
+    const badged = links.filter(([, , inner]) => inner.includes(">새 글</span>")).map(([, path]) => path);
+    expect(badged).toEqual([first.path, second.path]);
   });
 
   it("여러 분류에 든 글과 표에 없는 폴더가 있어도 주제 옆의 글 수와 눌러서 나온 목록의 글 수가 같다", async () => {

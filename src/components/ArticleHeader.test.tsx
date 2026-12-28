@@ -40,6 +40,15 @@ describe("글 머리", () => {
     expect(container.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("쓴 지 7일이 안 된 글에는 새 글 배지를 보이고, 고치기만 한 오래된 글에는 보이지 않는다", () => {
+    const { rerender } = render(<ArticleHeader {...POST} createdAt={new Date()} updatedAt={new Date()} />);
+    expect(screen.getByText("새 글")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("새벽에 쓴 글");
+
+    rerender(<ArticleHeader {...POST} updatedAt={new Date()} />);
+    expect(screen.queryByText("새 글")).toBeNull();
+  });
+
   it("고친 날이 쓴 날과 다르면 수정일을 한국 날짜로 함께 보인다", () => {
     render(<ArticleHeader {...POST} updatedAt={new Date("2026-02-09T15:30:00.000Z")} />);
 

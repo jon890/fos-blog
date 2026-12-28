@@ -1,6 +1,7 @@
 import { TOPICS, topicKeyOf, type TopicKey } from "@/lib/category-meta";
 import { formatDate } from "@/lib/date-utils";
 import { folderTitle, type FolderMetas } from "@/lib/folder-meta";
+import { isNewPost } from "@/lib/new-post";
 import { folderHref, postHref } from "@/lib/path-utils";
 
 // 서비스와 본문 링크도 같은 주소를 만들어야 해서 구현은 lib 에 둔다.
@@ -12,6 +13,8 @@ export interface ArchivePost {
   title: string;
   /** 쓴 날짜. 한국 시간 기준 "2026-12-01" */
   date: string;
+  /** 최근에 쓴 글. 아니면 넣지 않는다. 목록을 브라우저가 다시 그리므로 서버에서 정한다 */
+  isNew?: true;
   /** 폴더 화면에서 글이 든 하위 폴더의 이름. 그 폴더에 바로 든 글이면 빈 문자열이다. 없으면 목록이 주제 이름을 보인다 */
   folder?: string;
 }
@@ -54,7 +57,12 @@ export interface TopicLink extends FolderLink {
 }
 
 export function toArchivePost(post: { path: string; title: string; createdAt: Date }): ArchivePost {
-  return { path: post.path, title: post.title, date: formatDate(post.createdAt).replaceAll(".", "-") };
+  return {
+    path: post.path,
+    title: post.title,
+    date: formatDate(post.createdAt).replaceAll(".", "-"),
+    ...(isNewPost(post.createdAt) && { isNew: true }),
+  };
 }
 
 /** 폴더 화면의 글 한 줄. 주제가 모두 같으므로 글이 든 하위 폴더를 보인다. 다른 폴더에서 온 글은 주제 이름을 그대로 둔다. */

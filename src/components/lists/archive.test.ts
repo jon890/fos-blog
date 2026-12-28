@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   listEtcFolders,
@@ -190,6 +190,20 @@ describe("목록에 보낼 값", () => {
       path: "a/b.md",
       title: "글",
       date: "2026-12-01",
+    });
+  });
+
+  describe("새 글 표시", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("쓴 지 7일이 안 된 글에만 붙이고, 폴더 화면의 글도 같다", () => {
+      vi.useFakeTimers({ now: new Date("2026-12-28T03:00:00.000Z") });
+      const fresh = { ...post("AI/new.md"), createdAt: new Date("2026-12-21T03:00:01.000Z") };
+      const old = { ...post("AI/old.md"), createdAt: new Date("2026-12-21T03:00:00.000Z") };
+
+      expect([fresh, old].map(toArchivePost).map(({ isNew }) => isNew)).toEqual([true, undefined]);
+      expect(toFolderPost(fresh, "AI", metas).isNew).toBe(true);
+      expect(toFolderPost(old, "AI", metas)).not.toHaveProperty("isNew");
     });
   });
 });

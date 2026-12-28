@@ -1,6 +1,7 @@
 import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
+import { isNewPost } from "@/lib/new-post";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { PAGES } from "@/lib/site";
 import { PostsInfiniteList, type PostItem } from "@/components/PostsInfiniteList";
@@ -38,7 +39,11 @@ export default async function PostsPopularPage() {
     .map((path) => {
       const postData = postMap.get(path);
       if (!postData) return null;
-      return { ...postData, visitCount: visitCountMap.get(path) ?? 0 };
+      return {
+        ...postData,
+        visitCount: visitCountMap.get(path) ?? 0,
+        isNew: isNewPost(postData.createdAt),
+      };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTopic } from "@/lib/category-meta";
+import { isNewPost } from "@/lib/new-post";
 import { AUTHOR } from "@/lib/site";
 import { ArticleHeaderArt } from "./hall/ArticleHeaderArt";
 import { FieldSection } from "./ui/field-section";
@@ -48,6 +49,7 @@ export function ArticleHeader({
           category={category}
           date={createdAt}
           updated={updatedAt}
+          isNew={isNewPost(createdAt)}
           views={viewCount}
           tone="field"
           className={series ? "mt-2" : "mt-5"}

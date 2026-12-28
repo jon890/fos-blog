@@ -54,6 +54,25 @@ describe("GET /api/posts/popular", () => {
     expect(body).toHaveProperty("nextOffset");
   });
 
+  it("글마다 수정일과 새 글 여부를 더하고 기존 필드는 그대로 둔다", async () => {
+    const fresh = { ...makePostData("/new"), createdAt: new Date(), updatedAt: new Date() };
+    const edited = { ...makePostData("/old"), createdAt: new Date("2026-01-01"), updatedAt: new Date() };
+    mockGetPopularPostPathsOffset.mockResolvedValue([
+      { path: "/new", visitCount: 10 },
+      { path: "/old", visitCount: 5 },
+    ]);
+    mockGetPostsByPaths.mockResolvedValue([fresh, edited]);
+    const body = await (await GET(makeRequest())).json();
+    expect(body.items).toEqual(
+      JSON.parse(
+        JSON.stringify([
+          { ...fresh, visitCount: 10, isNew: true },
+          { ...edited, visitCount: 5, isNew: false },
+        ]),
+      ),
+    );
+  });
+
   it("offset 적용 — getPopularPostPathsOffset에 offset 전달", async () => {
     const res = await GET(makeRequest({ offset: "20" }));
     expect(res.status).toBe(200);
