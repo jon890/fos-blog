@@ -11,7 +11,11 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Wrap } from "./ui/wrap";
 
 const NAV_LINKS = [
-  { href: "/posts/latest", label: "글", sections: ["/posts/latest", "/posts/popular", "/categories", "/category", "/tag"] },
+  {
+    href: "/posts/latest",
+    label: "글",
+    sections: ["/posts/latest", "/posts/popular", "/categories", "/category", "/tag"],
+  },
   { href: "/series", label: "시리즈", sections: ["/series"] },
 ];
 
@@ -47,12 +51,7 @@ export function Header() {
   // Cmd/Ctrl + K 단축키로 검색 열기. Caps Lock 이면 K, 한글 입력이면 ㅏ 로 온다.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        !e.shiftKey &&
-        !e.altKey &&
-        ["k", "K", "ㅏ"].includes(e.key)
-      ) {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && ["k", "K", "ㅏ"].includes(e.key)) {
         e.preventDefault();
         setSearchOpen(true);
       }

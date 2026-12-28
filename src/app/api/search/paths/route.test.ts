@@ -8,7 +8,8 @@ vi.mock("@/lib/logger", () => ({ default: { child: () => ({ error: vi.fn() }) } 
 
 import { GET } from "./route";
 
-const request = (query: string) => new NextRequest(`https://example.com/api/search/paths?${new URLSearchParams({ q: query })}`);
+const request = (query: string) =>
+  new NextRequest(`https://example.com/api/search/paths?${new URLSearchParams({ q: query })}`);
 
 describe("GET /api/search/paths", () => {
   beforeEach(() => {

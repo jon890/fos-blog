@@ -7,10 +7,7 @@ import {
 } from "@/infra/db/repositories/GlossaryRepository";
 import { folderHref, postHref } from "@/lib/path-utils";
 
-type GlossaryRepo = Pick<
-  GlossaryRepository,
-  "getDefinitions" | "getMatchableTerms" | "getMentions"
->;
+type GlossaryRepo = Pick<GlossaryRepository, "getDefinitions" | "getMatchableTerms" | "getMentions">;
 
 export type GlossaryPageMention = GlossaryMentionProjection & {
   url: string;

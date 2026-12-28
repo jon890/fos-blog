@@ -19,9 +19,7 @@ describe("escapeXml", () => {
   });
 
   it("escapes all five special characters together", () => {
-    expect(escapeXml(`<a href="x">&'</a>`)).toBe(
-      "&lt;a href=&quot;x&quot;&gt;&amp;&apos;&lt;/a&gt;"
-    );
+    expect(escapeXml(`<a href="x">&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&amp;&apos;&lt;/a&gt;");
   });
 
   it("handles empty string", () => {

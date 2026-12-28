@@ -109,13 +109,27 @@
   color: var(--color-ink);
   font-weight: 600;
 }
-.markdown .callout-note::before { content: "참고"; }
-.markdown .callout-tip::before { content: "도움말"; }
-.markdown .callout-important::before { content: "중요"; }
-.markdown .callout-warning::before { content: "주의"; }
-.markdown .callout-caution::before { content: "위험"; }
-.markdown .callout-warning { --callout: var(--color-amber); }
-.markdown .callout-caution { --callout: var(--color-red); }
+.markdown .callout-note::before {
+  content: "참고";
+}
+.markdown .callout-tip::before {
+  content: "도움말";
+}
+.markdown .callout-important::before {
+  content: "중요";
+}
+.markdown .callout-warning::before {
+  content: "주의";
+}
+.markdown .callout-caution::before {
+  content: "위험";
+}
+.markdown .callout-warning {
+  --callout: var(--color-amber);
+}
+.markdown .callout-caution {
+  --callout: var(--color-red);
+}
 .markdown .callout :not(pre) > code {
   background: var(--color-bg);
 }

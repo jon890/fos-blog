@@ -64,10 +64,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
     setIsLoading(true);
     setSearchError(null);
     try {
-      const response = await fetch(
-        `/api/search?q=${encodeURIComponent(searchQuery)}&limit=10`,
-        { signal }
-      );
+      const response = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}&limit=10`, { signal });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
@@ -175,9 +172,7 @@ export function SearchDialog({ isOpen, onClose }: SearchDialogProps) {
           setResults([]);
           setSearchedQuery(null);
           setSelectedIndex(-1);
-          router.push(
-            postHref(path)
-          );
+          router.push(postHref(path));
         }
       }
     };

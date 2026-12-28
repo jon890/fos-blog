@@ -104,9 +104,7 @@ export function Mermaid({ chart }: MermaidProps) {
       } catch (error) {
         console.error("Failed to render mermaid chart:", error);
         if (stale) return;
-        setErrorMessage(
-          error instanceof Error ? error.message : "Mermaid rendering error",
-        );
+        setErrorMessage(error instanceof Error ? error.message : "Mermaid rendering error");
       }
     };
 
@@ -121,10 +119,7 @@ export function Mermaid({ chart }: MermaidProps) {
   return (
     <div ref={rootRef}>
       {errorMessage === null ? (
-        <div
-          className="mermaid flex justify-center overflow-x-auto"
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
+        <div className="mermaid flex justify-center overflow-x-auto" dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         // 오류 문구에는 다이어그램 원문이 들어 있어 HTML 로 넣지 않는다.
         <div className="mermaid overflow-x-auto">
@@ -152,13 +147,7 @@ export function Mermaid({ chart }: MermaidProps) {
         </div>
       )}
 
-      {isZoomOpen && (
-        <MermaidZoomModal
-          svg={svg}
-          label="다이어그램 확대 보기"
-          onClose={() => setIsZoomOpen(false)}
-        />
-      )}
+      {isZoomOpen && <MermaidZoomModal svg={svg} label="다이어그램 확대 보기" onClose={() => setIsZoomOpen(false)} />}
     </div>
   );
 }

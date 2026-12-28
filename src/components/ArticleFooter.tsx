@@ -19,10 +19,7 @@ interface ArticleFooterProps {
 
 function SeriesLink({ label, post, className }: { label: string; post: SeriesPost; className?: string }) {
   return (
-    <Link
-      href={postHref(post.slug)}
-      className={cn("group block border-b border-line py-5", className)}
-    >
+    <Link href={postHref(post.slug)} className={cn("group block border-b border-line py-5", className)}>
       <span className="block text-[15px] text-mut">{label}</span>
       <span className="mt-1 block font-serif text-[18.5px] leading-[1.52] font-bold tracking-[-0.022em] decoration-amber decoration-2 underline-offset-[6px] group-hover:underline">
         {post.title}
@@ -66,9 +63,7 @@ export function ArticleFooter({ categories, tags = [], prevInSeries, nextInSerie
           className="mb-9 grid grid-cols-2 gap-x-9 border-t-2 border-ink phone:grid-cols-1"
         >
           {prevInSeries && <SeriesLink label="이전 글" post={prevInSeries} />}
-          {nextInSeries && (
-            <SeriesLink label="다음 글" post={nextInSeries} className="col-start-2 phone:col-start-1" />
-          )}
+          {nextInSeries && <SeriesLink label="다음 글" post={nextInSeries} className="col-start-2 phone:col-start-1" />}
         </nav>
       )}
       <dl className="space-y-2 text-[16px]">

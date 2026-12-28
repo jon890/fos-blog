@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useRef, useState } from "react";
 import { Lightbox } from "./Lightbox";
 
 type LightboxContextValue = {
@@ -25,9 +20,7 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
   const open = useCallback((initialEl: HTMLElement) => {
     const root = articleRef.current;
     if (!root) return;
-    const nodes = Array.from(
-      root.querySelectorAll<HTMLElement>("[data-lightbox-image]")
-    );
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-lightbox-image]"));
     const images = nodes.map((n) => ({
       src: n.dataset.lightboxSrc || "",
       alt: n.dataset.lightboxAlt || "",
@@ -47,22 +40,15 @@ export function LightboxProvider({ children }: { children: React.ReactNode }) {
               ...s,
               index: ((i % s.images.length) + s.images.length) % s.images.length,
             }
-          : s
+          : s,
       ),
-    []
+    [],
   );
 
   return (
     <LightboxContext.Provider value={{ articleRef, open }}>
       <div ref={articleRef}>{children}</div>
-      {state ? (
-        <Lightbox
-          images={state.images}
-          index={state.index}
-          onClose={close}
-          onGoto={goto}
-        />
-      ) : null}
+      {state ? <Lightbox images={state.images} index={state.index} onClose={close} onGoto={goto} /> : null}
     </LightboxContext.Provider>
   );
 }

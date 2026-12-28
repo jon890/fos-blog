@@ -166,7 +166,12 @@ function childFolderPaths(posts: FolderedPost[], folderPath: string): string[] {
   return uniqueNames(
     posts
       .filter(({ path }) => path.toLowerCase().startsWith(prefix) && path.split("/").length > depth + 1)
-      .map(({ path }) => path.split("/").slice(0, depth + 1).join("/")),
+      .map(({ path }) =>
+        path
+          .split("/")
+          .slice(0, depth + 1)
+          .join("/"),
+      ),
   );
 }
 

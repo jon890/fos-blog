@@ -1,11 +1,5 @@
 import { AMBER_LAMP, TRACE_COLOR } from "../drawing/colors";
-import {
-  boxOutline,
-  type Drawer,
-  type IsometricPen,
-  type SceneBox,
-  type SpacePoint,
-} from "../drawing/isometric";
+import { boxOutline, type Drawer, type IsometricPen, type SceneBox, type SpacePoint } from "../drawing/isometric";
 import { clamp, easeOut } from "../drawing/motion";
 import { containsPoint } from "../drawing/outline";
 import { PAGE_CAPACITY, PostIndex, type PostLocation } from "./post-index";
@@ -54,8 +48,7 @@ interface Search {
 
 const center = ({ x, y, size }: Page) => [x + size / 2, y + size / 2] as const;
 
-const distance = (a: SpacePoint, b: SpacePoint) =>
-  Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] ?? 0) - (b[2] ?? 0));
+const distance = (a: SpacePoint, b: SpacePoint) => Math.hypot(a[0] - b[0], a[1] - b[1], (a[2] ?? 0) - (b[2] ?? 0));
 
 const between = (a: SpacePoint, b: SpacePoint, ratio: number): SpacePoint => [
   a[0] + (b[0] - a[0]) * ratio,
@@ -290,7 +283,13 @@ export class FindScene implements HeroScene {
         pages.forEach((page, row) => {
           const [x, y] = center(page);
           const from = this.levels.length > 1 ? page.x - TRUNK_OFFSET : x;
-          pen.tray([[from, y], [LEAF_X + (rowLength(row) - 0.5) * LEAF_WIDTH, y]], TRAY_HEIGHT);
+          pen.tray(
+            [
+              [from, y],
+              [LEAF_X + (rowLength(row) - 0.5) * LEAF_WIDTH, y],
+            ],
+            TRAY_HEIGHT,
+          );
         });
         return;
       }
@@ -299,12 +298,30 @@ export class FindScene implements HeroScene {
         const [x, y] = center(page);
         const trunkX = children[0].x - TRUNK_OFFSET;
         const childY = children.map((child) => center(child)[1]);
-        pen.tray([[x, y], [trunkX, y]], TRAY_HEIGHT);
-        pen.tray([[trunkX, childY[0]], [trunkX, childY[childY.length - 1]]], TRAY_HEIGHT);
+        pen.tray(
+          [
+            [x, y],
+            [trunkX, y],
+          ],
+          TRAY_HEIGHT,
+        );
+        pen.tray(
+          [
+            [trunkX, childY[0]],
+            [trunkX, childY[childY.length - 1]],
+          ],
+          TRAY_HEIGHT,
+        );
         if (level > 1) {
           for (const child of children) {
             const [childX, y2] = center(child);
-            pen.tray([[trunkX, y2], [childX, y2]], TRAY_HEIGHT);
+            pen.tray(
+              [
+                [trunkX, y2],
+                [childX, y2],
+              ],
+              TRAY_HEIGHT,
+            );
           }
         }
       });
@@ -318,7 +335,15 @@ export class FindScene implements HeroScene {
     const opened = this.opened;
     if (opened > 0) {
       const { x, y, z, height } = this.drawerPosition(this.search.location);
-      pen.box(x + LEAF_WIDTH * 0.07, y, z + height * 0.06, LEAF_WIDTH * 0.8, DRAWER_LENGTH * opened, height * 0.86, "amber");
+      pen.box(
+        x + LEAF_WIDTH * 0.07,
+        y,
+        z + height * 0.06,
+        LEAF_WIDTH * 0.8,
+        DRAWER_LENGTH * opened,
+        height * 0.86,
+        "amber",
+      );
     }
   }
 
@@ -343,7 +368,16 @@ export class FindScene implements HeroScene {
     const front = y + LEAF_DEPTH;
     const top = LEAF_HEIGHT;
     pen.line(
-      [[x, front, top], [right, front, top], [right, front, 0], [x, front, 0], [x, front, top], [x, y, top], [right, y, top], [right, front, top]],
+      [
+        [x, front, top],
+        [right, front, top],
+        [right, front, 0],
+        [x, front, 0],
+        [x, front, top],
+        [x, y, top],
+        [right, y, top],
+        [right, front, top],
+      ],
       TRACE_COLOR,
       Math.max(1.6, pen.scale / 16),
     );
@@ -359,7 +393,14 @@ export class FindScene implements HeroScene {
     this.index.leaves.forEach((_, leaf) => {
       const { x, y } = this.leafPosition(leaf);
       const front = y + LEAF_DEPTH + DRAWER_LENGTH;
-      pen.line([[x, front], [x + LEAF_WIDTH, front]], TRACE_COLOR, 1);
+      pen.line(
+        [
+          [x, front],
+          [x + LEAF_WIDTH, front],
+        ],
+        TRACE_COLOR,
+        1,
+      );
     });
   }
 

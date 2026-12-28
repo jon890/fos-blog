@@ -37,9 +37,7 @@ export class PostIndex {
   private readonly position: ReadonlyMap<HeroPost, number>;
 
   constructor(posts: readonly HeroPost[]) {
-    const sorted = [...posts].sort(
-      (a, b) => compare(a.date, b.date) || compare(a.href, b.href),
-    );
+    const sorted = [...posts].sort((a, b) => compare(a.date, b.date) || compare(a.href, b.href));
     this.shape = describePostIndex(sorted.length);
     this.leaves = Array.from({ length: this.shape.leafCount }, (_, leaf) =>
       sorted.slice(leaf * PAGE_CAPACITY, (leaf + 1) * PAGE_CAPACITY),
@@ -50,7 +48,7 @@ export class PostIndex {
   /** 리프 바로 위부터 뿌리까지 층마다 있는 페이지 수. 뿌리가 곧 리프면 빈 배열이다. */
   get internalLevels(): number[] {
     const levels: number[] = [];
-    for (let pages = this.leaves.length; pages > 1; ) {
+    for (let pages = this.leaves.length; pages > 1;) {
       pages = Math.ceil(pages / PAGE_CAPACITY);
       levels.push(pages);
     }

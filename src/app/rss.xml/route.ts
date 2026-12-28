@@ -26,10 +26,7 @@ export async function GET() {
 
   const items = posts
     .map((p) => {
-      const url = `${SITE_URL}/posts/${p.path
-        .split("/")
-        .map(encodeURIComponent)
-        .join("/")}`;
+      const url = `${SITE_URL}/posts/${p.path.split("/").map(encodeURIComponent).join("/")}`;
       const desc = truncateDescription(p.description ?? "");
       const pubDate = (p.createdAt ?? new Date()).toUTCString();
       return `

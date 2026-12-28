@@ -12,18 +12,10 @@ export { BaseRepository, type DbInstance } from "./BaseRepository";
 export { CategoryRepository } from "./CategoryRepository";
 export { PostRepository } from "./PostRepository";
 export { FolderRepository } from "./FolderRepository";
-export {
-  CommentRepository,
-  type CommentData,
-  type CreateCommentInput,
-} from "./CommentRepository";
+export { CommentRepository, type CommentData, type CreateCommentInput } from "./CommentRepository";
 export { VisitRepository } from "./VisitRepository";
 export { SyncLogRepository } from "./SyncLogRepository";
-export {
-  GlossaryRepository,
-  type GlossaryDefinition,
-  type MatchableGlossaryTerm,
-} from "./GlossaryRepository";
+export { GlossaryRepository, type GlossaryDefinition, type MatchableGlossaryTerm } from "./GlossaryRepository";
 
 /**
  * 요청 범위 내에서 Repository 인스턴스를 재사용하는 팩토리

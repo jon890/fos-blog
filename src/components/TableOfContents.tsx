@@ -24,7 +24,7 @@ export function TableOfContents({ toc }: TableOfContentsProps) {
         });
         setActiveSlug(toc.filter((item) => passed.has(item.slug)).at(-1)?.slug ?? "");
       },
-      { rootMargin: "1000000px 0px -80% 0px" }
+      { rootMargin: "1000000px 0px -80% 0px" },
     );
 
     toc.forEach((item) => {

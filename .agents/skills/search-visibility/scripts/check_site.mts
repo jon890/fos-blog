@@ -63,9 +63,16 @@ export function isAllowed(robots: string, bot: string, path: string): boolean {
     }
   }
   const own = groups.filter(({ agents }) => agents.includes(bot.toLowerCase()));
-  const rules = (own.length > 0 ? own : groups.filter(({ agents }) => agents.includes("*"))).flatMap((group) => group.rules);
+  const rules = (own.length > 0 ? own : groups.filter(({ agents }) => agents.includes("*"))).flatMap(
+    (group) => group.rules,
+  );
   const matches = (rule: string) =>
-    new RegExp(`^${rule.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replaceAll("*", ".*").replace(/\$$/, "$")}`).test(path);
+    new RegExp(
+      `^${rule
+        .replace(/[.+?^{}()|[\]\\]/g, "\\$&")
+        .replaceAll("*", ".*")
+        .replace(/\$$/, "$")}`,
+    ).test(path);
   const best = rules
     .filter((rule) => matches(rule.path))
     .sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow))[0];
@@ -103,14 +110,16 @@ export function bodyText(html: string): string {
 /** robotsHeader 는 응답의 `X-Robots-Tag` 다. 메타 태그가 없어도 이 헤더만으로 색인이 막힌다. */
 export function readPage(url: string, status: number, location: string | null, html: string, robotsHeader = ""): Page {
   const canonical = (html.match(/<link\b[^>]*>/gi) ?? []).find((link) => attribute(link, "rel") === "canonical");
-  const jsonLd = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].flatMap(([, text]) => {
-    try {
-      const value: unknown = JSON.parse(text);
-      return (Array.isArray(value) ? value : [value]) as Record<string, unknown>[];
-    } catch {
-      return [{ "@type": "깨진 JSON" }];
-    }
-  });
+  const jsonLd = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].flatMap(
+    ([, text]) => {
+      try {
+        const value: unknown = JSON.parse(text);
+        return (Array.isArray(value) ? value : [value]) as Record<string, unknown>[];
+      } catch {
+        return [{ "@type": "깨진 JSON" }];
+      }
+    },
+  );
   return {
     url,
     status,
@@ -173,7 +182,14 @@ export function duplicateProblems(pages: Page[]): Problem[] {
     );
     return [...byValue.values()]
       .filter((group) => group.length > 1)
-      .map((group) => ({ check: `중복 ${key}`, url: group[0].url, why: `같은 값인 화면 ${group.length}개: ${group.slice(1, 4).map(({ url }) => url).join(" ")}` }));
+      .map((group) => ({
+        check: `중복 ${key}`,
+        url: group[0].url,
+        why: `같은 값인 화면 ${group.length}개: ${group
+          .slice(1, 4)
+          .map(({ url }) => url)
+          .join(" ")}`,
+      }));
   });
 }
 
@@ -220,17 +236,29 @@ async function checkMoved(site: string, moved: Record<string, string>): Promise<
     const { status, location } = await get(address(from));
     const permanent = status === 301 || status === 308;
     if (permanent && location && sameUrl(new URL(location, site).href, address(to))) return null;
-    return { check: "옛 주소", url: address(from), why: `${status} ${location ?? ""} 로 답한다. ${to} 로 영구 이동해야 한다` };
+    return {
+      check: "옛 주소",
+      url: address(from),
+      why: `${status} ${location ?? ""} 로 답한다. ${to} 로 영구 이동해야 한다`,
+    };
   });
   return results.filter((problem) => problem !== null);
 }
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
-    options: { site: { type: "string" }, moved: { type: "string" }, json: { type: "string" }, limit: { type: "string" }, all: { type: "boolean" } },
+    options: {
+      site: { type: "string" },
+      moved: { type: "string" },
+      json: { type: "string" },
+      limit: { type: "string" },
+      all: { type: "boolean" },
+    },
   });
   if (!values.site) {
-    console.error("사용법: node check_site.mts --site https://blog.example.com [--moved 파일] [--json 파일] [--limit 수] [--all]");
+    console.error(
+      "사용법: node check_site.mts --site https://blog.example.com [--moved 파일] [--json 파일] [--limit 수] [--all]",
+    );
     return 2;
   }
   const site = new URL(values.site).origin;
@@ -242,7 +270,8 @@ async function main(): Promise<number> {
     console.error(`robots.txt ${robots.status}, sitemap.xml ${sitemap.status}. 사이트를 읽지 못했다.`);
     return 2;
   }
-  if (!/^\s*sitemap\s*:/im.test(robots.text)) problems.push({ check: "robots", url: `${site}/robots.txt`, why: "sitemap 주소가 없다" });
+  if (!/^\s*sitemap\s*:/im.test(robots.text))
+    problems.push({ check: "robots", url: `${site}/robots.txt`, why: "sitemap 주소가 없다" });
 
   const urls = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => decode(url.trim()));
   if (urls.length === 0) {
@@ -262,9 +291,13 @@ async function main(): Promise<number> {
   for (const bot of sample ? SEARCH_BOTS : []) {
     const { status, text } = await get(sample!.url, `Mozilla/5.0 (compatible; ${bot}/1.0)`);
     const chars = bodyText(text).length;
-    if (status !== 200 || chars < sample!.bodyChars * 0.9) problems.push({ check: "봇 응답", url: sample!.url, why: `${bot} 이름으로 받으면 ${status}, 본문 ${chars}자다` });
+    if (status !== 200 || chars < sample!.bodyChars * 0.9)
+      problems.push({ check: "봇 응답", url: sample!.url, why: `${bot} 이름으로 받으면 ${status}, 본문 ${chars}자다` });
   }
-  if (values.moved) problems.push(...(await checkMoved(site, JSON.parse(readFileSync(values.moved, "utf8")) as Record<string, string>)));
+  if (values.moved)
+    problems.push(
+      ...(await checkMoved(site, JSON.parse(readFileSync(values.moved, "utf8")) as Record<string, string>)),
+    );
 
   for (const group of Map.groupBy(problems, ({ check, why }) => `${check} ${why}`).values()) {
     const shown = values.all ? group : group.slice(0, SHOWN_URLS);
@@ -273,8 +306,14 @@ async function main(): Promise<number> {
     if (group.length > shown.length) console.log(`  그 밖에 ${group.length - shown.length}건. --all 로 모두 본다`);
   }
   const posts = pages.filter((page) => new URL(page.url).pathname.startsWith("/posts/")).length;
-  console.log(`SUMMARY 주소 ${urls.length}개 가운데 ${pages.length}개 확인(글 ${posts}개), 고칠 것 ${problems.length}건`);
-  if (values.json) writeFileSync(values.json, `${JSON.stringify({ measuredAt: new Date().toISOString(), site, sitemap: urls.length, posts, problems }, null, 2)}\n`);
+  console.log(
+    `SUMMARY 주소 ${urls.length}개 가운데 ${pages.length}개 확인(글 ${posts}개), 고칠 것 ${problems.length}건`,
+  );
+  if (values.json)
+    writeFileSync(
+      values.json,
+      `${JSON.stringify({ measuredAt: new Date().toISOString(), site, sitemap: urls.length, posts, problems }, null, 2)}\n`,
+    );
   return problems.length > 0 ? 1 : 0;
 }
 

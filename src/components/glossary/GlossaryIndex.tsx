@@ -31,9 +31,7 @@ const KOREAN_INITIALS = [
   "ㅎ",
 ] as const;
 
-const ENGLISH_INITIALS = Array.from({ length: 26 }, (_, index) =>
-  String.fromCharCode(65 + index),
-);
+const ENGLISH_INITIALS = Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index));
 const INDEX_ORDER: readonly string[] = [...KOREAN_INITIALS, ...ENGLISH_INITIALS];
 const INITIAL_MENTION_COUNT = 5;
 
@@ -83,12 +81,7 @@ export function GlossaryIndex({ items }: GlossaryIndexProps) {
   const visibleItems = useMemo(() => {
     const filteredItems = normalizedQuery
       ? items.filter(({ metadata }) =>
-          [
-            metadata.term,
-            metadata.fullName ?? "",
-            ...metadata.aliases,
-            metadata.summary,
-          ].some((value) =>
+          [metadata.term, metadata.fullName ?? "", ...metadata.aliases, metadata.summary].some((value) =>
             value.toLocaleLowerCase("ko-KR").includes(normalizedQuery),
           ),
         )
@@ -120,8 +113,8 @@ export function GlossaryIndex({ items }: GlossaryIndexProps) {
     return (
       <Notice title="아직 등록된 용어가 없습니다">
         <p>
-          글에 나오는 전문 용어의 뜻을 모아 두는 곳입니다. 용어가 등록되면 뜻과 함께 그 용어가 쓰인 글을 여기에서 찾을 수
-          있습니다.
+          글에 나오는 전문 용어의 뜻을 모아 두는 곳입니다. 용어가 등록되면 뜻과 함께 그 용어가 쓰인 글을 여기에서 찾을
+          수 있습니다.
         </p>
         <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
           <Link href="/posts/latest" className={TEXT_LINK}>

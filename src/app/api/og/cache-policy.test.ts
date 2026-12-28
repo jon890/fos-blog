@@ -24,10 +24,8 @@ const request = {} as NextRequest;
 // next/og 를 mock 하지 않아 ImageResponse 가 실제로 붙이는 머리말을 본다.
 const IMAGE_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
-const postImage = () =>
-  getPostImage(request, { params: Promise.resolve({ slug: ["AI", "a.md"] }) });
-const categoryImage = () =>
-  getCategoryImage(request, { params: Promise.resolve({ path: ["AI"] }) });
+const postImage = () => getPostImage(request, { params: Promise.resolve({ slug: ["AI", "a.md"] }) });
+const categoryImage = () => getCategoryImage(request, { params: Promise.resolve({ path: ["AI"] }) });
 
 const post = {
   title: "글",

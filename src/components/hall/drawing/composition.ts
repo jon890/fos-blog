@@ -22,8 +22,7 @@ interface FitOptions {
   maxScale: number;
 }
 
-const overlaps = (a: Rect, b: Rect) =>
-  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const overlaps = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /** 글이 놓인 자리 가운데 그림 틀에 걸치는 것만, 간격을 더해 돌려준다. */
 export function textObstacles(keepClear: readonly Rect[], { width, height }: Size): Rect[] {
@@ -50,13 +49,7 @@ export function hitsText(outline: readonly Point[], placement: Placement, obstac
  * 글에 닿지 않는 자리 가운데 그림을 가장 크게 놓을 자리를 찾는다.
  * 큰 크기부터 줄여 가며, 같은 크기에서는 preferredCenter 에 가까운 자리를 고른다.
  */
-export function fitAroundText({
-  outline,
-  area,
-  keepClear,
-  preferredCenter,
-  maxScale,
-}: FitOptions): Placement | null {
+export function fitAroundText({ outline, area, keepClear, preferredCenter, maxScale }: FitOptions): Placement | null {
   if (outline.length === 0) return null;
   const unit = boundsOf(outline);
   const unitWidth = unit.right - unit.left;

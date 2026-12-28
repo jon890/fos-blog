@@ -8,8 +8,7 @@ export function ReadingProgressBar() {
   useEffect(() => {
     const update = () => {
       const scrollTop = window.scrollY;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const next = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
       setProgress(Math.min(100, Math.max(0, next)));
     };
@@ -31,10 +30,7 @@ export function ReadingProgressBar() {
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div
-        className="h-full bg-link transition-[width] duration-150 ease-out"
-        style={{ width: `${progress}%` }}
-      />
+      <div className="h-full bg-link transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} />
     </div>
   );
 }

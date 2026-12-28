@@ -43,9 +43,7 @@ function fillCreateForm(content: string) {
 }
 
 function clickCommentAction(content: string, name: "댓글 수정" | "댓글 삭제") {
-  const item = screen
-    .getAllByText(content)
-    .find((element) => element.tagName === "P")!.parentElement!;
+  const item = screen.getAllByText(content).find((element) => element.tagName === "P")!.parentElement!;
   fireEvent.click(within(item).getByRole("button", { name }));
 }
 
@@ -82,9 +80,7 @@ describe("Comments", () => {
     fireEvent.click(screen.getByRole("button", { name: "댓글 작성" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "댓글 작성" }).hasAttribute("disabled")).toBe(false),
-    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "댓글 작성" }).hasAttribute("disabled")).toBe(false));
     expect(contentBox().value).toBe("길게 쓴 댓글");
   });
 
@@ -135,9 +131,7 @@ describe("Comments", () => {
       fillCreateForm("새 댓글");
       fireEvent.click(screen.getByRole("button", { name: "댓글 작성" }));
       await screen.findByRole("heading", { name: "댓글 (1)" });
-      await act(async () =>
-        list.resolve(respond({ comments: listed.map((id) => all[id - 1]) })),
-      );
+      await act(async () => list.resolve(respond({ comments: listed.map((id) => all[id - 1]) })));
 
       expect(screen.getByRole("heading", { name: "댓글 (2)" })).toBeTruthy();
       expect(screen.getAllByText("새 댓글", { selector: "p" })).toHaveLength(1);
@@ -172,9 +166,7 @@ describe("Comments", () => {
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
       clickCommentAction("둘째 댓글", "댓글 수정");
-      await act(async () =>
-        update.resolve(respond({ comment: createComment(1, "고친 첫 댓글") })),
-      );
+      await act(async () => update.resolve(respond({ comment: createComment(1, "고친 첫 댓글") })));
 
       expect(screen.getByText("고친 첫 댓글")).toBeTruthy();
       expect(screen.getByRole("button", { name: "수정" })).toBeTruthy();

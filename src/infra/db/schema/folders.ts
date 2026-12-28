@@ -1,11 +1,4 @@
-import {
-  mysqlTable,
-  varchar,
-  text,
-  int,
-  timestamp,
-  index,
-} from "drizzle-orm/mysql-core";
+import { mysqlTable, varchar, text, int, timestamp, index } from "drizzle-orm/mysql-core";
 
 // 폴더 테이블 (README 저장용). 카테고리에 들어갔을 때 그 폴더의 README 를 보여준다.
 export const folders = mysqlTable(
@@ -18,7 +11,7 @@ export const folders = mysqlTable(
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow().onUpdateNow(),
   },
-  (table) => [index("path_idx").on(table.path)]
+  (table) => [index("path_idx").on(table.path)],
 );
 
 export type Folder = typeof folders.$inferSelect;

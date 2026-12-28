@@ -76,9 +76,7 @@ describe("GET /api/posts/popular", () => {
   it("offset 적용 — getPopularPostPathsOffset에 offset 전달", async () => {
     const res = await GET(makeRequest({ offset: "20" }));
     expect(res.status).toBe(200);
-    expect(mockGetPopularPostPathsOffset).toHaveBeenCalledWith(
-      expect.objectContaining({ offset: 20 })
-    );
+    expect(mockGetPopularPostPathsOffset).toHaveBeenCalledWith(expect.objectContaining({ offset: 20 }));
   });
 
   it("음수 offset → 400", async () => {
@@ -96,7 +94,7 @@ describe("GET /api/posts/popular", () => {
         operation: "GET",
         err: expect.any(Error),
       }),
-      expect.any(String)
+      expect.any(String),
     );
   });
 
@@ -105,10 +103,7 @@ describe("GET /api/posts/popular", () => {
       { path: "/b", visitCount: 20 },
       { path: "/a", visitCount: 10 },
     ]);
-    mockGetPostsByPaths.mockResolvedValue([
-      makePostData("/a"),
-      makePostData("/b"),
-    ]);
+    mockGetPostsByPaths.mockResolvedValue([makePostData("/a"), makePostData("/b")]);
     const res = await GET(makeRequest());
     const body = await res.json();
     expect(body.items[0].path).toBe("/b");

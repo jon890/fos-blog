@@ -119,7 +119,12 @@ describe("홈", () => {
   });
 
   it("여러 분류에 든 글과 표에 없는 폴더가 있어도 주제 옆의 글 수와 눌러서 나온 목록의 글 수가 같다", async () => {
-    const add = (path: string, categories: string[]) => ({ ...createPosts(1)[0], path, category: path.split("/")[0], categories });
+    const add = (path: string, categories: string[]) => ({
+      ...createPosts(1)[0],
+      path,
+      category: path.split("/")[0],
+      categories,
+    });
     mocks.posts = [
       add("AI/RAG/chunk.md", ["AI"]),
       add("ai/agent.md", ["ai"]),

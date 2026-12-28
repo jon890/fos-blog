@@ -14,8 +14,6 @@ describe("LightboxImage", () => {
   });
 
   it("글 저장소의 이미지는 최적화한 주소로 불러온다", () => {
-    expect(imageSrc("https://raw.githubusercontent.com/o/r/main/a.png")).toContain(
-      "/_next/image?url=",
-    );
+    expect(imageSrc("https://raw.githubusercontent.com/o/r/main/a.png")).toContain("/_next/image?url=");
   });
 });

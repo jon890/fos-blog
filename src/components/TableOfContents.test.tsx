@@ -43,15 +43,12 @@ class FakeIntersectionObserver {
     const [top, , bottom] = this.options.rootMargin
       .split(" ")
       .map((margin) =>
-        margin.endsWith("%")
-          ? (Number.parseFloat(margin) / 100) * VIEWPORT_HEIGHT
-          : Number.parseFloat(margin),
+        margin.endsWith("%") ? (Number.parseFloat(margin) / 100) * VIEWPORT_HEIGHT : Number.parseFloat(margin),
       );
     const entries: Partial<IntersectionObserverEntry>[] = [];
     for (const [target, previous] of this.states) {
       const headingTop = HEADING_TOP[target.id] - this.scrollY;
-      const isIntersecting =
-        headingTop + HEADING_HEIGHT >= -top && headingTop <= VIEWPORT_HEIGHT + bottom;
+      const isIntersecting = headingTop + HEADING_HEIGHT >= -top && headingTop <= VIEWPORT_HEIGHT + bottom;
       if (isIntersecting === previous) continue;
       this.states.set(target, isIntersecting);
       entries.push({ target, isIntersecting });

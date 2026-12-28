@@ -43,10 +43,7 @@ export function rewriteImagePaths(content: string, filePath: string): string {
   return result;
 }
 
-export function resolveThumbnailUrl(
-  thumbnailPath: string | undefined,
-  filePath: string,
-): string | null {
+export function resolveThumbnailUrl(thumbnailPath: string | undefined, filePath: string): string | null {
   const value = thumbnailPath?.trim();
   if (!value) return null;
   if (value.startsWith("http://") || value.startsWith("https://")) return null;

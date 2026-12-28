@@ -18,12 +18,7 @@ export function WebsiteJsonLd({ url, name, description }: WebsiteJsonLdProps) {
     description,
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-    />
-  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />;
 }
 
 interface ArticleJsonLdProps {
@@ -58,9 +53,7 @@ export function ArticleJsonLd({
     description,
     image: [imageUrl],
     ...(datePublished && { datePublished }),
-    ...(dateModified
-      ? { dateModified }
-      : datePublished && { dateModified: datePublished }),
+    ...(dateModified ? { dateModified } : datePublished && { dateModified: datePublished }),
     author: {
       "@type": "Person",
       name: authorName,
@@ -78,12 +71,7 @@ export function ArticleJsonLd({
     },
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-    />
-  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />;
 }
 
 interface BreadcrumbJsonLdProps {
@@ -102,10 +90,5 @@ export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
     })),
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-    />
-  );
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />;
 }

@@ -27,9 +27,7 @@ describe("좁은 화면에서 본문이 화면을 밀지 않게 하는 규칙", 
   });
 
   it("넓은 표는 칸이 뭉개지지 않는 폭을 지키고 표 안에서 옆으로 움직인다 (#137)", async () => {
-    const html = renderToStaticMarkup(
-      await MarkdownRenderer({ content: "| 표 |\n|---|\n| 칸 |", basePath: "" }),
-    );
+    const html = renderToStaticMarkup(await MarkdownRenderer({ content: "| 표 |\n|---|\n| 칸 |", basePath: "" }));
 
     expect(html).toMatch(/<div class="table-scroll"[^>]*><table>/);
     expect(rule(".markdown .table-scroll")).toMatch(/overflow-x:\s*auto/);

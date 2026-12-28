@@ -11,10 +11,7 @@ export const revalidate = 60;
 
 const log = logger.child({ module: "app/api/og/category" });
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
-) {
+export async function GET(_request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path: segments } = await params;
   const decoded = segments.map(decodePathSegment);
   if (decoded.length === 0) {
@@ -40,7 +37,7 @@ export async function GET(
         folderPath,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "folder posts fetch failed"
+      "folder posts fetch failed",
     );
     return ogQueryFailedResponse();
   }
@@ -71,7 +68,7 @@ export async function GET(
         folderPath,
         err: e instanceof Error ? e : new Error(String(e)),
       },
-      "OG image render failed"
+      "OG image render failed",
     );
     return new Response("Internal Server Error", { status: 500 });
   }

@@ -86,10 +86,7 @@ describe("SyncService.sync", () => {
 
     expect(mocks.postSyncService.syncAll).toHaveBeenCalledWith("head-sha");
     expect(mocks.postSyncService.syncChanged).not.toHaveBeenCalled();
-    expect(mocks.glossarySyncService.syncDefinitions).toHaveBeenCalledWith(
-      "full",
-      [],
-    );
+    expect(mocks.glossarySyncService.syncDefinitions).toHaveBeenCalledWith("full", []);
     expect(result).toMatchObject({
       added: 1,
       commitSha: "head-sha",
@@ -120,9 +117,7 @@ describe("SyncService.sync", () => {
 
   it("incremental은 syncChanged()에 변경 목록을 전달한다", async () => {
     const mocks = makeMocks();
-    const changedFiles: ChangedFile[] = [
-      { status: "modified", filename: "AI/intro.md" },
-    ];
+    const changedFiles: ChangedFile[] = [{ status: "modified", filename: "AI/intro.md" }];
     vi.mocked(mocks.githubApi.getCurrentHeadSha).mockResolvedValue("head-sha");
     vi.mocked(mocks.syncLogRepo.getLatest).mockResolvedValue({
       commitSha: "old-sha",
@@ -131,28 +126,18 @@ describe("SyncService.sync", () => {
 
     await createService(mocks).sync();
 
-    expect(mocks.postSyncService.syncChanged).toHaveBeenCalledWith(
-      changedFiles,
-      "head-sha",
-    );
-    expect(mocks.glossarySyncService.syncDefinitions).toHaveBeenCalledWith(
-      "incremental",
-      changedFiles,
-    );
+    expect(mocks.postSyncService.syncChanged).toHaveBeenCalledWith(changedFiles, "head-sha");
+    expect(mocks.glossarySyncService.syncDefinitions).toHaveBeenCalledWith("incremental", changedFiles);
     expect(mocks.metadataSyncService.refresh).toHaveBeenCalledOnce();
     expect(mocks.glossarySyncService.syncMentions).toHaveBeenCalledWith({
       definitionsChanged: false,
       changedPosts: [{ path: "AI/intro.md", operation: "upsert" }],
       changedReadmes: [],
     });
-    expect(
-      vi.mocked(mocks.glossarySyncService.syncDefinitions).mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(vi.mocked(mocks.glossarySyncService.syncDefinitions).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(mocks.postSyncService.syncChanged).mock.invocationCallOrder[0],
     );
-    expect(
-      vi.mocked(mocks.metadataSyncService.refresh).mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(vi.mocked(mocks.metadataSyncService.refresh).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(mocks.glossarySyncService.syncMentions).mock.invocationCallOrder[0],
     );
   });
@@ -205,10 +190,7 @@ describe("SyncService.sync", () => {
     expect(result.upToDate).toBe(true);
     expect(result.titles).toEqual(emptyTitles);
     expect(result.descriptions).toEqual(emptyDescriptions);
-    expect(mocks.glossarySyncService.syncDefinitions).toHaveBeenCalledWith(
-      "incremental",
-      [],
-    );
+    expect(mocks.glossarySyncService.syncDefinitions).toHaveBeenCalledWith("incremental", []);
     expect(mocks.metadataSyncService.refresh).toHaveBeenCalledOnce();
     expect(mocks.postSyncService.refreshDerivedFields).toHaveBeenCalledOnce();
     expect(mocks.syncLogRepo.create).not.toHaveBeenCalled();

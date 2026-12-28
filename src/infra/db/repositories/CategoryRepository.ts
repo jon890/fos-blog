@@ -6,10 +6,7 @@ import { BaseRepository } from "./BaseRepository";
 
 export class CategoryRepository extends BaseRepository {
   async getCategories(): Promise<CategoryData[]> {
-    const result = await this.db
-      .select()
-      .from(categories)
-      .orderBy(desc(categories.postCount));
+    const result = await this.db.select().from(categories).orderBy(desc(categories.postCount));
 
     return result.map((cat) => ({
       name: cat.name,
@@ -23,9 +20,7 @@ export class CategoryRepository extends BaseRepository {
     return getCategoryIcon(category);
   }
 
-  async syncAll(
-    stats: Array<{ name: string; slug: string; icon: string | null; postCount: number }>,
-  ): Promise<void> {
+  async syncAll(stats: Array<{ name: string; slug: string; icon: string | null; postCount: number }>): Promise<void> {
     await this.db.transaction(async (tx) => {
       if (stats.length > 0) {
         await tx
@@ -44,9 +39,7 @@ export class CategoryRepository extends BaseRepository {
       if (currentNames.length === 0) {
         await tx.delete(categories);
       } else {
-        await tx
-          .delete(categories)
-          .where(notInArray(categories.name, currentNames));
+        await tx.delete(categories).where(notInArray(categories.name, currentNames));
       }
     });
   }

@@ -2,10 +2,7 @@ import { unified } from "unified";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
-import {
-  createGlossaryMatcher,
-  type GlossaryMatcherTerm,
-} from "@/lib/glossary-matcher";
+import { createGlossaryMatcher, type GlossaryMatcherTerm } from "@/lib/glossary-matcher";
 import { parseFrontMatter } from "@/lib/markdown";
 import { REMARK_MATH_OPTIONS } from "@/lib/markdown-math";
 
@@ -26,15 +23,9 @@ const EXCLUDED_SUBTREES = new Set([
   "html",
 ]);
 
-const markdownParser = unified()
-  .use(remarkParse)
-  .use(remarkGfm)
-  .use(remarkMath, REMARK_MATH_OPTIONS);
+const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath, REMARK_MATH_OPTIONS);
 
-export function scanGlossaryMentions(
-  markdown: string,
-  terms: readonly GlossaryMatcherTerm[],
-): Set<string> {
+export function scanGlossaryMentions(markdown: string, terms: readonly GlossaryMatcherTerm[]): Set<string> {
   const content = parseFrontMatter(markdown).content;
   const tree = markdownParser.parse(content) as MarkdownNode;
   const matcher = createGlossaryMatcher(terms);
@@ -65,7 +56,10 @@ function visit(node: MarkdownNode, onText: (text: string) => void): void {
 
 function getHtmlDepthDelta(value: string): number {
   if (/^<\//.test(value)) return -1;
-  if (/\/>$/.test(value) || /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(value)) {
+  if (
+    /\/>$/.test(value) ||
+    /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(value)
+  ) {
     return 0;
   }
   return /^<[A-Za-z][^>]*>$/.test(value) ? 1 : 0;

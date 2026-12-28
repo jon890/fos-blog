@@ -27,9 +27,7 @@ describe("rehypeGithubAlert", () => {
   });
 
   it("같은 줄에 이어진 굵은 글씨와 링크를 보존한다", async () => {
-    const html = await render(
-      "> [!TIP]\n> **더 읽을 글**: [문서](./a.md)의 「절」.\n> 두 번째 줄.",
-    );
+    const html = await render("> [!TIP]\n> **더 읽을 글**: [문서](./a.md)의 「절」.\n> 두 번째 줄.");
     expect(html).toContain("<strong>더 읽을 글</strong>");
     expect(html).toContain('<a href="./a.md">문서</a>');
     expect(html).not.toContain("[!TIP]");

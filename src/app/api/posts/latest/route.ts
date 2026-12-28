@@ -33,10 +33,7 @@ export async function GET(request: Request): Promise<Response> {
     const visitCounts = await visit.getPostVisitCounts(paths);
 
     const last = rows[rows.length - 1];
-    const nextCursor =
-      rows.length === limit && last
-        ? `${last.updatedAt.toISOString()}:${last.id}`
-        : null;
+    const nextCursor = rows.length === limit && last ? `${last.updatedAt.toISOString()}:${last.id}` : null;
 
     const items = rows.map(({ updatedAt: _u, id: _i, ...rest }) => ({
       ...rest,
@@ -51,11 +48,8 @@ export async function GET(request: Request): Promise<Response> {
         operation: "GET",
         err: error instanceof Error ? error : new Error(String(error)),
       },
-      "Failed to fetch latest posts"
+      "Failed to fetch latest posts",
     );
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

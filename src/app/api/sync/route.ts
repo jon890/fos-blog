@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   } finally {
     // 글은 자기 페이지뿐 아니라 사이드바, 목록, 관련 글, sitemap 에도 나오므로 전체를 비운다.

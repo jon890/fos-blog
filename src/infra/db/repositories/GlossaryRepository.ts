@@ -8,10 +8,7 @@ import {
 } from "../schema";
 import type { DbInstance } from "./BaseRepository";
 
-export type GlossaryRepositoryDb = Pick<
-  DbInstance,
-  "delete" | "select" | "transaction"
->;
+export type GlossaryRepositoryDb = Pick<DbInstance, "delete" | "select" | "transaction">;
 
 export type MatchableGlossaryTerm = Pick<
   GlossaryTerm,
@@ -20,22 +17,12 @@ export type MatchableGlossaryTerm = Pick<
 
 export type GlossaryDefinition = Pick<
   GlossaryTerm,
-  | "id"
-  | "term"
-  | "fullName"
-  | "aliases"
-  | "summary"
-  | "description"
-  | "caseSensitive"
-  | "references"
+  "id" | "term" | "fullName" | "aliases" | "summary" | "description" | "caseSensitive" | "references"
 >;
 
 export type GlossaryPageType = "post" | "category-readme";
 
-export type GlossaryMentionInput = Pick<
-  NewGlossaryMention,
-  "termId" | "pageTitle" | "pageUpdatedAt"
->;
+export type GlossaryMentionInput = Pick<NewGlossaryMention, "termId" | "pageTitle" | "pageUpdatedAt">;
 
 export type GlossaryMentionProjection = {
   termId: string;
@@ -55,9 +42,12 @@ export class GlossaryRepository {
         return;
       }
 
-      await tx
-        .delete(glossaryTerms)
-        .where(notInArray(glossaryTerms.id, terms.map((term) => term.id)));
+      await tx.delete(glossaryTerms).where(
+        notInArray(
+          glossaryTerms.id,
+          terms.map((term) => term.id),
+        ),
+      );
 
       for (const term of terms) {
         await tx
@@ -79,9 +69,7 @@ export class GlossaryRepository {
   }
 
   async countTerms(): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(glossaryTerms);
+    const result = await this.db.select({ value: count() }).from(glossaryTerms);
     return result[0]?.value ?? 0;
   }
 
@@ -94,46 +82,25 @@ export class GlossaryRepository {
     });
   }
 
-  async replacePageMentions(
-    pageType: GlossaryPageType,
-    pagePath: string,
-    rows: GlossaryMentionInput[],
-  ): Promise<void> {
+  async replacePageMentions(pageType: GlossaryPageType, pagePath: string, rows: GlossaryMentionInput[]): Promise<void> {
     await this.db.transaction(async (tx) => {
       await tx
         .delete(glossaryMentions)
-        .where(
-          and(
-            eq(glossaryMentions.pageType, pageType),
-            eq(glossaryMentions.pagePath, pagePath),
-          ),
-        );
+        .where(and(eq(glossaryMentions.pageType, pageType), eq(glossaryMentions.pagePath, pagePath)));
       if (rows.length > 0) {
-        await tx.insert(glossaryMentions).values(
-          rows.map((row) => ({ ...row, pageType, pagePath })),
-        );
+        await tx.insert(glossaryMentions).values(rows.map((row) => ({ ...row, pageType, pagePath })));
       }
     });
   }
 
-  async deletePageMentions(
-    pageType: GlossaryPageType,
-    pagePath: string,
-  ): Promise<void> {
+  async deletePageMentions(pageType: GlossaryPageType, pagePath: string): Promise<void> {
     await this.db
       .delete(glossaryMentions)
-      .where(
-        and(
-          eq(glossaryMentions.pageType, pageType),
-          eq(glossaryMentions.pagePath, pagePath),
-        ),
-      );
+      .where(and(eq(glossaryMentions.pageType, pageType), eq(glossaryMentions.pagePath, pagePath)));
   }
 
   async countMentions(): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(glossaryMentions);
+    const result = await this.db.select({ value: count() }).from(glossaryMentions);
     return result[0]?.value ?? 0;
   }
 

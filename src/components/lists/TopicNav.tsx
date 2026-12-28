@@ -63,7 +63,11 @@ export function TopicNav({ topics, total, current, currentType, query, folders, 
                       href={withQuery(folder.href, query)}
                       prefetch={query ? false : undefined}
                       aria-current={
-                        folder.href === currentHref ? "page" : currentHref.startsWith(`${folder.href}/`) ? "true" : undefined
+                        folder.href === currentHref
+                          ? "page"
+                          : currentHref.startsWith(`${folder.href}/`)
+                            ? "true"
+                            : undefined
                       }
                       className="flex items-baseline gap-3 py-1.5 pl-[18px] text-[15px] leading-[1.5] text-mut hover:text-ink aria-[current]:font-semibold aria-[current]:text-ink"
                     >

@@ -18,13 +18,9 @@ function parseJsonLd(element: React.ReactElement) {
 describe("JsonLd", () => {
   it("제목에 script 태그가 있어도 구조화 데이터가 중간에 끊기지 않는다", () => {
     expect(
-      parseJsonLd(
-        <ArticleJsonLd url={URL} title={TITLE} description={TITLE} authorName="jon890" imageUrl={URL} />,
-      ),
+      parseJsonLd(<ArticleJsonLd url={URL} title={TITLE} description={TITLE} authorName="jon890" imageUrl={URL} />),
     ).toMatchObject({ headline: TITLE, description: TITLE });
-    expect(
-      parseJsonLd(<BreadcrumbJsonLd items={[{ name: TITLE, url: URL }]} />).itemListElement[0].name,
-    ).toBe(TITLE);
+    expect(parseJsonLd(<BreadcrumbJsonLd items={[{ name: TITLE, url: URL }]} />).itemListElement[0].name).toBe(TITLE);
     expect(parseJsonLd(<WebsiteJsonLd url={URL} name={TITLE} description="" />).name).toBe(TITLE);
   });
 });

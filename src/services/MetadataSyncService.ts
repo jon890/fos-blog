@@ -16,10 +16,7 @@ type GithubApi = {
 };
 
 type CategoryRepo = Pick<CategoryRepository, "syncAll">;
-type FolderRepo = Pick<
-  FolderRepository,
-  "clearReadme" | "ensureFolder" | "getAll" | "upsert"
->;
+type FolderRepo = Pick<FolderRepository, "clearReadme" | "ensureFolder" | "getAll" | "upsert">;
 type PostRepo = Pick<PostRepository, "getAllPostPaths" | "getCategoryStats">;
 
 export type MetadataSyncResult = {
@@ -71,10 +68,7 @@ export class MetadataSyncService {
     }
 
     const existingFolderMap = new Map(
-      Array.from(await this.folderRepo.getAll(), ([path, folder]) => [
-        path.toLowerCase(),
-        { ...folder, path },
-      ]),
+      Array.from(await this.folderRepo.getAll(), ([path, folder]) => [path.toLowerCase(), { ...folder, path }]),
     );
 
     // 조회를 모두 마친 뒤 저장한다. 중간에 실패하면 먼저 저장한 README 는
@@ -93,11 +87,7 @@ export class MetadataSyncService {
 
       if (readmeContent) {
         if (existing && existing.sha === readmeContent.sha) continue;
-        await this.folderRepo.upsert(
-          folderPath,
-          readmeContent.content,
-          readmeContent.sha,
-        );
+        await this.folderRepo.upsert(folderPath, readmeContent.content, readmeContent.sha);
         changedReadmes.push({
           path: canonicalReadmePath,
           operation: "upsert",
@@ -131,14 +121,10 @@ export class MetadataSyncService {
     return changedReadmes;
   }
 
-  private async findReadme(
-    folderPaths: string[],
-  ): Promise<{ folderPath: string; readme: Readme | null }> {
+  private async findReadme(folderPaths: string[]): Promise<{ folderPath: string; readme: Readme | null }> {
     for (const folderPath of folderPaths) {
       for (const readmeName of README_NAMES) {
-        const readme = await this.githubApi.getFileContent(
-          `${folderPath}/${readmeName}`,
-        );
+        const readme = await this.githubApi.getFileContent(`${folderPath}/${readmeName}`);
         if (readme) return { folderPath, readme };
       }
     }

@@ -10,7 +10,10 @@ export function LinksGrid() {
   return (
     <ul>
       {LINKS.map((link) => (
-        <li key={link.href} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5">
+        <li
+          key={link.href}
+          className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-2.5"
+        >
           <span className="font-semibold">{link.label}</span>
           <a
             href={link.href}

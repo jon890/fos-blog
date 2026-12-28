@@ -22,9 +22,15 @@ function highlight(title: string, words: readonly string[]): ReactNode {
   if (words.length === 0) return title;
   const pattern = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   // 괄호로 묶어 나누면 홀수 번째 조각이 찾은 낱말이다.
-  return title
-    .split(new RegExp(`(${pattern})`, "gi"))
-    .map((part, index) => (index % 2 === 1 ? <mark key={index} className="bg-amber">{part}</mark> : part));
+  return title.split(new RegExp(`(${pattern})`, "gi")).map((part, index) =>
+    index % 2 === 1 ? (
+      <mark key={index} className="bg-amber">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
 }
 
 interface MonthlyPostsProps {

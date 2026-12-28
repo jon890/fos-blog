@@ -37,10 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     total = await getRepositories().post.countPostsByTag(tag);
   } catch (error) {
-    log.warn(
-      { err: error instanceof Error ? error : new Error(String(error)), tag },
-      "태그 메타데이터 생성 실패",
-    );
+    log.warn({ err: error instanceof Error ? error : new Error(String(error)), tag }, "태그 메타데이터 생성 실패");
   }
 
   return {

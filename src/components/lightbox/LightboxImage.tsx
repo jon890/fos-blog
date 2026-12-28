@@ -6,11 +6,7 @@ import { LightboxContext } from "./LightboxProvider";
 
 // next.config.ts 의 images.remotePatterns 와 같아야 한다.
 // 목록에 없는 주소를 최적화 경로로 보내면 400 이 나와 이미지가 깨진다.
-const OPTIMIZED_HOSTS = new Set([
-  "raw.githubusercontent.com",
-  "github.com",
-  "avatars.githubusercontent.com",
-]);
+const OPTIMIZED_HOSTS = new Set(["raw.githubusercontent.com", "github.com", "avatars.githubusercontent.com"]);
 
 function isUnoptimizable(src: string): boolean {
   if (!URL.canParse(src)) return false;

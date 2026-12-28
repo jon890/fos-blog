@@ -39,10 +39,7 @@ export function Comments({ postSlug }: CommentsProps) {
             // 불러오는 중에 등록한 댓글은 이 목록에 아직 없을 수 있다.
             const loaded: CommentData[] = data.comments;
             const loadedIds = new Set(loaded.map((c) => c.id));
-            setComments((prev) => [
-              ...prev.filter((c) => c.postSlug === postSlug && !loadedIds.has(c.id)),
-              ...loaded,
-            ]);
+            setComments((prev) => [...prev.filter((c) => c.postSlug === postSlug && !loadedIds.has(c.id)), ...loaded]);
           } else {
             toast.error("댓글을 불러오는데 실패했습니다. 잠시 후 다시 시도해주세요.");
           }
@@ -56,7 +53,9 @@ export function Comments({ postSlug }: CommentsProps) {
     };
 
     fetchComments();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [postSlug]);
 
   const handleCreate = async (values: CommentFormValues): Promise<boolean> => {
@@ -68,10 +67,7 @@ export function Comments({ postSlug }: CommentsProps) {
       });
       const data = await res.json();
       if (res.ok) {
-        setComments((prev) => [
-          data.comment,
-          ...prev.filter((c) => c.id !== data.comment.id),
-        ]);
+        setComments((prev) => [data.comment, ...prev.filter((c) => c.id !== data.comment.id)]);
         toast.success("댓글이 등록되었습니다");
         return true;
       }
@@ -93,9 +89,7 @@ export function Comments({ postSlug }: CommentsProps) {
       });
       const data = await res.json();
       if (res.ok) {
-        setComments((prev) =>
-          prev.map((c) => (c.id === editingComment.id ? data.comment : c))
-        );
+        setComments((prev) => prev.map((c) => (c.id === editingComment.id ? data.comment : c)));
         setEditingComment((current) => (current?.id === editingComment.id ? null : current));
         toast.success("댓글이 수정되었습니다");
       } else {
@@ -155,32 +149,24 @@ export function Comments({ postSlug }: CommentsProps) {
       {isLoading ? (
         <div className="space-y-px">
           {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-24 animate-pulse bg-soft"
-            />
+            <div key={i} className="h-24 animate-pulse bg-soft" />
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <p className="border-t border-line py-10 text-mut">
-          첫 댓글을 남겨주세요
-        </p>
+        <p className="border-t border-line py-10 text-mut">첫 댓글을 남겨주세요</p>
       ) : (
         <div className="border-b border-line">
           {comments.map((comment) => (
-            <CommentItem
-              key={comment.id}
-              comment={comment}
-              onEdit={setEditingComment}
-              onDelete={setDeletingComment}
-            />
+            <CommentItem key={comment.id} comment={comment} onEdit={setEditingComment} onDelete={setDeletingComment} />
           ))}
         </div>
       )}
 
       <DeleteConfirmDialog
         open={deletingComment !== null}
-        onOpenChange={(open) => { if (!open) setDeletingComment(null); }}
+        onOpenChange={(open) => {
+          if (!open) setDeletingComment(null);
+        }}
         onConfirm={handleDelete}
       />
     </section>

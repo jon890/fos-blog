@@ -19,11 +19,7 @@ export interface DeleteConfirmDialogProps {
   onConfirm: (password: string) => Promise<void>;
 }
 
-export function DeleteConfirmDialog({
-  open,
-  onOpenChange,
-  onConfirm,
-}: DeleteConfirmDialogProps) {
+export function DeleteConfirmDialog({ open, onOpenChange, onConfirm }: DeleteConfirmDialogProps) {
   const [password, setPassword] = useState("");
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -47,9 +43,7 @@ export function DeleteConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>댓글 삭제</AlertDialogTitle>
-          <AlertDialogDescription>
-            댓글을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.
-          </AlertDialogDescription>
+          <AlertDialogDescription>댓글을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.</AlertDialogDescription>
         </AlertDialogHeader>
         <Input
           type="password"

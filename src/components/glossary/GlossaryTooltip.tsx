@@ -15,13 +15,7 @@ type GlossaryTooltipProps = {
 const TOOLTIP_WIDTH = 288;
 const VIEWPORT_MARGIN = 16;
 
-export function GlossaryTooltip({
-  id,
-  term,
-  fullName,
-  summary,
-  children,
-}: GlossaryTooltipProps) {
+export function GlossaryTooltip({ id, term, fullName, summary, children }: GlossaryTooltipProps) {
   const reactId = useId();
   const instanceId = `${id}-${reactId}`;
   const tooltipId = `glossary-tooltip-${instanceId}`;
@@ -33,21 +27,15 @@ export function GlossaryTooltip({
   const show = useCallback(() => {
     const triggerRect = triggerRef.current?.getBoundingClientRect();
     if (triggerRect) {
-      const tooltipWidth = Math.min(
-        TOOLTIP_WIDTH,
-        window.innerWidth - VIEWPORT_MARGIN * 2,
-      );
-      const desiredViewportLeft =
-        triggerRect.left + triggerRect.width / 2 - tooltipWidth / 2;
+      const tooltipWidth = Math.min(TOOLTIP_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2);
+      const desiredViewportLeft = triggerRect.left + triggerRect.width / 2 - tooltipWidth / 2;
       const viewportLeft = Math.min(
         Math.max(desiredViewportLeft, VIEWPORT_MARGIN),
         window.innerWidth - tooltipWidth - VIEWPORT_MARGIN,
       );
       setTooltipLeft(viewportLeft - triggerRect.left);
     }
-    window.dispatchEvent(
-      new CustomEvent<string>(OPEN_EVENT, { detail: instanceId }),
-    );
+    window.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: instanceId }));
     setOpen(true);
   }, [instanceId]);
 

@@ -51,11 +51,8 @@ export async function GET(request: Request): Promise<Response> {
         operation: "GET",
         err: error instanceof Error ? error : new Error(String(error)),
       },
-      "Failed to fetch popular posts"
+      "Failed to fetch popular posts",
     );
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

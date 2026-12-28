@@ -26,9 +26,7 @@ export function ProfileCard({ name, handle, bio, avatarUrl, htmlUrl, publicRepos
           {name}
           <span className="font-mono text-[15px] font-normal tracking-normal text-mut">{handle}</span>
         </h3>
-        <p className="mt-2 text-[18px] phone:text-[17px]">
-          백엔드 개발자입니다. 이 블로그의 글을 혼자 씁니다.
-        </p>
+        <p className="mt-2 text-[18px] phone:text-[17px]">백엔드 개발자입니다. 이 블로그의 글을 혼자 씁니다.</p>
         {bio && <p className="mt-1 text-mut">{bio}</p>}
         <p className="mt-3 flex flex-wrap gap-x-5 text-[16px] text-mut">
           <a

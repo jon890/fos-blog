@@ -17,10 +17,13 @@ const POST = {
 
 beforeEach(() => {
   vi.stubEnv("TZ", "UTC");
-  vi.stubGlobal("IntersectionObserver", class {
-    observe() {}
-    disconnect() {}
-  });
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
 
 afterEach(() => {

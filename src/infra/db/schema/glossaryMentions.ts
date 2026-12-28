@@ -19,15 +19,8 @@ export const glossaryMentions = mysqlTable(
   },
   (table) => [
     // 한 페이지는 용어마다 한 번만 저장한다.
-    unique("glossary_mentions_term_page_unique").on(
-      table.termId,
-      table.pageType,
-      table.pagePath,
-    ),
-    index("glossary_mentions_term_updated_idx").on(
-      table.termId,
-      table.pageUpdatedAt,
-    ),
+    unique("glossary_mentions_term_page_unique").on(table.termId, table.pageType, table.pagePath),
+    index("glossary_mentions_term_updated_idx").on(table.termId, table.pageUpdatedAt),
   ],
 );
 

@@ -109,7 +109,10 @@ describe("PostsInfiniteList", () => {
   });
 
   it("불러오는 동안 자리 세 개를 보인다", () => {
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise(() => {})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(() => new Promise(() => {})),
+    );
     renderList();
 
     fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
@@ -168,10 +171,7 @@ describe("PostsInfiniteList", () => {
         constructor(callback: IntersectionObserverCallback) {
           super(callback);
           intersect = () =>
-            callback(
-              [{ isIntersecting: true } as IntersectionObserverEntry],
-              this as unknown as IntersectionObserver,
-            );
+            callback([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
         }
       },
     );

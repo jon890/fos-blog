@@ -8,9 +8,6 @@ type WrapProps<T extends ElementType> = { as?: T } & Omit<ComponentProps<T>, "as
 export function Wrap<T extends ElementType = "div">({ as, className, ...props }: WrapProps<T>) {
   const Tag: ElementType = as ?? "div";
   return (
-    <Tag
-      className={cn("mx-auto w-full max-w-[calc(var(--max)+var(--pad)*2)] px-[var(--pad)]", className)}
-      {...props}
-    />
+    <Tag className={cn("mx-auto w-full max-w-[calc(var(--max)+var(--pad)*2)] px-[var(--pad)]", className)} {...props} />
   );
 }

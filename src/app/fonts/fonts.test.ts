@@ -21,10 +21,16 @@ const faces: Face[] = [...fontsCss.matchAll(/@font-face\{([^}]*)\}/g)]
     family: /font-family:"([^"]+)"/.exec(body)![1],
     weight: /font-weight:([^;]+)/.exec(body)![1],
     url: /url\("([^"]+)"\)/.exec(body)![1],
-    ranges: /unicode-range:([^;]+)/.exec(body)![1].split(",").map((range) => {
-      const [from, to = from] = range.replace("U+", "").split("-").map((hex) => parseInt(hex, 16));
-      return [from, to];
-    }),
+    ranges: /unicode-range:([^;]+)/
+      .exec(body)![1]
+      .split(",")
+      .map((range) => {
+        const [from, to = from] = range
+          .replace("U+", "")
+          .split("-")
+          .map((hex) => parseInt(hex, 16));
+        return [from, to];
+      }),
   }));
 
 const has = (face: Face, char: string) =>
@@ -57,7 +63,11 @@ describe("화면 글꼴", () => {
   });
 
   it("제목과 본문 글꼴은 KS X 1001 의 한글을 모두 담는다", () => {
-    for (const [family, weight] of [["FOS Serif", "600 800"], ["FOS Sans", "400"], ["FOS Sans", "600"]]) {
+    for (const [family, weight] of [
+      ["FOS Serif", "600 800"],
+      ["FOS Sans", "400"],
+      ["FOS Sans", "600"],
+    ]) {
       const group = faces.filter((face) => face.family === family && face.weight === weight);
       const missing = [..."가힝왜끝까뷁"].filter((char) => !group.some((face) => has(face, char)));
       // "뷁" 은 KS X 1001 밖이라 대체 글꼴로 보인다

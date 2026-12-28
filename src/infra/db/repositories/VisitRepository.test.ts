@@ -110,7 +110,7 @@ describe("VisitRepository.getPopularPostPathsTotal", () => {
         operation: "getPopularPostPathsTotal",
         err: expect.any(Error),
       }),
-      expect.any(String)
+      expect.any(String),
     );
   });
 });
@@ -238,15 +238,12 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("VisitRepository MySQL 동시 
   });
 
   it("같은 방문은 동시에 와도 한 번만 세고, 다른 사람의 방문은 따로 센다", async () => {
-    const visit = (ipHash: string) =>
-      new VisitRepository(fixture!.db).recordVisit(pagePath, ipHash);
+    const visit = (ipHash: string) => new VisitRepository(fixture!.db).recordVisit(pagePath, ipHash);
 
     await Promise.all([...Array.from({ length: 5 }, () => visit("ip-1")), visit("ip-2")]);
     await visit("ip-1");
 
     expect(await new VisitRepository(fixture!.db).getVisitCount(pagePath)).toBe(2);
-    expect(
-      await fixture!.db.select().from(visitLogs).where(eq(visitLogs.pagePath, pagePath)),
-    ).toHaveLength(2);
+    expect(await fixture!.db.select().from(visitLogs).where(eq(visitLogs.pagePath, pagePath))).toHaveLength(2);
   });
 });

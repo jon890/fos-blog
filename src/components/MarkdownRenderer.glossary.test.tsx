@@ -23,9 +23,7 @@ describe("MarkdownRenderer glossary", () => {
     });
 
     const html = renderToStaticMarkup(element);
-    expect(html).toContain(
-      'title="LLM — Large Language Model: 대규모 언어 모델"',
-    );
+    expect(html).toContain('title="LLM — Large Language Model: 대규모 언어 모델"');
     expect(html).toContain("cursor-help");
   });
 });

@@ -1,29 +1,11 @@
 import "server-only";
 
 import type { Element, ElementContent, Root, RootContent, Text } from "hast";
-import {
-  createGlossaryMatcher,
-  type GlossaryMatcherTerm,
-} from "@/lib/glossary-matcher";
+import { createGlossaryMatcher, type GlossaryMatcherTerm } from "@/lib/glossary-matcher";
 
-const EXCLUDED_TAGS = new Set([
-  "a",
-  "abbr",
-  "code",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "pre",
-]);
+const EXCLUDED_TAGS = new Set(["a", "abbr", "code", "h1", "h2", "h3", "h4", "h5", "h6", "pre"]);
 
-export function applyGlossaryTransform(
-  tree: Root,
-  terms: readonly GlossaryMatcherTerm[],
-  enabled = true,
-): Root {
+export function applyGlossaryTransform(tree: Root, terms: readonly GlossaryMatcherTerm[], enabled = true): Root {
   if (!enabled || terms.length === 0) return tree;
 
   const matcher = createGlossaryMatcher(terms);
@@ -99,10 +81,7 @@ function isExcludedSubtree(node: Element): boolean {
   const classNames = normalizeClassNames(node.properties?.className);
   return (
     classNames.some(
-      (className) =>
-        className === "mermaid" ||
-        className.startsWith("katex") ||
-        className === "language-mermaid",
+      (className) => className === "mermaid" || className.startsWith("katex") || className === "language-mermaid",
     ) || node.properties?.["data-language"] === "mermaid"
   );
 }

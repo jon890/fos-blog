@@ -1,9 +1,6 @@
 import { cache } from "react";
 import { getRepositories } from "@/infra/db/repositories";
-import {
-  decodePathSegment,
-  normalizeCategoryPathSegments,
-} from "@/lib/path-utils";
+import { decodePathSegment, normalizeCategoryPathSegments } from "@/lib/path-utils";
 import { MarkdownRenderer } from "@/components/MarkdownRenderer";
 import { BreadcrumbJsonLd } from "@/components/JsonLd";
 import {
@@ -72,9 +69,7 @@ function topicOfFirstScreen(pathSegments: string[]): Topic | null {
   return pathSegments.length === 1 && topicKeyOf(folder) !== "etc" ? getTopic(folder) : null;
 }
 
-export async function generateMetadata({
-  params,
-}: FolderPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: FolderPageProps): Promise<Metadata> {
   const resolvedParams = await params;
   const pathSegments = resolvedParams.path.map(decodePathSegment);
   const folderPath = pathSegments.join("/");
@@ -90,9 +85,7 @@ export async function generateMetadata({
     };
   }
 
-  const canonicalUrl = `${siteUrl}/category/${normalizeCategoryPathSegments(
-    pathSegments,
-  )
+  const canonicalUrl = `${siteUrl}/category/${normalizeCategoryPathSegments(pathSegments)
     .map(encodeURIComponent)
     .join("/")}`;
   const topic = topicOfFirstScreen(pathSegments);
@@ -161,9 +154,7 @@ export default async function FolderPage({ params }: FolderPageProps) {
   const title = topic?.name ?? folderTitle(originalPath, metas);
   const guide = readmeBody(readme);
 
-  let glossaryTerms: Awaited<
-    ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>
-  > = [];
+  let glossaryTerms: Awaited<ReturnType<ReturnType<typeof createGlossaryService>["getMatchableTerms"]>> = [];
   if (guide) {
     try {
       glossaryTerms = await createGlossaryService().getMatchableTerms();

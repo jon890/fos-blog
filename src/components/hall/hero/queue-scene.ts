@@ -1,14 +1,7 @@
 import { AMBER_LAMP, BLUE_LAMP, MATERIALS, PANEL_COLOR, TRACE_COLOR, white } from "../drawing/colors";
 import type { Drawer, IsometricPen, SceneBox, SpacePoint } from "../drawing/isometric";
 import { clamp, easeOut } from "../drawing/motion";
-import {
-  FALL_SECONDS,
-  QUEUE_CAPACITY,
-  QueueSimulation,
-  WORKER_COUNT,
-  slotX,
-  type Work,
-} from "./queue-simulation";
+import { FALL_SECONDS, QUEUE_CAPACITY, QueueSimulation, WORKER_COUNT, slotX, type Work } from "./queue-simulation";
 import type { HeroScene, ReportProgress } from "./scene";
 import type { QueueProgress } from "./types";
 
@@ -96,7 +89,12 @@ export class QueueScene implements HeroScene {
     for (let slot = 0; slot < QUEUE_CAPACITY; slot++) {
       const x = slotX(slot);
       pen.outline(
-        [[x, QUEUE_Y], [x + 0.64, QUEUE_Y], [x + 0.64, QUEUE_Y + 0.64], [x, QUEUE_Y + 0.64]],
+        [
+          [x, QUEUE_Y],
+          [x + 0.64, QUEUE_Y],
+          [x + 0.64, QUEUE_Y + 0.64],
+          [x, QUEUE_Y + 0.64],
+        ],
         white(0.5),
         1,
       );
@@ -106,7 +104,12 @@ export class QueueScene implements HeroScene {
       const y = workerY(index);
       pen.shadow(WORKER.x, y, WORKER.width, WORKER.depth, WORKER.height);
       pen.line(
-        [[7.9, QUEUE_Y + 0.32], [8.5, QUEUE_Y + 0.32], [8.5, y + 0.75], [WORKER.x, y + 0.75]],
+        [
+          [7.9, QUEUE_Y + 0.32],
+          [8.5, QUEUE_Y + 0.32],
+          [8.5, y + 0.75],
+          [WORKER.x, y + 0.75],
+        ],
         white(0.28),
         pen.scale * 0.07,
       );
@@ -131,12 +134,30 @@ export class QueueScene implements HeroScene {
     pen.drawPlaced();
     if (rise < 1) return;
 
-    pen.tray([[TRAY_X, workerY(0) + 0.75], [TRAY_X, workerY(WORKER_COUNT - 1) + 0.75]], TRAY_HEIGHT);
+    pen.tray(
+      [
+        [TRAY_X, workerY(0) + 0.75],
+        [TRAY_X, workerY(WORKER_COUNT - 1) + 0.75],
+      ],
+      TRAY_HEIGHT,
+    );
     for (let index = 0; index < WORKER_COUNT; index++) {
       const y = workerY(index) + 0.75;
-      pen.tray([[WORKER.x + 0.85, y], [TRAY_X, y]], TRAY_HEIGHT);
+      pen.tray(
+        [
+          [WORKER.x + 0.85, y],
+          [TRAY_X, y],
+        ],
+        TRAY_HEIGHT,
+      );
     }
-    pen.tray([[TRAY_X, DATABASE.y], [DATABASE.x, DATABASE.y]], TRAY_HEIGHT);
+    pen.tray(
+      [
+        [TRAY_X, DATABASE.y],
+        [DATABASE.x, DATABASE.y],
+      ],
+      TRAY_HEIGHT,
+    );
   }
 
   drawMoving(pen: IsometricPen) {

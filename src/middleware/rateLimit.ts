@@ -63,11 +63,7 @@ const buckets = new Map<string, Bucket>();
  * dev 환경 (nginx 없음) 에선 둘 다 부재 → "unknown" 으로 fail-open (의도 동작).
  */
 export function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-real-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
+  return request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 function isAllowedBot(request: NextRequest): boolean {
@@ -117,11 +113,9 @@ export function rateLimit(request: NextRequest): NextResponse | null {
         ip,
         path: request.nextUrl.pathname,
       },
-      "rate limit exceeded"
+      "rate limit exceeded",
     );
-    const retryAfterSeconds = Math.ceil(
-      ((windowKey + 1) * WINDOW_MS - now) / 1000
-    );
+    const retryAfterSeconds = Math.ceil(((windowKey + 1) * WINDOW_MS - now) / 1000);
     return new NextResponse("Too Many Requests", {
       status: 429,
       headers: {

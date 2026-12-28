@@ -46,11 +46,12 @@ describe("저장하는 시각을 앱이 정한다", () => {
   it("댓글을 만들 때 작성 시각과 수정 시각을 넣는다", async () => {
     const { db, values } = makeDb();
     await new CommentRepository(db).createComment({
-      postSlug: newPost.slug, nickname: "작성자", password: "test", content: "댓글",
+      postSlug: newPost.slug,
+      nickname: "작성자",
+      password: "test",
+      content: "댓글",
     });
-    expect(values).toHaveBeenCalledWith(
-      expect.objectContaining({ createdAt: CREATED_AT, updatedAt: CREATED_AT }),
-    );
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({ createdAt: CREATED_AT, updatedAt: CREATED_AT }));
   });
 
   it("커밋 날짜가 없는 새 글에는 현재 시각을 넣는다", async () => {
@@ -117,15 +118,15 @@ describe.skipIf(!getTestDatabaseUrl()).each(["+09:00", "+00:00"])(
     it("댓글을 만들고 고친 시각을 같은 시각으로 읽는다", async () => {
       const repository = new CommentRepository(fixture.db);
       const created = await repository.createComment({
-        postSlug: newPost.slug, nickname: "작성자", password: "test", content: "댓글",
+        postSlug: newPost.slug,
+        nickname: "작성자",
+        password: "test",
+        content: "댓글",
       });
       expectNow(created.createdAt);
       expectNow(created.updatedAt);
 
-      await fixture.db
-        .update(comments)
-        .set({ updatedAt: COMMITTED_AT })
-        .where(eq(comments.id, created.id));
+      await fixture.db.update(comments).set({ updatedAt: COMMITTED_AT }).where(eq(comments.id, created.id));
       const edited = await repository.updateComment(created.id, "test", "고친 댓글");
       expect(edited?.createdAt).toEqual(created.createdAt);
       expectNow(edited?.updatedAt);

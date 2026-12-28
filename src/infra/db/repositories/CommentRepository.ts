@@ -72,16 +72,8 @@ export class CommentRepository extends BaseRepository {
     return created[0];
   }
 
-  async updateComment(
-    id: number,
-    password: string,
-    content: string
-  ): Promise<CommentData | null> {
-    const comment = await this.db
-      .select()
-      .from(comments)
-      .where(eq(comments.id, id))
-      .limit(1);
+  async updateComment(id: number, password: string, content: string): Promise<CommentData | null> {
+    const comment = await this.db.select().from(comments).where(eq(comments.id, id)).limit(1);
 
     if (!comment[0]) {
       return null;
@@ -92,10 +84,7 @@ export class CommentRepository extends BaseRepository {
       throw new Error("비밀번호가 일치하지 않습니다.");
     }
 
-    await this.db
-      .update(comments)
-      .set({ content, updatedAt: new Date() })
-      .where(eq(comments.id, id));
+    await this.db.update(comments).set({ content, updatedAt: new Date() }).where(eq(comments.id, id));
 
     const updated = await this.db
       .select({
@@ -114,11 +103,7 @@ export class CommentRepository extends BaseRepository {
   }
 
   async deleteComment(id: number, password: string): Promise<boolean> {
-    const comment = await this.db
-      .select()
-      .from(comments)
-      .where(eq(comments.id, id))
-      .limit(1);
+    const comment = await this.db.select().from(comments).where(eq(comments.id, id)).limit(1);
 
     if (!comment[0]) {
       return false;
@@ -134,10 +119,7 @@ export class CommentRepository extends BaseRepository {
   }
 
   async getCommentCount(postSlug: string): Promise<number> {
-    const result = await this.db
-      .select({ id: comments.id })
-      .from(comments)
-      .where(eq(comments.postSlug, postSlug));
+    const result = await this.db.select({ id: comments.id }).from(comments).where(eq(comments.postSlug, postSlug));
 
     return result.length;
   }

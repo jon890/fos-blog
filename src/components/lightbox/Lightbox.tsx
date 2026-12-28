@@ -105,11 +105,7 @@ export function Lightbox({ images, index, onClose, onGoto }: LightboxProps) {
 
       {/* 이미지 — pointer-events-none 으로 버튼 클릭 가로채임 방지 */}
       <div className="relative w-full h-full flex items-center justify-center p-8 pointer-events-none">
-        <img
-          src={current.src}
-          alt={current.alt}
-          className="max-w-full max-h-full object-contain pointer-events-auto"
-        />
+        <img src={current.src} alt={current.alt} className="max-w-full max-h-full object-contain pointer-events-auto" />
       </div>
 
       {/* 인접 ±1 prefetch */}

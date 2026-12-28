@@ -16,7 +16,7 @@ describe("sanitize", () => {
   });
 
   it("iframe 태그 제거", async () => {
-    const md = "본문\n\n<iframe src=\"https://evil.com\"></iframe>\n\n끝";
+    const md = '본문\n\n<iframe src="https://evil.com"></iframe>\n\n끝';
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
     expect(html).not.toContain("<iframe");
@@ -27,7 +27,7 @@ describe("sanitize", () => {
     const md = `<a href="/x" onclick="alert(1)">link</a>`;
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
-    expect(html).toContain("href=\"/x\"");
+    expect(html).toContain('href="/x"');
     expect(html).not.toContain("onclick");
   });
 
@@ -81,14 +81,14 @@ describe("sanitize", () => {
     const md = `![cat](https://example.com/cat.png)`;
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
-    expect(html).toContain("src=\"https://example.com/cat.png\"");
-    expect(html).toContain("alt=\"cat\"");
+    expect(html).toContain('src="https://example.com/cat.png"');
+    expect(html).toContain('alt="cat"');
   });
 
   it("정상 anchor 의 href 보존", async () => {
     const md = `[link](https://example.com)`;
     const tree = await parseMarkdownToHast(md);
     const html = toHtml(tree);
-    expect(html).toContain("href=\"https://example.com\"");
+    expect(html).toContain('href="https://example.com"');
   });
 });

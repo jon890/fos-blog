@@ -12,7 +12,14 @@ const scene = (draw: (kit: Kit) => void): Scene => ({ topic: "AI", draw });
 
 const everyHelper = scene((kit) => {
   kit.zone([-4, -1], [10, 8]);
-  kit.road([[-4, 3], [0, 3], [0, 5]], { head: true });
+  kit.road(
+    [
+      [-4, 3],
+      [0, 3],
+      [0, 5],
+    ],
+    { head: true },
+  );
   kit.box([-4, 0], [1, 1, 1]);
   kit.slabs([-2, 0], [0.5, 2, 2], 2, { color: ["ivory", "amber"] });
   kit.stack([1, 0], [2, 2, 0.6], ["ivory", "steel", "amber"]);
@@ -21,7 +28,12 @@ const everyHelper = scene((kit) => {
   kit.storage([-1, 5], [2, 2]);
   kit.bars([2, 5], [0.6, 1.2, 2.4]);
   kit.gate([6, 3], [2.4, 2], { closed: true });
-  kit.arrow([[1, 1, 2.5], [1, 1, 4], [-2, 1, 4], [-2, 1, 2.5]]);
+  kit.arrow([
+    [1, 1, 2.5],
+    [1, 1, 4],
+    [-2, 1, 4],
+    [-2, 1, 2.5],
+  ]);
   kit.mark([6, 4, 3], "stop");
   kit.custom([4, 3], [1, 1, 1], (pen) => pen.box(4, 3, 0, 1, 1, 1, "ink"));
 });
@@ -30,7 +42,11 @@ const numbers = (text: string) => Array.from(text.matchAll(/-?\d+(?:\.\d+)?/g), 
 
 /** 바탕과 바닥 눈금을 뺀 도형. 눈금의 굵기는 0.7 이고 다른 선은 이 굵기를 쓰지 않는다. */
 function shapesOf(svg: string) {
-  return Array.from(svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"([^>]*)\/>/g), ([, d, fill, rest]) => ({ d, fill, rest }))
+  return Array.from(svg.matchAll(/<path d="([^"]*)" fill="([^"]*)"([^>]*)\/>/g), ([, d, fill, rest]) => ({
+    d,
+    fill,
+    rest,
+  }))
     .slice(1)
     .filter(({ rest }) => !rest.includes('stroke-width="0.7"'));
 }
@@ -80,7 +96,10 @@ describe("대표 이미지의 장면 그리기", () => {
   it("긴 판을 먼저 놓든 나중에 놓든 그 앞의 작은 상자가 판에 가려지지 않는다", () => {
     const wall = (kit: Kit) => kit.box([0, 0], [10, 1, 2], "steel");
     const front = (kit: Kit) => kit.box([0, 1.5], [1, 1, 1], "amber");
-    for (const order of [[wall, front], [front, wall]]) {
+    for (const order of [
+      [wall, front],
+      [front, wall],
+    ]) {
       const { svg } = renderSceneSvg(scene((kit) => order.forEach((draw) => draw(kit))));
       expect(orderOf(svg, MATERIALS.amber.top)).toBeGreaterThan(orderOf(svg, MATERIALS.steel.top));
     }
@@ -89,7 +108,10 @@ describe("대표 이미지의 장면 그리기", () => {
   it("공중의 화살표는 먼저 적어도 물체보다 앞에 그린다", () => {
     const { svg } = renderSceneSvg(
       scene((kit) => {
-        kit.arrow([[0, 0, 3], [3, 0, 3]]);
+        kit.arrow([
+          [0, 0, 3],
+          [3, 0, 3],
+        ]);
         kit.box([0, 0], [3, 3, 1], "amber");
       }),
     );
@@ -104,8 +126,12 @@ describe("대표 이미지의 장면 그리기", () => {
   it("잘못 적은 장면은 무엇을 고쳐야 하는지 알려 준다", () => {
     const wrongTopic = { topic: "algorithm", draw: () => {} } as unknown as Scene;
     expect(() => renderSceneSvg(wrongTopic)).toThrow(/주제 "algorithm".*etc/);
-    expect(() => renderSceneSvg(scene((kit) => kit.box([0, 0], [1, 1, 1], "blue" as "ivory")))).toThrow(/색 "blue".*amber/);
-    expect(() => renderSceneSvg(scene((kit) => kit.box([0, 0], [1, 1] as unknown as [1, 1, 1])))).toThrow(/숫자가 아닌/);
+    expect(() => renderSceneSvg(scene((kit) => kit.box([0, 0], [1, 1, 1], "blue" as "ivory")))).toThrow(
+      /색 "blue".*amber/,
+    );
+    expect(() => renderSceneSvg(scene((kit) => kit.box([0, 0], [1, 1] as unknown as [1, 1, 1])))).toThrow(
+      /숫자가 아닌/,
+    );
     expect(() => renderSceneSvg(scene(() => {}))).toThrow(/그린 것이 없다/);
   });
 });
@@ -114,14 +140,18 @@ describe("대표 이미지 파일", () => {
   const sizeOf = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
 
   it("같은 장면이면 바이트까지 같은 1600x900 팔레트 PNG 가 나오고 주제 색이 그대로 남는다", async () => {
-    const [first, second] = [await toPng(renderSceneSvg(everyHelper).svg), await toPng(renderSceneSvg(everyHelper).svg)];
+    const [first, second] = [
+      await toPng(renderSceneSvg(everyHelper).svg),
+      await toPng(renderSceneSvg(everyHelper).svg),
+    ];
     expect(first.equals(second)).toBe(true);
     expect(sizeOf(first)).toEqual(THUMBNAIL_SIZE);
 
     const paletteStart = first.indexOf("PLTE") + 4;
     const palette = first.subarray(paletteStart, paletteStart + first.readUInt32BE(paletteStart - 8));
-    const colors = Array.from({ length: palette.length / 3 }, (_, index) =>
-      `#${palette.subarray(index * 3, index * 3 + 3).toString("hex")}`,
+    const colors = Array.from(
+      { length: palette.length / 3 },
+      (_, index) => `#${palette.subarray(index * 3, index * 3 + 3).toString("hex")}`,
     );
     expect(colors).toContain(TOPICS.AI.color);
   });
@@ -135,12 +165,16 @@ describe("thumbnail 명령", () => {
   let folder: string;
   const repository = path.join(__dirname, "..");
   const run = (...args: string[]) =>
-    execFileSync(path.join(repository, "node_modules/.bin/tsx"), [path.join(__dirname, "render-thumbnail.ts"), ...args], {
-      cwd: repository,
-      encoding: "utf8",
-      stdio: "pipe",
-      env: { ...process.env, TMPDIR: folder },
-    });
+    execFileSync(
+      path.join(repository, "node_modules/.bin/tsx"),
+      [path.join(__dirname, "render-thumbnail.ts"), ...args],
+      {
+        cwd: repository,
+        encoding: "utf8",
+        stdio: "pipe",
+        env: { ...process.env, TMPDIR: folder },
+      },
+    );
 
   beforeEach(() => {
     folder = mkdtempSync(path.join(tmpdir(), "thumbnail-"));

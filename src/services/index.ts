@@ -41,16 +41,8 @@ export type {
   GlossarySyncMode,
 } from "./GlossarySyncService";
 export { createGlossaryService, GlossaryService } from "./GlossaryService";
-export type {
-  GlossaryPageData,
-  GlossaryPageMention,
-  GlossaryPageTerm,
-} from "./GlossaryService";
-export {
-  glossaryFileSchema,
-  glossaryTermSchema,
-  parseGlossaryFile,
-} from "./glossary-schema";
+export type { GlossaryPageData, GlossaryPageMention, GlossaryPageTerm } from "./GlossaryService";
+export { glossaryFileSchema, glossaryTermSchema, parseGlossaryFile } from "./glossary-schema";
 export type { GlossaryFile, GlossaryTermInput } from "./glossary-schema";
 export { createStatsService } from "./StatsService";
 export type { SiteStats } from "./StatsService";

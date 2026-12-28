@@ -45,7 +45,11 @@ const colorAt = (color: MaterialName | readonly MaterialName[], index: number): 
 function mix(background: string, target: 0 | 255, ratio: number): string {
   const channels = [1, 3, 5].map((start) => parseInt(background.slice(start, start + 2), 16));
   return `#${channels
-    .map((value) => Math.round(value + (target - value) * ratio).toString(16).padStart(2, "0"))
+    .map((value) =>
+      Math.round(value + (target - value) * ratio)
+        .toString(16)
+        .padStart(2, "0"),
+    )
     .join("")}`;
 }
 
@@ -79,7 +83,8 @@ function headSpread(points: readonly Vector[], flat: boolean): Vector {
 function pathDrawing(source: readonly SpacePoint[], width: number, head: boolean, flat: boolean) {
   if (source.length < 2) throw new Error("길과 화살표에는 점이 두 개 이상 있어야 한다");
   const points = source.map(toVector);
-  if (!head) return (pen: IsometricPen, color: string, grow: number) => pen.line(points, color, pen.scale * (width + grow));
+  if (!head)
+    return (pen: IsometricPen, color: string, grow: number) => pen.line(points, color, pen.scale * (width + grow));
 
   const tip = points[points.length - 1];
   const direction = directionOf(points[points.length - 2], tip);
@@ -89,11 +94,14 @@ function pathDrawing(source: readonly SpacePoint[], width: number, head: boolean
   const line = [...points.slice(0, -1), shift(base, direction, width * 0.4)];
   return (pen: IsometricPen, color: string, grow: number) => {
     pen.line(line, color, pen.scale * (width + grow));
-    pen.painter.polygon(triangle.map((point) => pen.project(point)), {
-      fill: color,
-      stroke: color,
-      lineWidth: Math.max(1, pen.scale * grow),
-    });
+    pen.painter.polygon(
+      triangle.map((point) => pen.project(point)),
+      {
+        fill: color,
+        stroke: color,
+        lineWidth: Math.max(1, pen.scale * grow),
+      },
+    );
   };
 }
 
@@ -102,8 +110,7 @@ function pathDrawing(source: readonly SpacePoint[], width: number, head: boolean
  * 그리는 순서와 그림자는 Stage 가 정하므로 장면은 무엇을 어디에 둘지만 적는다.
  */
 export function createKit(stage: Stage, background: string) {
-  const lineColor = (name: LineColor) =>
-    name === "dim" ? mix(background, 255, 0.3) : pick(LINES, name, "선 색");
+  const lineColor = (name: LineColor) => (name === "dim" ? mix(background, 255, 0.3) : pick(LINES, name, "선 색"));
   const outlineColor = mix(background, 0, 0.45);
 
   const layer = (at: At, [width, depth, height]: Extent, color: MaterialName = "ivory", decorate?: Draw) => {
@@ -129,7 +136,14 @@ export function createKit(stage: Stage, background: string) {
       for (let groove = 1; groove < 5; groove++) {
         const [grooveX, grooveY] =
           width < depth ? [x + width, y + (depth * groove) / 5] : [x + (width * groove) / 5, y + depth];
-        pen.line([[grooveX, grooveY, z + inset], [grooveX, grooveY, z + height - inset]], black(0.16), pen.scale / 40);
+        pen.line(
+          [
+            [grooveX, grooveY, z + inset],
+            [grooveX, grooveY, z + height - inset],
+          ],
+          black(0.16),
+          pen.scale / 40,
+        );
       }
     });
   };
@@ -143,7 +157,11 @@ export function createKit(stage: Stage, background: string) {
       [x, y, z = 0]: At,
       size: Extent,
       count: number,
-      { color = "ivory", gap = 0.5, along = "x" }: {
+      {
+        color = "ivory",
+        gap = 0.5,
+        along = "x",
+      }: {
         color?: MaterialName | readonly MaterialName[];
         gap?: number;
         along?: Axis;
@@ -191,7 +209,14 @@ export function createKit(stage: Stage, background: string) {
           for (let row = 1; row < 5; row++) {
             const rowY = y + (depth * row) / 5;
             const end = row === 4 ? 0.55 : 0.84;
-            pen.line([[x + width * 0.16, rowY, top], [x + width * end, rowY, top]], black(0.3), pen.scale * 0.07);
+            pen.line(
+              [
+                [x + width * 0.16, rowY, top],
+                [x + width * end, rowY, top],
+              ],
+              black(0.3),
+              pen.scale * 0.07,
+            );
           }
         });
       }
@@ -224,7 +249,11 @@ export function createKit(stage: Stage, background: string) {
     bars(
       [x, y, z = 0]: At,
       heights: readonly number[],
-      { size = 1, gap = 0.5, color = "ivory" }: {
+      {
+        size = 1,
+        gap = 0.5,
+        color = "ivory",
+      }: {
         size?: number;
         gap?: number;
         color?: MaterialName | readonly MaterialName[];
@@ -239,7 +268,12 @@ export function createKit(stage: Stage, background: string) {
     gate(
       [x, y, z = 0]: At,
       [span, height]: readonly [span: number, height: number],
-      { across = "x", closed = false, color = "ivory", door = "red" }: {
+      {
+        across = "x",
+        closed = false,
+        color = "ivory",
+        door = "red",
+      }: {
         across?: Axis;
         closed?: boolean;
         color?: MaterialName;
@@ -283,9 +317,29 @@ export function createKit(stage: Stage, background: string) {
     mark(at: At, kind: "check" | "cross" | "stop", size = 0.8) {
       const strokes = pick(
         {
-          check: [[[-0.45, 0.02], [-0.12, 0.36], [0.48, -0.34]]],
-          cross: [[[-0.36, -0.36], [0.36, 0.36]], [[-0.36, 0.36], [0.36, -0.36]]],
-          stop: [[[-0.48, 0], [0.48, 0]]],
+          check: [
+            [
+              [-0.45, 0.02],
+              [-0.12, 0.36],
+              [0.48, -0.34],
+            ],
+          ],
+          cross: [
+            [
+              [-0.36, -0.36],
+              [0.36, 0.36],
+            ],
+            [
+              [-0.36, 0.36],
+              [0.36, -0.36],
+            ],
+          ],
+          stop: [
+            [
+              [-0.48, 0],
+              [0.48, 0],
+            ],
+          ],
         },
         kind,
         "표시",
@@ -297,7 +351,11 @@ export function createKit(stage: Stage, background: string) {
         pen.dot(at, size * 1.16, "#ffffff");
         pen.dot(at, size, disk);
         for (const points of strokes) {
-          pen.painter.polyline(points.map(([x, y]) => [cx + x * unit, cy + y * unit] as const), stroke, unit * 0.24);
+          pen.painter.polyline(
+            points.map(([x, y]) => [cx + x * unit, cy + y * unit] as const),
+            stroke,
+            unit * 0.24,
+          );
         }
       });
     },

@@ -17,10 +17,7 @@ export const glossaryTerms = mysqlTable("glossary_terms", {
   description: text("description").notNull(), // /glossary 용 Markdown 설명
   caseSensitive: boolean("case_sensitive").notNull().default(false), // 영문을 찾을 때 대소문자를 구분할지
   // 검증된 외부 참고 링크
-  references: json("references")
-    .$type<GlossaryReference[]>()
-    .notNull()
-    .default([]),
+  references: json("references").$type<GlossaryReference[]>().notNull().default([]),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
 });

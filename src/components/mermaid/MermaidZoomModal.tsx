@@ -74,13 +74,8 @@ function measure(node: SVGSVGElement, currentScale: number): Metrics | null {
  */
 function computeInitial(m: Metrics, stageRect: DOMRect): Transform {
   const toOriginalSize = m.intrinsicWidth / m.layoutWidth;
-  const fillStage = Math.min(
-    stageRect.width / m.layoutWidth,
-    stageRect.height / m.layoutHeight,
-  );
-  const scale = clampScale(
-    Math.min(Math.max(toOriginalSize, fillStage, 1), MAX_INITIAL_SCALE),
-  );
+  const fillStage = Math.min(stageRect.width / m.layoutWidth, stageRect.height / m.layoutHeight);
+  const scale = clampScale(Math.min(Math.max(toOriginalSize, fillStage, 1), MAX_INITIAL_SCALE));
 
   return {
     scale,
@@ -127,9 +122,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
     const stage = stageRef.current;
     const node = stage?.querySelector("svg");
     // 첫 측정값을 재사용한다. 확대한 뒤 다시 재면 transform 이 섞여 배율이 조금씩 어긋난다.
-    const metrics =
-      metricsRef.current ??
-      (node ? measure(node, transformRef.current.scale) : null);
+    const metrics = metricsRef.current ?? (node ? measure(node, transformRef.current.scale) : null);
 
     if (!stage || !metrics) {
       // 크기를 재지 못하면 배율만 처음 값으로 되돌린다.
@@ -224,9 +217,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
     pinchRef.current = null;
     backgroundTapRef.current = false;
     pressRef.current =
-      pointersRef.current.size === 1
-        ? { x: e.clientX, y: e.clientY, onDiagram: isDiagramTarget(e.target) }
-        : null;
+      pointersRef.current.size === 1 ? { x: e.clientX, y: e.clientY, onDiagram: isDiagramTarget(e.target) } : null;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -279,13 +270,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
   };
 
   const modal = (
-    <div
-      ref={dialogRef}
-      className="fixed inset-0 z-[100] bg-bg"
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
-    >
+    <div ref={dialogRef} className="fixed inset-0 z-[100] bg-bg" role="dialog" aria-modal="true" aria-label={label}>
       {/* 컨트롤 */}
       <div className="absolute top-4 right-4 z-10 flex items-center gap-1">
         <button
@@ -304,12 +289,7 @@ export function MermaidZoomModal({ svg, label, onClose }: MermaidZoomModalProps)
         >
           <Plus size={ICON_SIZE} />
         </button>
-        <button
-          type="button"
-          className="bg-bg p-2.5 hover:bg-soft"
-          onClick={reset}
-          aria-label="원래 크기로"
-        >
+        <button type="button" className="bg-bg p-2.5 hover:bg-soft" onClick={reset} aria-label="원래 크기로">
           <RotateCcw size={ICON_SIZE} />
         </button>
         <button

@@ -36,11 +36,7 @@ function drawScene(painter: Painter, subject: CoverSubject, placement: Placement
   return box;
 }
 
-function chooseCenter(
-  { width, height }: Size,
-  topInset: number,
-  obstacles: readonly Rect[],
-): Point {
+function chooseCenter({ width, height }: Size, topInset: number, obstacles: readonly Rect[]): Point {
   const textTop = Math.min(...obstacles.map((rect) => rect.top));
   const textRight = Math.max(...obstacles.map((rect) => rect.right));
   const beside = { width: width - textRight, height: height - topInset };
@@ -93,7 +89,15 @@ function placeCover(subject: CoverSubject, frame: CoverFrame): Placement | null 
 /** 글 그림 한 장을 그린다. 같은 글과 같은 크기면 언제나 같은 그리기 명령을 낸다. */
 export function drawCover(painter: Painter, subject: CoverSubject, frame: CoverFrame) {
   const { width, height } = frame;
-  painter.polygon([[0, 0], [width, 0], [width, height], [0, height]], { fill: subject.background });
+  painter.polygon(
+    [
+      [0, 0],
+      [width, 0],
+      [width, height],
+      [0, height],
+    ],
+    { fill: subject.background },
+  );
 
   const placement = placeCover(subject, frame);
   const gridPlacement = placement ?? { scale: height / 8, originX: width / 2, originY: height / 2 };

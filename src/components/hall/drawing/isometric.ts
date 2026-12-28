@@ -86,16 +86,40 @@ export class IsometricPen {
 
   /** 왼쪽 아래를 보는 면 */
   frontFace(x0: number, x1: number, y: number, z0: number, z1: number, color: string) {
-    this.face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], color);
+    this.face(
+      [
+        [x0, y, z0],
+        [x1, y, z0],
+        [x1, y, z1],
+        [x0, y, z1],
+      ],
+      color,
+    );
   }
 
   /** 오른쪽 아래를 보는 면 */
   private sideFace(x: number, y0: number, y1: number, z0: number, z1: number, color: string) {
-    this.face([[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], color);
+    this.face(
+      [
+        [x, y0, z0],
+        [x, y1, z0],
+        [x, y1, z1],
+        [x, y0, z1],
+      ],
+      color,
+    );
   }
 
   topFace(x: number, y: number, width: number, depth: number, z: number, color: string) {
-    this.face([[x, y, z], [x + width, y, z], [x + width, y + depth, z], [x, y + depth, z]], color);
+    this.face(
+      [
+        [x, y, z],
+        [x + width, y, z],
+        [x + width, y + depth, z],
+        [x, y + depth, z],
+      ],
+      color,
+    );
   }
 
   box(x: number, y: number, z: number, width: number, depth: number, height: number, material: MaterialName) {
@@ -104,7 +128,11 @@ export class IsometricPen {
     this.sideFace(x + width, y, y + depth, z, z + height, side);
     this.topFace(x, y, width, depth, z + height, top);
     this.line(
-      [[x, y + depth, z + height], [x + width, y + depth, z + height], [x + width, y, z + height]],
+      [
+        [x, y + depth, z + height],
+        [x + width, y + depth, z + height],
+        [x + width, y, z + height],
+      ],
       white(0.5),
       this.hairline(60),
     );
@@ -132,7 +160,15 @@ export class IsometricPen {
   }
 
   floor(x: number, y: number, width: number, depth: number, color: string) {
-    this.translucentFace([[x, y], [x + width, y], [x + width, y + depth], [x, y + depth]], color);
+    this.translucentFace(
+      [
+        [x, y],
+        [x + width, y],
+        [x + width, y + depth],
+        [x, y + depth],
+      ],
+      color,
+    );
   }
 
   /** 원통. 상자처럼 빛을 받는 쪽과 그늘진 쪽을 두 색으로 나눈다. */
@@ -213,7 +249,14 @@ export class IsometricPen {
     });
     for (let vent = 1; vent < 5; vent++) {
       const ventY = y + (depth * vent) / 5;
-      this.line([[x + width * 0.2, ventY, top], [x + width * 0.8, ventY, top]], black(0.16), this.hairline(45));
+      this.line(
+        [
+          [x + width * 0.2, ventY, top],
+          [x + width * 0.8, ventY, top],
+        ],
+        black(0.16),
+        this.hairline(45),
+      );
     }
   }
 
@@ -223,8 +266,22 @@ export class IsometricPen {
     // 그림이 아주 작아져도 눈금이 빽빽한 무늬가 되지 않게 칸을 건너뛴다.
     const step = Math.max(1, Math.ceil(SMALLEST_GRID_SCALE / this.scale));
     for (let at = -Math.ceil(reach / step) * step; at <= reach; at += step) {
-      this.line([[at, -reach], [at, reach]], color, 0.7);
-      this.line([[-reach, at], [reach, at]], color, 0.7);
+      this.line(
+        [
+          [at, -reach],
+          [at, reach],
+        ],
+        color,
+        0.7,
+      );
+      this.line(
+        [
+          [-reach, at],
+          [reach, at],
+        ],
+        color,
+        0.7,
+      );
     }
   }
 

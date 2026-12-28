@@ -4,17 +4,7 @@
  */
 
 /** 대표 그림이 없는 글에 그릴 장면. 그리는 코드는 components/hall/ 이 갖는다. */
-export type TopicScene =
-  | "tree"
-  | "agents"
-  | "desk"
-  | "heap"
-  | "ship"
-  | "chips"
-  | "layers"
-  | "queue"
-  | "pool"
-  | "log";
+export type TopicScene = "tree" | "agents" | "desk" | "heap" | "ship" | "chips" | "layers" | "queue" | "pool" | "log";
 
 export interface Topic {
   name: string;

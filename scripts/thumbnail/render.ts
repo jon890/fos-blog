@@ -60,7 +60,8 @@ export interface RenderedScene {
 
 /** 장면을 여백만 남기고 틀에 꽉 차게 그린다. */
 export function renderSceneSvg(scene: Scene): RenderedScene {
-  if (typeof scene?.draw !== "function") throw new Error("장면 파일은 topic 과 draw 를 export default 로 내보내야 한다");
+  if (typeof scene?.draw !== "function")
+    throw new Error("장면 파일은 topic 과 draw 를 export default 로 내보내야 한다");
   if (!Object.hasOwn(TOPICS, scene.topic)) {
     throw new Error(`주제 "${scene.topic}" 은 없다. 쓸 수 있는 값: ${Object.keys(TOPICS).join(", ")}`);
   }
@@ -72,7 +73,15 @@ export function renderSceneSvg(scene: Scene): RenderedScene {
   const bounds = measure(stage);
   const placement = fit(bounds);
   const painter = createSvgPainter(THUMBNAIL_SIZE);
-  painter.polygon([[0, 0], [width, 0], [width, height], [0, height]], { fill: background });
+  painter.polygon(
+    [
+      [0, 0],
+      [width, 0],
+      [width, height],
+      [0, height],
+    ],
+    { fill: background },
+  );
   const pen = new IsometricPen(painter, placement);
   pen.floorGrid(THUMBNAIL_SIZE, white(0.07));
   stage.paint(pen);

@@ -17,12 +17,7 @@ afterEach(() => {
 
 function renderTooltip(id = "llm", term = "LLM") {
   return render(
-    <GlossaryTooltip
-      id={id}
-      term={term}
-      fullName="Large Language Model"
-      summary="대규모 언어 모델"
-    >
+    <GlossaryTooltip id={id} term={term} fullName="Large Language Model" summary="대규모 언어 모델">
       {term}
     </GlossaryTooltip>,
   );
@@ -67,8 +62,7 @@ describe("GlossaryTooltip", () => {
     });
     renderTooltip();
     const trigger = screen.getByTitle(/Large Language Model/);
-    trigger.getBoundingClientRect = () =>
-      ({ left: 100, right: 130, width: 30 } as DOMRect);
+    trigger.getBoundingClientRect = () => ({ left: 100, right: 130, width: 30 }) as DOMRect;
 
     await user.click(trigger);
 
@@ -115,9 +109,7 @@ describe("GlossaryTooltip", () => {
     const trigger = screen.getByTitle(/Large Language Model/);
     await user.tab();
     await user.tab();
-    expect(document.activeElement).toBe(
-      screen.getByRole("link", { name: "용어집에서 보기" }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "용어집에서 보기" }));
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).toBeNull();

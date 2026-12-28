@@ -59,14 +59,8 @@ export const sanitizeSchema: Schema = {
       // KaTeX output:"html" 모드의 fallback 영역 aria-hidden 보존
       "aria-hidden",
     ],
-    figure: [
-      ...(defaultSchema.attributes?.figure ?? []),
-      "data-rehype-pretty-code-figure",
-    ],
-    figcaption: [
-      ...(defaultSchema.attributes?.figcaption ?? []),
-      "data-rehype-pretty-code-title",
-    ],
+    figure: [...(defaultSchema.attributes?.figure ?? []), "data-rehype-pretty-code-figure"],
+    figcaption: [...(defaultSchema.attributes?.figcaption ?? []), "data-rehype-pretty-code-title"],
     pre: [
       ...(defaultSchema.attributes?.pre ?? []),
       "className",
@@ -76,20 +70,12 @@ export const sanitizeSchema: Schema = {
       "data-language",
       "data-theme",
     ],
-    div: [
-      ...(defaultSchema.attributes?.div ?? []),
-      "className",
-      "data-rehype-pretty-code-fragment",
-    ],
+    div: [...(defaultSchema.attributes?.div ?? []), "className", "data-rehype-pretty-code-fragment"],
     svg: ["width", "height", "viewBox", "preserveAspectRatio"],
     path: ["d"],
     line: ["x1", "y1", "x2", "y2", "strokeWidth"],
     // GitHub alert callout (rehype-github-alert)
-    blockquote: [
-      ...(defaultSchema.attributes?.blockquote ?? []),
-      "className",
-      "data-callout",
-    ],
+    blockquote: [...(defaultSchema.attributes?.blockquote ?? []), "className", "data-callout"],
     // heading id (rehype-slug)
     h1: [...(defaultSchema.attributes?.h1 ?? []), "id"],
     h2: [...(defaultSchema.attributes?.h2 ?? []), "id"],

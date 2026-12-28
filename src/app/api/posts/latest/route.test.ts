@@ -62,7 +62,7 @@ describe("GET /api/posts/latest", () => {
     const cursor = `${now.toISOString()}:42`;
     await GET(makeRequest({ cursor }));
     expect(mockGetRecentPostsCursor).toHaveBeenCalledWith(
-      expect.objectContaining({ cursor: { updatedAt: now, id: 42 } })
+      expect.objectContaining({ cursor: { updatedAt: now, id: 42 } }),
     );
   });
 
@@ -81,7 +81,7 @@ describe("GET /api/posts/latest", () => {
         operation: "GET",
         err: expect.any(Error),
       }),
-      expect.any(String)
+      expect.any(String),
     );
   });
 

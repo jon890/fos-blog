@@ -52,9 +52,7 @@ export function tryGetDb(): MySql2Database<typeof schema> | null {
 export function getDb(): MySql2Database<typeof schema> {
   const db = tryGetDb();
   if (!db) {
-    throw new Error(
-      "Database not configured. Set DATABASE_URL environment variable."
-    );
+    throw new Error("Database not configured. Set DATABASE_URL environment variable.");
   }
   return db;
 }

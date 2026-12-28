@@ -12,12 +12,7 @@ export class FolderRepository extends BaseRepository {
       })
       .from(folders);
 
-    return new Map(
-      rows.map(({ path, readmeLength }) => [
-        path.toLowerCase(),
-        Number(readmeLength),
-      ]),
-    );
+    return new Map(rows.map(({ path, readmeLength }) => [path.toLowerCase(), Number(readmeLength)]));
   }
 
   async getFolderContents(folderPath: string): Promise<FolderContentsResult> {
@@ -56,10 +51,7 @@ export class FolderRepository extends BaseRepository {
       if (postPathParts.length > depth + 1) {
         const subfolder = postPathParts[depth];
         const subfolderPath = [...pathParts, subfolder].join("/");
-        subfolderMap.set(
-          subfolderPath,
-          (subfolderMap.get(subfolderPath) || 0) + 1
-        );
+        subfolderMap.set(subfolderPath, (subfolderMap.get(subfolderPath) || 0) + 1);
       }
     }
 
@@ -98,15 +90,11 @@ export class FolderRepository extends BaseRepository {
   }
 
   async getAll(): Promise<Map<string, { id: number; sha: string | null }>> {
-    const result = await this.db
-      .select({ id: folders.id, path: folders.path, sha: folders.sha })
-      .from(folders);
+    const result = await this.db.select({ id: folders.id, path: folders.path, sha: folders.sha }).from(folders);
     return new Map(result.map((f) => [f.path, { id: f.id, sha: f.sha }]));
   }
 
-  async getReadmeMentionSources(): Promise<
-    Array<{ path: string; readme: string; updatedAt: Date | null }>
-  > {
+  async getReadmeMentionSources(): Promise<Array<{ path: string; readme: string; updatedAt: Date | null }>> {
     const rows = await this.db
       .select({
         path: folders.path,
@@ -115,9 +103,7 @@ export class FolderRepository extends BaseRepository {
       })
       .from(folders)
       .where(isNotNull(folders.readme));
-    return rows.flatMap((row) =>
-      row.readme === null ? [] : [{ ...row, readme: row.readme }],
-    );
+    return rows.flatMap((row) => (row.readme === null ? [] : [{ ...row, readme: row.readme }]));
   }
 
   async getReadmeMentionSource(
@@ -133,9 +119,7 @@ export class FolderRepository extends BaseRepository {
       .where(and(eq(folders.path, folderPath), isNotNull(folders.readme)))
       .limit(1);
     const row = rows[0];
-    return row?.readme === null || row?.readme === undefined
-      ? null
-      : { ...row, readme: row.readme };
+    return row?.readme === null || row?.readme === undefined ? null : { ...row, readme: row.readme };
   }
 
   async upsert(folderPath: string, readme: string, sha: string): Promise<void> {
@@ -145,10 +129,7 @@ export class FolderRepository extends BaseRepository {
       .where(eq(folders.path, folderPath))
       .limit(1);
     if (existing[0]) {
-      await this.db
-        .update(folders)
-        .set({ readme, sha, updatedAt: new Date() })
-        .where(eq(folders.id, existing[0].id));
+      await this.db.update(folders).set({ readme, sha, updatedAt: new Date() }).where(eq(folders.id, existing[0].id));
     } else {
       await this.db.insert(folders).values({ path: folderPath, readme, sha, updatedAt: new Date() });
     }
@@ -171,5 +152,4 @@ export class FolderRepository extends BaseRepository {
       .set({ readme: null, sha: null, updatedAt: new Date() })
       .where(eq(folders.path, folderPath));
   }
-
 }

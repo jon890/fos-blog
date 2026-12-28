@@ -22,8 +22,7 @@ async function openPage(...groups: string[][]) {
 }
 
 /** 보이는 코드. 숨긴 칸은 접근성 트리에 없다. */
-const shownCode = () =>
-  screen.getAllByRole("tabpanel").map((panel) => panel.querySelector("pre")?.textContent);
+const shownCode = () => screen.getAllByRole("tabpanel").map((panel) => panel.querySelector("pre")?.textContent);
 const tab = (name: string, group = 0) => screen.getAllByRole("tab", { name })[group];
 
 beforeEach(() => {

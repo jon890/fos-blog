@@ -11,18 +11,14 @@ async function renderMarkdown(content: string, basePath = "java/spring/post.md")
 
 describe("MarkdownRenderer 컴포넌트 매핑", () => {
   it("이미지 확대를 감싸지 않은 카테고리 README에서도 이미지를 그린다", async () => {
-    const html = await renderMarkdown(
-      "![구성도](https://raw.githubusercontent.com/o/r/main/a.png)",
-    );
+    const html = await renderMarkdown("![구성도](https://raw.githubusercontent.com/o/r/main/a.png)");
 
     expect(html).toContain('alt="구성도"');
     expect(html).not.toContain('role="button"');
   });
 
   it("코드 블록에 적은 파일명, 줄 번호, 강조 줄을 표시한다", async () => {
-    const html = await renderMarkdown(
-      '```ts title="src/a.ts" showLineNumbers{5} {2}\nconst a = 1;\nconst b = 2;\n```',
-    );
+    const html = await renderMarkdown('```ts title="src/a.ts" showLineNumbers{5} {2}\nconst a = 1;\nconst b = 2;\n```');
 
     expect(html.match(/src\/a\.ts/g)).toHaveLength(1);
     expect(html).toContain('<span class="filename">src/a.ts</span>');
@@ -68,9 +64,7 @@ describe("MarkdownRenderer 컴포넌트 매핑", () => {
   });
 
   it(".md 로 끝나는 메일 주소를 글 경로로 바꾸지 않는다", async () => {
-    expect(await renderMarkdown("[메일](mailto:me@example.md)")).toContain(
-      'href="mailto:me@example.md"',
-    );
+    expect(await renderMarkdown("[메일](mailto:me@example.md)")).toContain('href="mailto:me@example.md"');
   });
 
   it("변환용 node 객체를 HTML 속성으로 내보내지 않는다", async () => {

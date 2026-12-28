@@ -52,8 +52,6 @@ describe("GlossaryService", () => {
     const error = new Error("DB failure");
     repository.getDefinitions.mockRejectedValue(error);
 
-    await expect(
-      new GlossaryService(repository).getGlossaryPageData(),
-    ).rejects.toBe(error);
+    await expect(new GlossaryService(repository).getGlossaryPageData()).rejects.toBe(error);
   });
 });

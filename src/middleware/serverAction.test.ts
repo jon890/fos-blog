@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isMalformedServerAction,
-  rejectMalformedServerAction,
-  REJECTED_HEADER,
-} from "./serverAction";
+import { isMalformedServerAction, rejectMalformedServerAction, REJECTED_HEADER } from "./serverAction";
 
 const VALID_ID = "40" + "0123456789abcdef0123456789abcdef01234567";
 

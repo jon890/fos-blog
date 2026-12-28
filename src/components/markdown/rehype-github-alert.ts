@@ -28,9 +28,7 @@ export function rehypeGithubAlert() {
 }
 
 function transform(quote: Element) {
-  const paragraph = quote.children.find(
-    (c): c is Element => isElement(c),
-  );
+  const paragraph = quote.children.find((c): c is Element => isElement(c));
   if (!paragraph || paragraph.tagName !== "p") return;
 
   const first = paragraph.children[0];
