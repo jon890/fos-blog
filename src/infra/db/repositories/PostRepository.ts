@@ -339,6 +339,7 @@ export class PostRepository extends BaseRepository {
         description: posts.description,
         thumbnailUrl: posts.thumbnailUrl,
         createdAt: posts.createdAt,
+        updatedAt: posts.updatedAt,
       })
       .from(posts)
       .where(and(inArray(posts.path, paths), eq(posts.isActive, true)));

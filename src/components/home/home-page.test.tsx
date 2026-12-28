@@ -94,6 +94,15 @@ describe("홈", () => {
     expect(html).toContain('href="/category/java"');
   });
 
+  it("고친 글은 새로 쓴 글에 작성일과 수정일을 함께 보이고 순서는 작성일을 따른다", async () => {
+    mocks.posts[3] = { ...mocks.posts[3], updatedAt: new Date("2026-12-27T00:00:00Z") };
+    const html = await renderHome();
+    const recent = html.slice(html.indexOf("새로 쓴 글</h2>")).split("모두 보기")[0];
+    expect(recent.match(/2026년 12월 27일<\/time> 수정/g)).toHaveLength(1);
+    const order = [...recent.matchAll(/href="\/posts\/(\w+\/\d+\.md)"/g)].map(([, path]) => path);
+    expect(order).toEqual(mocks.posts.slice(0, 8).map(({ path }) => path));
+  });
+
   it("여러 분류에 든 글과 표에 없는 폴더가 있어도 주제 옆의 글 수와 눌러서 나온 목록의 글 수가 같다", async () => {
     const add = (path: string, categories: string[]) => ({ ...createPosts(1)[0], path, category: path.split("/")[0], categories });
     mocks.posts = [

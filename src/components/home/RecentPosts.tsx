@@ -32,7 +32,7 @@ export function RecentPosts({ posts, totalCount }: RecentPostsProps) {
             </div>
             <h3 className={`mt-6 text-[36px] leading-[1.36] phone:text-[27px] ${HOVER_TITLE_CLASS}`}>{lead.title}</h3>
             {lead.description && <p className="mt-3 max-w-[66ch] text-mut">{lead.description}</p>}
-            <PostMeta category={lead.category} date={lead.createdAt} className="mt-3" />
+            <PostMeta category={lead.category} date={lead.createdAt} updated={lead.updatedAt} className="mt-3" />
           </Link>
           {rest.map((post) => (
             <PostRow
@@ -41,7 +41,7 @@ export function RecentPosts({ posts, totalCount }: RecentPostsProps) {
               title={post.title}
               description={post.description}
               art={<PostArt path={post.path} title={post.title} thumbnailUrl={post.thumbnailUrl} />}
-              meta={<PostMeta category={post.category} date={post.createdAt} />}
+              meta={<PostMeta category={post.category} date={post.createdAt} updated={post.updatedAt} />}
             />
           ))}
           <Link href="/posts/latest" className={ALL_LINK_CLASS}>

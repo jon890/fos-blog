@@ -85,7 +85,7 @@ Tailwind 에서는 `bg-field`, `text-mut`, `border-line` 처럼 쓴다.
 | 달 제목 | `MonthTitle` | `post-line.tsx`. 글은 `monthKeyOf` 로 묶는다 |
 | 한 줄 목록 | `PostLine` | 첫 칸은 날짜나 차례 번호다. 최신 글, 태그, 시리즈 상세 |
 | 그림이 있는 글 행 | `PostRow` | `art` 로 그림을 받는다. 홈, 인기 글, 이어서 읽기 |
-| 글 정보 줄 | `PostMeta` | 주제, 날짜, 읽은 수. 색 바탕 위에서는 `tone="field"`. 저자와 수정일처럼 한 화면에만 있는 것은 `children` 으로 넘긴다 |
+| 글 정보 줄 | `PostMeta` | 주제, 작성일, 수정일, 읽은 수. 수정일은 `updated` 로 넘기면 작성일과 날짜가 다를 때만 보인다. 색 바탕 위에서는 `tone="field"`. 저자처럼 한 화면에만 있는 것은 `children` 으로 넘긴다 |
 | 날짜 | `PostDate` | 한국 시간으로 "2026년 12월 3일" 을 보인다 |
 | 주제의 색 표시 | `TopicMark` | 어두운 테마에서는 바탕에 묻히지 않게 테두리를 두른다 |
 | 단추 | `Button` | 색 바탕 위에서는 `variant="field"` |

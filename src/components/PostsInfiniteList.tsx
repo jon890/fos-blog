@@ -96,7 +96,14 @@ export function PostsInfiniteList({ initialItems, initialOffset, initialHasMore 
               title={item.title}
               description={item.description}
               art={<PostArt path={item.path} title={item.title} thumbnailUrl={item.thumbnailUrl} />}
-              meta={<PostMeta category={item.path} date={item.createdAt} views={item.visitCount} />}
+              meta={
+                <PostMeta
+                  category={item.path}
+                  date={item.createdAt}
+                  updated={item.updatedAt}
+                  views={item.visitCount}
+                />
+              }
               className="border-t-0"
             />
           </li>

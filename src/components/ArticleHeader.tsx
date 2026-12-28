@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { getTopic } from "@/lib/category-meta";
-import { formatDate } from "@/lib/date-utils";
 import { AUTHOR } from "@/lib/site";
 import { ArticleHeaderArt } from "./hall/ArticleHeaderArt";
 import { FieldSection } from "./ui/field-section";
-import { PostDate } from "./ui/post-date";
 import { PostMeta } from "./ui/post-meta";
 
 interface ArticleHeaderProps {
@@ -34,7 +32,6 @@ export function ArticleHeader({
   series,
 }: ArticleHeaderProps) {
   const topic = getTopic(category);
-  const updatedOn = formatDate(updatedAt);
 
   return (
     <FieldSection color={topic.color}>
@@ -47,12 +44,14 @@ export function ArticleHeader({
             </Link>
           </p>
         )}
-        <PostMeta category={category} date={createdAt} views={viewCount} tone="field" className={series ? "mt-2" : "mt-5"}>
-          {updatedOn && updatedOn !== formatDate(createdAt) && (
-            <span>
-              <PostDate value={updatedAt} /> 수정
-            </span>
-          )}
+        <PostMeta
+          category={category}
+          date={createdAt}
+          updated={updatedAt}
+          views={viewCount}
+          tone="field"
+          className={series ? "mt-2" : "mt-5"}
+        >
           <Link href="/about" rel="author" className={LINK}>
             {AUTHOR.name}
           </Link>

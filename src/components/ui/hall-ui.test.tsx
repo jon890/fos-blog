@@ -85,6 +85,26 @@ describe("글 정보 줄", () => {
     expect(screen.getByText("1,234번 읽음")).toBeTruthy();
   });
 
+  it("고친 날이 쓴 날과 다르면 작성일 뒤에 수정일을 보인다", () => {
+    const { container } = render(
+      <PostMeta category="java" date="2026-04-01T03:00:00.000Z" updated="2026-12-28T03:00:00.000Z" />,
+    );
+    const dates = [...container.querySelectorAll("time")].map((time) => time.parentElement?.textContent);
+    expect(dates.at(-1)).toBe("2026년 12월 28일 수정");
+    expect(container.textContent).toMatch(/2026년 4월 1일.*2026년 12월 28일 수정/);
+  });
+
+  // UTC 로는 4월 1일과 2일이지만 한국 시간으로는 같은 2일이다.
+  it.each([
+    ["한국 시간으로 같은 날 고쳤으면", "2026-04-02T10:00:00.000Z"],
+    ["수정일을 모르면", null],
+    ["수정일을 넘기지 않으면", undefined],
+  ])("%s 작성일만 보인다", (_name, updated) => {
+    const { container } = render(<PostMeta category="java" date="2026-04-01T15:30:00.000Z" updated={updated} />);
+    expect([...container.querySelectorAll("time")].map((time) => time.textContent)).toEqual(["2026년 4월 2일"]);
+    expect(container.textContent).not.toContain("수정");
+  });
+
   it("색 바탕 위에서는 흐린 글자색을 쓰지 않는다", () => {
     const { container } = render(<PostMeta tone="field" category="java" date={MONTH_EDGE} />);
     expect(container.innerHTML).toContain("text-on-field");

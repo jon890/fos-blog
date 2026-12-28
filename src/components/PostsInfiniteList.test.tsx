@@ -82,6 +82,22 @@ describe("PostsInfiniteList", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/posts/popular?limit=10&offset=1");
   });
 
+  it("이어 불러온 글도 수정일이 작성일과 다르면 함께 보인다", async () => {
+    const item = { ...createItem(2), updatedAt: new Date("2026-12-28T00:00:00.000Z") };
+    // API 응답의 날짜는 문자열로 온다.
+    const items = JSON.parse(JSON.stringify([item]));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items, nextOffset: 2, hasMore: false }) }),
+    );
+    renderList();
+
+    fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+
+    const updated = await screen.findByText("2026년 12월 28일");
+    expect(updated.parentElement?.textContent).toBe("2026년 12월 28일 수정");
+  });
+
   it("불러오는 동안 자리 세 개를 보인다", () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation(() => new Promise(() => {})));
     renderList();
