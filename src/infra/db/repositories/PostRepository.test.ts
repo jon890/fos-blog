@@ -1,6 +1,6 @@
 import { eq, like } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { comments, visitLogs, visitStats } from "../schema";
+import { comments, posts, visitLogs, visitStats } from "../schema";
 import { createTestDatabase, migrateTestDatabase } from "../test-utils";
 import { PostRepository, tagIntersectionSize } from "./PostRepository";
 import type { DbInstance } from "./BaseRepository";
@@ -484,7 +484,7 @@ describe("PostRepository.searchPostPaths", () => {
   });
 });
 
-describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.moveVisitsAndComments MySQL", () => {
+describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.movePost MySQL", () => {
   const root = "test-fixtures-move";
   const oldPath = `${root}/old.md`;
   const newPath = `${root}/new.md`;
@@ -494,11 +494,17 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.moveVisitsAndC
 
   const deleteFixtures = async () => {
     const { db } = fixture!;
+    await db.delete(posts).where(like(posts.path, `${root}%`));
     await db.delete(visitStats).where(like(visitStats.pagePath, `${root}%`));
     await db.delete(visitLogs).where(like(visitLogs.pagePath, `${root}%`));
     await db.delete(comments).where(like(comments.postSlug, `${root}%`));
   };
-  const move = () => new PostRepository(fixture!.db).moveVisitsAndComments(oldPath, newPath);
+  const makePost = (path: string) => ({ title: "글", path, slug: path, category: "fixture" });
+  const move = async () => {
+    const repo = new PostRepository(fixture!.db);
+    const existingId = (await repo.getPostId(newPath)) ?? undefined;
+    return repo.movePost(oldPath, makePost(newPath), existingId);
+  };
   const readStats = () =>
     fixture!.db
       .select({
@@ -521,6 +527,17 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.moveVisitsAndC
     } finally {
       await fixture.connection.end();
     }
+  });
+
+  it("옛 글을 내리고 새 글을 저장하며, 옛 글이 이미 내려가 있으면 내렸다고 알리지 않는다", async () => {
+    const repo = new PostRepository(fixture!.db);
+    await repo.create(makePost(oldPath));
+
+    expect(await move()).toBe(true);
+    expect(await move()).toBe(false);
+
+    expect((await repo.getSyncState(oldPath))?.isActive).toBe(false);
+    expect((await repo.getSyncState(newPath))?.isActive).toBe(true);
   });
 
   it("새 경로에 조회수가 없으면 조회수와 마지막 방문 시각을 그대로 옮긴다", async () => {
@@ -573,27 +590,23 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.moveVisitsAndC
     ]);
   });
 
-  it("중간에 실패하면 조회수도 옮기지 않은 상태로 되돌린다", async () => {
-    await fixture!.db
-      .insert(visitStats)
-      .values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
-    // 마지막 단계인 댓글의 갱신만 실패하게 한다.
-    const db = fixture!.db;
-    const transaction = db.transaction.bind(db);
-    const spy = vi.spyOn(db, "transaction").mockImplementation((run, config) =>
-      transaction(async (tx) => {
-        const update = tx.update.bind(tx);
-        vi.spyOn(tx, "update").mockImplementation((table) => {
-          if ((table as unknown) === comments) throw new Error("DB 연결 끊김");
-          return update(table);
-        });
-        return run(tx);
-      }, config),
-    );
+  it("새 글을 저장하다 실패하면 옛 글과 조회수, 방문 기록, 댓글이 모두 그대로다", async () => {
+    const { db } = fixture!;
+    const repo = new PostRepository(db);
+    await repo.create(makePost(oldPath));
+    // 새 경로에 행이 있는데 알려 주지 않으면 경로가 겹쳐 마지막 저장이 실패한다.
+    await repo.create(makePost(newPath));
+    await db.insert(visitStats).values({ pagePath: oldPath, visitCount: 30, updatedAt: early });
+    await db.insert(visitLogs).values({ pagePath: oldPath, ipHash: "ip", visitedDate: "2026-03-01" });
+    await db
+      .insert(comments)
+      .values({ postSlug: oldPath, nickname: "작성자", password: "hash", content: "댓글" });
 
-    await expect(move()).rejects.toThrow("DB 연결 끊김");
-    spy.mockRestore();
+    await expect(repo.movePost(oldPath, makePost(newPath))).rejects.toThrow();
 
+    expect((await repo.getSyncState(oldPath))?.isActive).toBe(true);
     expect(await readStats()).toEqual([{ pagePath: oldPath, visitCount: 30, updatedAt: early }]);
+    expect(await db.select().from(visitLogs).where(eq(visitLogs.pagePath, oldPath))).toHaveLength(1);
+    expect(await db.select().from(comments).where(eq(comments.postSlug, oldPath))).toHaveLength(1);
   });
 });

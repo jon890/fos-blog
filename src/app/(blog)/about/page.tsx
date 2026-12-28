@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { env } from "@/env";
 import { PAGES, shareTitle } from "@/lib/site";
 import { isBuildPrerender } from "@/lib/build-prerender";
+import { readGitHubToken } from "@/infra/github/token";
 import { fetchGitHubProfile } from "@/services/GitHubProfileService";
 import { createDefaultStatsService } from "@/services/StatsService";
 import { ProfileCard } from "@/components/about/ProfileCard";
@@ -49,7 +50,7 @@ export default async function AboutPage() {
   if (isBuildPrerender()) return null;
 
   const [profile, stats] = await Promise.all([
-    fetchGitHubProfile(env.GITHUB_TOKEN),
+    fetchGitHubProfile(await readGitHubToken()),
     createDefaultStatsService().getAboutStats(),
   ]);
 
