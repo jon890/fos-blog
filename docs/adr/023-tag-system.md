@@ -1,5 +1,7 @@
 ## ADR-023. 태그 시스템 — `posts.tags JSON` + `JSON_CONTAINS` (plan026)
 
+> 후속: 태그 화면을 달별 목록으로 바꾸면서 `limit=50` 을 없앴다. 지금은 태그가 달린 글을 모두 보인다. 화면은 [태그 글 목록 페이지](../pages/tag.md)에 있다.
+
 **Context**: issue #72 — 글 frontmatter 의 `tags` 를 DB 에 저장하고 tag 별 글 목록 페이지를 제공. 모델링 선택지가 둘이라 결정 의도 보존이 필요.
 
 **Decision**:
