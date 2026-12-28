@@ -13,7 +13,13 @@ import {
 
 function post(path: string, categories: string[] = []) {
   const category = path.split("/")[0];
-  return { path, category, categories: [category, ...categories] };
+  return {
+    path,
+    category,
+    categories: [category, ...categories],
+    title: `${path} 제목`,
+    createdAt: new Date("2026-01-01"),
+  };
 }
 
 const posts = [
@@ -95,9 +101,21 @@ describe("주제", () => {
 describe("하위 폴더", () => {
   it("바로 아래 폴더만 고르고, 글 수가 그 폴더 화면의 글 수와 같다", () => {
     expect(listSubfolders(posts, "ai")).toEqual([
-      { name: "RAG", href: "/category/ai/rag", count: pathsOf("AI/RAG").length },
+      {
+        name: "RAG",
+        href: "/category/ai/rag",
+        count: pathsOf("AI/RAG").length,
+        folders: ["eval"],
+        latestTitle: "AI/RAG/chunk.md 제목",
+      },
     ]);
     expect(listSubfolders(posts, "AI/RAG").map(({ name }) => name)).toEqual(["eval"]);
+  });
+
+  it("폴더마다 안에 든 폴더의 글까지 견줘 가장 최근 글의 제목을 보인다", () => {
+    const older = { ...post("AI/RAG/chunk.md"), createdAt: new Date("2026-01-01") };
+    const newer = { ...post("AI/RAG/eval/recall.md"), createdAt: new Date("2026-03-01") };
+    expect(listSubfolders([older, newer], "AI")[0].latestTitle).toBe(newer.title);
   });
 
   it("주소에 쓸 수 없는 글자가 든 폴더 이름을 인코딩한다", () => {
