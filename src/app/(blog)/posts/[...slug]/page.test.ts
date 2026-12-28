@@ -55,12 +55,13 @@ describe("글 상세 generateMetadata", () => {
     vi.clearAllMocks();
   });
 
-  it("글이 없으면 색인을 막는다", async () => {
+  it("글이 없으면 색인을 막고 canonical 을 내지 않는다", async () => {
     mocks.getPost.mockResolvedValue(null);
 
     const metadata = await generateMetadata(params(["없는글.md"]));
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates).toBeNull();
   });
 
   // 조회 실패는 "없는 글"과 다르게 다뤄야 한다.

@@ -104,7 +104,7 @@ canonical은 글 경로의 각 세그먼트를 인코딩한 URL이다.
 
 | 조건 | robots 처리 |
 | --- | --- |
-| 조회에 성공했지만 글이 없음 | `index: false, follow: false` |
+| 조회에 성공했지만 글이 없음 | `index: false, follow: false`. canonical도 내지 않음 |
 | 글의 frontmatter가 `index: false` | `index: false, follow: true` |
 | 메타데이터 조회·파싱 실패 | robots를 명시하지 않음 |
 | 그 외 정상 글 | 페이지에서 별도 robots를 명시하지 않음 |

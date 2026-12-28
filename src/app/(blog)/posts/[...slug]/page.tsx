@@ -42,6 +42,8 @@ const RELATED_POST_COUNT = 3;
 const NOT_FOUND_METADATA: Metadata = {
   title: "글을 찾을 수 없습니다",
   robots: { index: false, follow: false },
+  // 비우지 않으면 레이아웃의 canonical 이 남아 없는 주소가 홈을 가리킨다.
+  alternates: null,
 };
 
 /** 공유 미리보기와 구조화 데이터가 함께 쓰는 대표 이미지의 절대 주소 */

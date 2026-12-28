@@ -78,6 +78,7 @@ DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 �
 - 없는 글, 카테고리, 시리즈, 태그는 404로 응답한다. 화면은 [MissingPage](../src/app/missing-page.tsx)를 돌려준다. 이유는 [없는 주소와 오류](./design.md#없는-주소와-오류)에 있다.
   조회 실패는 404로 바꾸지 않고 위와 같이 오류를 던진다.
   색인 정책과 이유는 [ADR-039](./adr/039-missing-vs-lookup-failure-indexing.md)에 있다.
+  404 응답에는 canonical을 내지 않는다. 화면의 메타데이터에서 `alternates`를 `null`로 비우지 않으면 레이아웃의 값이 남아 없는 주소가 홈을 가리킨다.
 - 글과 카테고리별 공유 이미지(`/api/og/posts`, `/api/og/category`)는 요청마다 만든다.
   조회가 실패하면 대체 이미지 대신 503과 `Cache-Control: no-store`로 응답한다.
   메신저는 200으로 받은 이미지를 캐시 머리말과 무관하게 자체 보관할 수 있기 때문이다.

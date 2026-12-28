@@ -36,7 +36,7 @@
 ## 메타데이터와 갱신
 
 - title과 description은 화면의 제목과 같은 규칙으로 고른다.
-- 내용이 전혀 없는 폴더: `robots: { index: false, follow: false }`
+- 내용이 전혀 없는 폴더: `robots: { index: false, follow: false }`. canonical도 내지 않는다.
 - 내용이 있지만 얇거나 색인하는 글이 하나도 없는 폴더: `robots: { index: false, follow: true }`. 기준은 [얇은 카테고리](#얇은-카테고리)에 있다.
 - `BreadcrumbJsonLd`로 홈부터 이 폴더까지의 경로를 넣는다.
 - `revalidate = 60`을 사용한다. `generateStaticParams`는 빈 목록을 반환하며, 처음 요청할 때 렌더링하고 결과를 캐시한다.

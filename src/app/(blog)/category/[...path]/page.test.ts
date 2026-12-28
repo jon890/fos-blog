@@ -71,10 +71,11 @@ describe("category generateMetadata", () => {
     mocks.getContentsByPaths.mockResolvedValue(["본문이다."]);
   });
 
-  it("내용이 전혀 없으면 기존 noindex·nofollow를 유지한다", async () => {
+  it("내용이 전혀 없으면 noindex, nofollow 를 유지하고 canonical 을 내지 않는다", async () => {
     const metadata = await generateMetadata({ params });
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates).toBeNull();
   });
 
   it("교차 글만 있는 얇은 카테고리는 noindex·follow를 반환한다", async () => {

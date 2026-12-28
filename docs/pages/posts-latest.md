@@ -16,5 +16,6 @@
 ## 색인과 갱신
 
 `robots: { index: false, follow: true }`로 목록 자체의 색인을 제외한다.
+canonical은 자기 주소다. 적지 않으면 레이아웃의 값인 홈을 가리킨다.
 `revalidate = 60`을 사용하고 별도 정적 경로 목록은 생성하지 않는다.
 색인 정책의 이유는 [색인 제외](../features/post-list-browsing/design.md#색인-제외)에 있다.

@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `#${tag}`,
     description: `${tag} 태그가 달린 글 모음`,
-    alternates: { canonical: `${siteUrl}${tagHref(tag)}` },
+    alternates: total === 0 ? null : { canonical: `${siteUrl}${tagHref(tag)}` },
     ...(total !== null && !isTagIndexable(total) && { robots: { index: false, follow: total > 0 } }),
   };
 }

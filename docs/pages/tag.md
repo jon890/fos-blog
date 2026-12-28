@@ -19,7 +19,7 @@
 
 | 태그의 글 수 | robots 처리 |
 | --- | --- |
-| 0편 | `index: false, follow: false` |
+| 0편 | `index: false, follow: false`. canonical도 내지 않음 |
 | 색인 기준보다 적음 | `index: false, follow: true` |
 | 색인 기준 이상 | 페이지에서 별도 robots를 명시하지 않음 |
 | 조회 실패 | robots를 명시하지 않음. 일시 장애를 태그 부재로 단정하지 않는다 |

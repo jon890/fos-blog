@@ -62,9 +62,10 @@ describe("화면별 메타데이터", () => {
     await expect(glossaryMetadata()).rejects.toThrow("db down");
   });
 
-  it("최신 글과 인기 글은 새 설명을 쓰고 색인에서 빠진 채로 있다", () => {
-    expect(latest).toEqual({ ...PAGES.latest, robots: { index: false, follow: true } });
-    expect(popular).toEqual({ ...PAGES.popular, robots: { index: false, follow: true } });
+  it("최신 글과 인기 글은 색인에서 빠진 채로 있고 canonical 은 홈이 아니라 자기 주소를 가리킨다", () => {
+    const robots = { index: false, follow: true };
+    expect(latest).toEqual({ ...PAGES.latest, robots, alternates: { canonical: `${url}/posts/latest` } });
+    expect(popular).toEqual({ ...PAGES.popular, robots, alternates: { canonical: `${url}/posts/popular` } });
   });
 
   it.each([

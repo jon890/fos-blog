@@ -80,6 +80,8 @@ export async function generateMetadata({
     return {
       title: "카테고리를 찾을 수 없습니다",
       robots: { index: false, follow: false },
+      // 비우지 않으면 레이아웃의 canonical 이 남아 없는 주소가 홈을 가리킨다.
+      alternates: null,
     };
   }
 
