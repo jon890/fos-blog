@@ -1,5 +1,6 @@
 import { TOPICS, topicKeyOf, type TopicKey } from "@/lib/category-meta";
 import { formatDate } from "@/lib/date-utils";
+import { folderTitle, type FolderMetas } from "@/lib/folder-meta";
 import { folderHref, postHref } from "@/lib/path-utils";
 
 // 서비스와 본문 링크도 같은 주소를 만들어야 해서 구현은 lib 에 둔다.
@@ -11,6 +12,8 @@ export interface ArchivePost {
   title: string;
   /** 쓴 날짜. 한국 시간 기준 "2026-12-01" */
   date: string;
+  /** 폴더 화면에서 글이 든 하위 폴더의 이름. 그 폴더에 바로 든 글이면 빈 문자열이다. 없으면 목록이 주제 이름을 보인다 */
+  folder?: string;
 }
 
 interface FolderedPost {
@@ -32,6 +35,8 @@ export interface FolderLink {
 
 /** 폴더 화면의 하위 폴더 한 칸. 들어가기 전에 무엇이 들었는지 보인다. */
 export interface SubfolderLink extends FolderLink {
+  /** README 앞표지의 설명 */
+  description?: string;
   /** 그 안에 든 폴더의 이름 */
   folders: string[];
   /** 가장 최근에 쓴 글의 제목 */
@@ -50,6 +55,19 @@ export interface TopicLink extends FolderLink {
 
 export function toArchivePost(post: { path: string; title: string; createdAt: Date }): ArchivePost {
   return { path: post.path, title: post.title, date: formatDate(post.createdAt).replaceAll(".", "-") };
+}
+
+/** 폴더 화면의 글 한 줄. 주제가 모두 같으므로 글이 든 하위 폴더를 보인다. 다른 폴더에서 온 글은 주제 이름을 그대로 둔다. */
+export function toFolderPost(
+  post: { path: string; title: string; createdAt: Date },
+  folderPath: string,
+  metas: FolderMetas,
+): ArchivePost {
+  const row = toArchivePost(post);
+  if (!post.path.toLowerCase().startsWith(`${folderPath.toLowerCase()}/`)) return row;
+  const depth = folderPath.split("/").length;
+  const parts = post.path.split("/");
+  return { ...row, folder: parts.length > depth + 1 ? folderTitle(parts.slice(0, depth + 1).join("/"), metas) : "" };
 }
 
 /** 표에 없는 폴더를 모아 둔 자리. 주제 목록 화면이 이 id 로 구역을 만든다. */
@@ -144,24 +162,21 @@ function childFolderPaths(posts: FolderedPost[], folderPath: string): string[] {
   );
 }
 
-function folderName(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-/** 바로 아래 폴더 */
-export function listSubfolders(posts: DatedPost[], folderPath: string): SubfolderLink[] {
+/** 바로 아래 폴더를 글이 많은 순서로 돌려준다 */
+export function listSubfolders(posts: DatedPost[], folderPath: string, metas: FolderMetas): SubfolderLink[] {
   return childFolderPaths(posts, folderPath)
     .map((path) => {
       const inside = postsInFolder(posts, path);
       return {
-        name: folderName(path),
+        name: folderTitle(path, metas),
+        description: metas.get(path.toLowerCase())?.description,
         href: folderHref(path),
         count: inside.length,
         folders: childFolderPaths(posts, path)
-          .map(folderName)
+          .map((inner) => folderTitle(inner, metas))
           .sort((a, b) => a.localeCompare(b, "ko")),
         latestTitle: inside.reduce((latest, post) => (post.createdAt > latest.createdAt ? post : latest)).title,
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+    .sort(byCount);
 }

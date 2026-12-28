@@ -17,7 +17,10 @@ vi.mock("@/infra/db/repositories", () => ({
       getAllSeries: async () => mocks.series,
       getCrossCategoryPosts: async () => [],
     },
-    folder: { getFolderContents: async () => ({ folders: [], posts: [{}], readme: null }) },
+    folder: {
+      getFolderContents: async () => ({ folders: [], posts: [{}], readme: null }),
+      getReadmeMentionSources: async () => [],
+    },
     visit: {
       getPopularPostPathsTotal: async () => mocks.visits.length,
       getPopularPostPathsOffset: async ({ limit }: { limit: number }) => mocks.visits.slice(0, limit),

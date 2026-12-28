@@ -4,7 +4,7 @@ import { PAGES, SITE } from "@/lib/site";
 import { TOPICS } from "@/lib/category-meta";
 
 const repositories = vi.hoisted(() => ({
-  folder: { getFolderContents: vi.fn() },
+  folder: { getFolderContents: vi.fn(), getReadmeMentionSources: vi.fn(async () => []) },
   post: { getCrossCategoryPosts: vi.fn(), getPostsBySeries: vi.fn(), getAllPostsForList: vi.fn(async () => []), getContentsByPaths: vi.fn(async () => []) },
   glossary: { countTerms: vi.fn(async () => 1) },
 }));

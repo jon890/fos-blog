@@ -63,7 +63,7 @@ describe("달 제목과 한 줄 목록", () => {
   });
 
   it("한 줄 전체가 글로 가는 링크이고 날짜, 제목, 주제 이름을 보인다", () => {
-    render(<PostLine href="/posts/java/a.md" title="가비지 컬렉션" date={MONTH_EDGE} category="java" />);
+    render(<PostLine href="/posts/java/a.md" title="가비지 컬렉션" date={MONTH_EDGE} label="Java" />);
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("/posts/java/a.md");
     expect(link.textContent).toBe("1일가비지 컬렉션Java");
