@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getCategories: vi.fn(),
   getReadmeLengths: vi.fn(),
   getAllPostsForSitemap: vi.fn(),
+  countTerms: vi.fn(),
   unstableCache: vi.fn((callback: () => Promise<unknown>) => callback),
 }));
 
@@ -18,6 +19,7 @@ vi.mock("@/infra/db/repositories", () => ({
     category: { getCategories: mocks.getCategories },
     folder: { getReadmeLengths: mocks.getReadmeLengths },
     post: { getAllPostsForSitemap: mocks.getAllPostsForSitemap },
+    glossary: { countTerms: mocks.countTerms },
   })),
 }));
 
@@ -55,6 +57,7 @@ describe("sitemap", () => {
     mocks.getCategories.mockResolvedValue([]);
     mocks.getReadmeLengths.mockResolvedValue(new Map());
     mocks.getAllPostsForSitemap.mockResolvedValue([]);
+    mocks.countTerms.mockResolvedValue(1);
   });
 
   afterEach(() => {
@@ -131,6 +134,14 @@ describe("sitemap", () => {
     expect(result.every(({ url }) => !url.includes("/posts/"))).toBe(true);
   });
 
+  it("등록된 용어가 없으면 용어 사전만 뺀다", async () => {
+    const before = [...(await getEntries()).keys()];
+    mocks.countTerms.mockResolvedValue(0);
+
+    expect([...(await getEntries()).keys()]).toEqual(before.filter((path) => path !== "/glossary"));
+    expect(before).toContain("/glossary");
+  });
+
   it("두 임계에 미달하는 얇은 카테고리를 제외한다", async () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getAllPostsForSitemap.mockResolvedValue([
@@ -170,6 +181,7 @@ describe("sitemap", () => {
     ["카테고리", mocks.getCategories],
     ["폴더 README", mocks.getReadmeLengths],
     ["글", mocks.getAllPostsForSitemap],
+    ["용어 수", mocks.countTerms],
   ])(
     "%s 조회가 실패하면 글이 빠진 sitemap 을 돌려주지 않고 오류를 던진다",
     async (_name, query) => {

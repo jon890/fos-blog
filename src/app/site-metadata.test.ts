@@ -6,6 +6,7 @@ import { TOPICS } from "@/lib/category-meta";
 const repositories = vi.hoisted(() => ({
   folder: { getFolderContents: vi.fn() },
   post: { getCrossCategoryPosts: vi.fn(), getPostsBySeries: vi.fn(), getAllPostsForList: vi.fn(async () => []) },
+  glossary: { countTerms: vi.fn(async () => 1) },
 }));
 const feed = vi.hoisted(() => ({ getRecentForFeedLite: vi.fn(async () => []) }));
 
@@ -19,7 +20,7 @@ import { metadata as about } from "./(blog)/about/page";
 import { metadata as categories } from "./(blog)/categories/page";
 import { generateMetadata as categoryMetadata } from "./(blog)/category/[...path]/page";
 import { metadata as contact } from "./(blog)/contact/page";
-import { metadata as glossary } from "./(blog)/glossary/page";
+import { generateMetadata as glossaryMetadata } from "./(blog)/glossary/page";
 import { metadata as latest } from "./(blog)/posts/latest/page";
 import { metadata as popular } from "./(blog)/posts/popular/page";
 import { metadata as privacy } from "./(blog)/privacy/page";
@@ -28,17 +29,18 @@ import { GET as getRss } from "./rss.xml/route";
 
 const url = "https://blog.fosworld.co.kr";
 
-const pages: [string, Metadata, { title: string; description: string }, string][] = [
+const pages: [string, Metadata | (() => Promise<Metadata>), { title: string; description: string }, string][] = [
   ["주제 목록", categories, PAGES.topics, "/categories"],
   ["시리즈 목록", series, PAGES.series, "/series"],
-  ["용어 사전", glossary, PAGES.glossary, "/glossary"],
+  ["용어 사전", glossaryMetadata, PAGES.glossary, "/glossary"],
   ["소개", about, PAGES.about, "/about"],
   ["연락처", contact, PAGES.contact, "/contact"],
   ["개인정보처리방침", privacy, PAGES.privacy, "/privacy"],
 ];
 
 describe("화면별 메타데이터", () => {
-  it.each(pages)("%s 화면의 검색 결과와 공유 문구가 같고 주소는 그대로다", (_, metadata, copy, path) => {
+  it.each(pages)("%s 화면의 검색 결과와 공유 문구가 같고 주소는 그대로다", async (_, source, copy, path) => {
+    const metadata = typeof source === "function" ? await source() : source;
     expect(metadata.title).toBe(copy.title);
     expect(metadata.description).toBe(copy.description);
     expect(metadata.openGraph).toMatchObject({
@@ -47,6 +49,17 @@ describe("화면별 메타데이터", () => {
       url: `${url}${path}`,
     });
     expect(metadata.alternates?.canonical).toBe(`${url}${path}`);
+  });
+
+  it("용어 사전은 용어가 있으면 색인하고, 하나도 없으면 색인에서 뺀다", async () => {
+    expect((await glossaryMetadata()).robots).toBeUndefined();
+    repositories.glossary.countTerms.mockResolvedValueOnce(0);
+    expect((await glossaryMetadata()).robots).toEqual({ index: false, follow: true });
+  });
+
+  it("용어 수 조회가 실패하면 색인에서 빼지 않고 오류를 던진다", async () => {
+    repositories.glossary.countTerms.mockRejectedValueOnce(new Error("db down"));
+    await expect(glossaryMetadata()).rejects.toThrow("db down");
   });
 
   it("최신 글과 인기 글은 새 설명을 쓰고 색인에서 빠진 채로 있다", () => {

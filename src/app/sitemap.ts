@@ -74,12 +74,13 @@ function isIndexable({ content }: SitemapPost): boolean {
 async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.NEXT_PUBLIC_SITE_URL;
 
-  const { category, folder, post } = getRepositories();
+  const { category, folder, glossary, post } = getRepositories();
 
-  const [categories, readmeLengths, postsData] = await Promise.all([
+  const [categories, readmeLengths, postsData, glossaryTermCount] = await Promise.all([
     category.getCategories(),
     folder.getReadmeLengths(),
     post.getAllPostsForSitemap(),
+    glossary.countTerms(),
   ]);
 
   const latestPostDate = lastModifiedOf(latestDate(postsData));
@@ -98,11 +99,10 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/glossary`,
-      changeFrequency: "weekly",
-      priority: 0.5,
-    },
+    // 용어가 없는 화면은 noindex 다.
+    ...(glossaryTermCount > 0
+      ? [{ url: `${baseUrl}/glossary`, changeFrequency: "weekly" as const, priority: 0.5 }]
+      : []),
     {
       url: `${baseUrl}/about`,
       changeFrequency: "monthly",

@@ -52,12 +52,12 @@ DB 조회가 실패하면 빈 상태로 렌더링하지 않는다. 처리 기준
 
 - 본문 툴팁의 "용어집에서 보기"
 - 꼬리(`SiteFooter`)의 "용어 사전" 링크
-- sitemap의 정적 `/glossary` 항목
+- sitemap의 `/glossary` 항목. 용어가 있을 때만 넣는다
 - Header에는 추가하지 않는다.
 
 ## Empty States
 
-- 용어 0개: 아직 등록된 용어가 없다는 안내를 표시한다.
+- 용어 0개: 아직 등록된 용어가 없다는 안내를 표시한다. 읽을 내용이 없는 화면이므로 `robots: { index: false, follow: true }`로 색인에서 빼고 sitemap에서도 뺀다. 용어가 등록되면 다시 색인한다.
 - 검색 결과 0개: 검색어에 맞는 용어가 없다는 안내를 표시한다.
 
 ## Scope Exclusions
