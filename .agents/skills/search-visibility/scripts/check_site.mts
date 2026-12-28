@@ -100,7 +100,8 @@ export function bodyText(html: string): string {
     .trim();
 }
 
-export function readPage(url: string, status: number, location: string | null, html: string): Page {
+/** robotsHeader 는 응답의 `X-Robots-Tag` 다. 메타 태그가 없어도 이 헤더만으로 색인이 막힌다. */
+export function readPage(url: string, status: number, location: string | null, html: string, robotsHeader = ""): Page {
   const canonical = (html.match(/<link\b[^>]*>/gi) ?? []).find((link) => attribute(link, "rel") === "canonical");
   const jsonLd = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].flatMap(([, text]) => {
     try {
@@ -117,7 +118,7 @@ export function readPage(url: string, status: number, location: string | null, h
     title: decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? "").trim(),
     description: (metaContent(html, "description") ?? "").trim(),
     canonical: canonical ? attribute(canonical, "href") : null,
-    noindex: /noindex/i.test(metaContent(html, "robots") ?? ""),
+    noindex: /\b(noindex|none)\b/i.test(`${metaContent(html, "robots") ?? ""} ${robotsHeader}`),
     h1Count: (html.match(/<h1\b/gi) ?? []).length,
     bodyChars: bodyText(html).length,
     jsonLd,
@@ -176,13 +177,27 @@ export function duplicateProblems(pages: Page[]): Problem[] {
   });
 }
 
+/** robots.txt 가 검색 봇에게 막은 주소. 색인해 달라는 주소와 화면을 그리는 파일을 넘긴다. */
+export function blockedProblems(robots: string, urls: string[]): Problem[] {
+  return urls.flatMap((url) => {
+    const { pathname, search } = new URL(url);
+    const blocked = SEARCH_BOTS.filter((bot) => !isAllowed(robots, bot, `${pathname}${search}`));
+    return blocked.length > 0 ? [{ check: "robots", url, why: `robots.txt 가 막는다: ${blocked.join(", ")}` }] : [];
+  });
+}
+
 async function get(url: string, userAgent = "Mozilla/5.0 (compatible; search-visibility-check)") {
   const response = await fetch(url, {
     redirect: "manual",
     headers: { "user-agent": userAgent, accept: "text/html,*/*" },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  return { status: response.status, location: response.headers.get("location"), text: await response.text() };
+  return {
+    status: response.status,
+    location: response.headers.get("location"),
+    robotsHeader: response.headers.get("x-robots-tag") ?? "",
+    text: await response.text(),
+  };
 }
 
 async function eachLimited<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[]> {
@@ -227,11 +242,6 @@ async function main(): Promise<number> {
     console.error(`robots.txt ${robots.status}, sitemap.xml ${sitemap.status}. 사이트를 읽지 못했다.`);
     return 2;
   }
-  for (const bot of SEARCH_BOTS) {
-    for (const path of ["/", "/posts/a.md", "/_next/static/a.js"]) {
-      if (!isAllowed(robots.text, bot, path)) problems.push({ check: "robots", url: `${site}${path}`, why: `${bot} 이 읽지 못한다` });
-    }
-  }
   if (!/^\s*sitemap\s*:/im.test(robots.text)) problems.push({ check: "robots", url: `${site}/robots.txt`, why: "sitemap 주소가 없다" });
 
   const urls = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => decode(url.trim()));
@@ -239,10 +249,11 @@ async function main(): Promise<number> {
     console.error("sitemap.xml 에 주소가 없다.");
     return 2;
   }
+  problems.push(...blockedProblems(robots.text, [`${site}/_next/static/a.js`, ...urls]));
   const targets = values.limit ? urls.slice(0, Number(values.limit)) : urls;
   const pages = await eachLimited(targets, async (url) => {
-    const { status, location, text } = await get(url);
-    return readPage(url, status, location, text);
+    const { status, location, text, robotsHeader } = await get(url);
+    return readPage(url, status, location, text, robotsHeader);
   });
   problems.push(...pages.flatMap(pageProblems), ...duplicateProblems(pages));
 

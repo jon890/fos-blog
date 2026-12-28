@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bodyText, duplicateProblems, isAllowed, pageProblems, readPage } from "./check_site.mts";
+import { blockedProblems, bodyText, duplicateProblems, isAllowed, pageProblems, readPage } from "./check_site.mts";
 
 const SITE = "https://blog.example.com";
 const ARTICLE = {
@@ -42,6 +42,14 @@ describe("robots.txt 읽기", () => {
   });
 });
 
+it("sitemap 에 있는 글 하나만 막아도 막힌 봇과 함께 알린다", () => {
+  const robots = "User-agent: *\nDisallow: /posts/blocked.md\n\nUser-agent: Yeti\nAllow: /\n";
+  const found = blockedProblems(robots, [`${SITE}/posts/a.md`, `${SITE}/posts/blocked.md`]);
+  expect(found.map(({ url }) => url)).toEqual([`${SITE}/posts/blocked.md`]);
+  expect(found[0].why).toContain("Googlebot");
+  expect(found[0].why).not.toContain("Yeti");
+});
+
 describe("화면 하나의 문제", () => {
   it("문제가 없는 글은 아무것도 알리지 않는다", () => {
     expect(checksOf(html())).toEqual([]);
@@ -49,6 +57,11 @@ describe("화면 하나의 문제", () => {
 
   it("sitemap 에 있는데 색인을 막은 화면을 알린다", () => {
     expect(checksOf(html({ head: '<meta name="robots" content="noindex, follow"/>' }))).toEqual(["noindex"]);
+  });
+
+  it("메타 태그가 없어도 응답 헤더가 색인을 막으면 알린다", () => {
+    const page = readPage(`${SITE}/posts/a.md`, 200, null, html(), "noindex, nofollow");
+    expect(pageProblems(page).map(({ check }) => check)).toEqual(["noindex"]);
   });
 
   it("열리지 않는 주소는 응답 코드만 알리고 본문을 따지지 않는다", () => {
