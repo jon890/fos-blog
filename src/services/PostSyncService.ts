@@ -186,14 +186,14 @@ export function resolveFrontMatterMeta(
 }
 
 /**
- * 두 원문에서 frontmatter 의 `description` 과 `index` 말고 달라진 것이 없는지 본다. 내용이 같아도 true 다.
+ * 두 원문에서 frontmatter 의 `description`, `index`, `thumbnail` 말고 달라진 것이 없는지 본다. 내용이 같아도 true 다.
  * 파서가 frontmatter 뒤의 빈 줄을 버리므로, frontmatter 가 없는 원문도 앞머리의 빈 줄을 빼고 비교한다.
  */
-function isSameExceptSearchFields(before: string, after: string): boolean {
+function isSameArticle(before: string, after: string): boolean {
   const [previous, next] = [before, after].map((markdown) => {
     const { frontMatter, content } = parseFrontMatter(markdown);
     return {
-      frontMatter: { ...frontMatter, description: undefined, index: undefined },
+      frontMatter: { ...frontMatter, description: undefined, index: undefined, thumbnail: undefined },
       body: content.replace(/^\s*\n/, ""),
     };
   });
@@ -549,14 +549,14 @@ export class PostSyncService {
     const moved =
       previous && (previous.isActive || !existing?.isActive) ? previous : null;
 
-    // 요약이나 색인 여부만 고친 글과 그대로 옮긴 글이 방금 고친 글로 보이지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
+    // 요약, 색인 여부, 대표 이미지만 고친 글과 그대로 옮긴 글이 방금 고친 글로 보이지 않게 한다. 내용이 같을 때도 지켜야 실패한 동기화를 다시 돌려도 날짜가 남는다.
     // 새 경로의 글이 활성이면 앞 동기화가 이미 옮긴 것이라 그 글과, 아니면 옛 경로의 글과 비교한다.
     // 저장된 이미지 주소에는 저장할 때의 경로가 들어 있어, 새 원문도 그 경로로 바꿔 비교한다.
     const stored = existing?.isActive ? existing : (moved ?? existing);
     const keptUpdatedAt =
       stored &&
       stored.content !== null &&
-      isSameExceptSearchFields(
+      isSameArticle(
         stored.content,
         rewriteImagePaths(fileData.content, stored.path),
       )
