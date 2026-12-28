@@ -66,6 +66,8 @@
 
   /* 바깥 여백과 본문 최대 폭. ui/wrap.tsx 가 쓴다. */
   --pad: 64px;
+  /* 스크롤한 뒤 화면 위에 남는 머리의 높이. 붙는 목차와 제목의 이동 자리도 이 값만큼 비운다 */
+  --stuck-head: 56px;
   --max: 1200px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -133,22 +135,48 @@
 
 /* 머리는 줄 위에 놓이는 모양이 기본이다.
  * 화면이 색 바탕으로 시작하면(ui/field-section.tsx) 그 위에 겹치고 흰 글자가 된다. */
-.site:has([data-head="over"]) .site-head {
+.site:has([data-head="over"]) .site-head-slot {
   position: absolute;
   inset: 0 0 auto;
   z-index: 5;
+}
+.site:has([data-head="over"]) .site-head:not([data-stuck]) {
   border-bottom-color: transparent;
   color: var(--color-on-field);
+}
+
+/* 스크롤해서 머리가 지나가면 낮은 막대로 화면 위에 남는다. 떠 있는 목차 단추(z-40)와 창(z-50) 아래에 둔다.
+ * 색 바탕 화면의 상자(z-index: 5)는 본문 위에 겹치는 층을 만들므로, 붙은 동안에는 상자도 함께 올린다. */
+.site-head[data-stuck] {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: var(--stuck-head);
+  background: var(--color-bg);
+  animation: stuck-head-in 160ms ease-out;
+}
+.site .site-head-slot:has([data-stuck]) {
+  z-index: 30;
+}
+@keyframes stuck-head-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-head[data-stuck] {
+    animation: none;
+  }
 }
 
 /* 포커스 색. 코발트 위에서는 amber, 주제 색 위에서는 흰색이다.
  * 밝은 주제 색(java, architecture, javascript) 위의 amber 는 3:1 에 못 미친다. */
 [data-head="over"],
-.site:has([data-head="over"]) .site-head {
+.site:has([data-head="over"]) .site-head:not([data-stuck]) {
   --color-focus: var(--color-amber);
 }
 [data-head="over"][data-ground="topic"],
-.site:has([data-ground="topic"]) .site-head {
+.site:has([data-ground="topic"]) .site-head:not([data-stuck]) {
   --color-focus: var(--color-on-field);
 }
 

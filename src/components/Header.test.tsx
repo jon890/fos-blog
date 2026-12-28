@@ -42,6 +42,22 @@ describe("머리", () => {
     expect(document.querySelector("nav [aria-current]")).toBeNull();
   });
 
+  it("글을 내려 읽으면 머리가 화면 위에 남고, 맨 위로 돌아오면 원래 자리로 간다", () => {
+    render(<Header />);
+    const head = screen.getByRole("banner");
+    Object.defineProperty(head.parentElement, "offsetHeight", { value: 84 });
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      fireEvent.scroll(window);
+      return head.hasAttribute("data-stuck");
+    };
+    expect(scrollTo(80)).toBe(false);
+    expect(scrollTo(85)).toBe(true);
+    // 다시 올라가는 동안에는 남아 있어야 홈 링크를 누를 수 있다
+    expect(scrollTo(40)).toBe(true);
+    expect(scrollTo(0)).toBe(false);
+  });
+
   it("찾기를 누르면 검색 창이 열린다", async () => {
     render(<Header />);
     expect(searchInput()).toBeNull();

@@ -165,7 +165,7 @@ export function GlossaryIndex({ items }: GlossaryIndexProps) {
         </Notice>
       ) : (
         <div className="mt-10 grid grid-cols-[220px_minmax(0,1fr)] gap-x-[72px] gap-y-8 narrow:grid-cols-[minmax(0,1fr)]">
-          <div className="sticky top-8 self-start narrow:static">
+          <div className="sticky top-[calc(var(--stuck-head)+24px)] self-start narrow:static">
             {indexTargets.length > 0 ? (
               <nav aria-label="용어 색인">
                 <ul className="flex flex-wrap gap-1">
@@ -205,7 +205,7 @@ function GlossaryEntry({ item }: { item: GlossaryIndexItem }) {
       <h2
         id={metadata.id}
         tabIndex={-1}
-        className="scroll-mt-8 text-[27px] leading-[1.4] phone:text-[24px]"
+        className="scroll-mt-[calc(var(--stuck-head)+24px)] text-[27px] leading-[1.4] phone:text-[24px]"
       >
         {metadata.term}
       </h2>
