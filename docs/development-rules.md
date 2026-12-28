@@ -106,6 +106,13 @@ DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 �
   저장된 원문을 읽지 못하면 넣는다. RSS, 글 목록, 카테고리의 날짜와 글 수에는 그대로 포함한다.
 - 글의 `updated_at`을 정하는 규칙은 [글 날짜](./features/content-sync/design.md#글-날짜)에 있다.
 
+## 크롤링 허용 범위
+
+[robots.txt](../src/app/robots.ts)는 `/api/`만 막는다.
+
+- 공유 이미지가 있는 `/api/og/`는 연다. 막으면 검색 결과와 공유 화면에 이미지가 나오지 않을 수 있다.
+- `/_next/`를 막지 않는다. 화면의 CSS와 JS, 줄인 이미지가 여기에 있어, 막으면 검색엔진이 화면을 방문자와 다르게 본다.
+
 ## 대표 주소
 
 블로그의 대표 주소는 `https://blog.fosworld.co.kr` 하나다.
