@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { env } from "@/env";
 import { OG_WIDTH, OG_HEIGHT } from "@/lib/og";
-import { AUTHOR, SITE } from "@/lib/site";
+import { AUTHOR, OPEN_GRAPH_COMMON, SITE } from "@/lib/site";
 import { Header } from "@/components/Header";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -40,10 +40,9 @@ export const metadata: Metadata = {
     telephone: false,
   },
   openGraph: {
+    ...OPEN_GRAPH_COMMON,
     type: "website",
-    locale: "ko_KR",
     url: siteUrl,
-    siteName: SITE.name,
     title: SITE.title,
     description: SITE.description,
     images: [
@@ -75,6 +74,9 @@ export const metadata: Metadata = {
   },
   verification: {
     google: env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    ...(env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION && {
+      other: { "naver-site-verification": env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION },
+    }),
   },
   alternates: {
     canonical: siteUrl,

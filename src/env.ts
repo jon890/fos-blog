@@ -33,6 +33,7 @@ export const env = createEnv({
     // 선택
     NEXT_PUBLIC_GOOGLE_ADSENSE_ID: z.string().optional(),
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: z.string().optional(),
+    NEXT_PUBLIC_NAVER_SITE_VERIFICATION: z.string().optional(),
   },
   runtimeEnv: {
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
@@ -54,6 +55,8 @@ export const env = createEnv({
     NEXT_PUBLIC_GOOGLE_ADSENSE_ID: process.env.NEXT_PUBLIC_GOOGLE_ADSENSE_ID,
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION:
       process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    NEXT_PUBLIC_NAVER_SITE_VERIFICATION:
+      process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
   emptyStringAsUndefined: true,

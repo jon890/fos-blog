@@ -18,6 +18,14 @@ describe("본문 끝", () => {
     expect(hrefOf("#c#")).toBe("/tag/c%23");
   });
 
+  it("태그 링크는 표기와 관계없이 소문자 주소로 잇고, 대소문자만 다른 태그는 하나만 보인다", () => {
+    render(<ArticleFooter categories={["java"]} tags={["Spring", "spring"]} />);
+
+    expect(screen.getAllByRole("link", { name: /spring/i }).map((link) => link.getAttribute("href"))).toEqual([
+      "/tag/spring",
+    ]);
+  });
+
   it("시리즈의 이전 글과 다음 글로 잇는다", () => {
     render(
       <ArticleFooter

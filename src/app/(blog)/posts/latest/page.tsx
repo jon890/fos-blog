@@ -1,6 +1,7 @@
 import { listTopics, toArchivePost } from "@/components/lists/archive";
 import { ListHeading } from "@/components/lists/ListHeading";
 import { PostArchive } from "@/components/lists/PostArchive";
+import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { PAGES } from "@/lib/site";
@@ -11,6 +12,7 @@ export const metadata = {
   title: PAGES.latest.title,
   description: PAGES.latest.description,
   robots: { index: false, follow: true },
+  alternates: { canonical: `${env.NEXT_PUBLIC_SITE_URL}/posts/latest` },
 };
 
 export default async function PostsLatestPage() {

@@ -36,8 +36,8 @@
 ## 메타데이터와 갱신
 
 - title과 description은 화면의 제목과 같은 규칙으로 고른다.
-- 내용이 전혀 없는 폴더: `robots: { index: false, follow: false }`
-- 내용이 있지만 얇은 폴더: `robots: { index: false, follow: true }`. 기준은 [얇은 카테고리](#얇은-카테고리)에 있다.
+- 내용이 전혀 없는 폴더: `robots: { index: false, follow: false }`. canonical도 내지 않는다.
+- 내용이 있지만 얇거나 색인하는 글이 하나도 없는 폴더: `robots: { index: false, follow: true }`. 기준은 [얇은 카테고리](#얇은-카테고리)에 있다.
 - `BreadcrumbJsonLd`로 홈부터 이 폴더까지의 경로를 넣는다.
 - `revalidate = 60`을 사용한다. `generateStaticParams`는 빈 목록을 반환하며, 처음 요청할 때 렌더링하고 결과를 캐시한다.
 
@@ -56,7 +56,8 @@
 원래 표기는 글 경로에서 찾으므로, 글이 없고 `README`만 있는 폴더는 주소의 표기가 그대로 보인다.
 
 글 URL은 저장소의 표기를 유지한다. 소문자로 바꾸면 이미 색인된 글의 주소가 한꺼번에 바뀐다.
-`/tag/[name]`과 `/series/[name]`의 canonical은 요청한 이름을 그대로 쓴다. 이 페이지들을 sitemap에 넣게 되면 대표 표기를 함께 정한다.
+`/tag/[name]`의 canonical은 [소문자 주소](./tag.md#메타데이터와-갱신)다.
+`/series/[name]`의 canonical은 요청한 이름을 그대로 쓴다. 시리즈를 sitemap에 넣게 되면 대표 표기를 함께 정한다.
 
 ### 얇은 카테고리
 
@@ -64,6 +65,9 @@
 검색엔진은 사이트 단위로도 품질을 평가하므로, 내용이 얇은 페이지가 많으면 사이트 전체가 낮게 평가될 수 있다.
 
 - 본문 길이는 `README` 길이에 거의 비례하므로 `README` 크기로 판정한다. 기준값은 [category-index-policy.ts](../../src/lib/category-index-policy.ts)에 있다. 직속 글이 많으면 목록 자체에 탐색 가치가 있다고 보고 색인한다. 다른 폴더의 글은 직속 글로 세지 않는다.
+- 화면이 보여 주는 글이 모두 `index: false`면 `README`와 글 수가 기준을 넘어도 색인하지 않는다. 검색으로 들어온 사람에게 보여 줄 글이 없다.
+  하위 폴더의 글이나 다른 폴더에서 온 글 가운데 색인하는 글이 하나라도 있으면 위의 기준을 따른다. 글이 없고 `README`만 있는 폴더도 색인하지 않는다.
+- 화면과 sitemap은 `isCategoryIndexable` 하나로 정한다. 기준이 다르면 noindex인 주소가 sitemap에 들어간다.
 - sitemap에서만 빼면 크롤러가 내부 링크로 찾아와 색인할 수 있어 `robots`도 함께 지정한다.
 - `follow`는 켜 두어 크롤러가 이 페이지의 링크로 글까지 찾아가게 한다.
 - 화면은 그대로 보여준다. `README`를 채우면 동기화 뒤 다시 색인 대상이 된다. 기준을 맞추려고 내용 없는 글로 채우지 않는다.

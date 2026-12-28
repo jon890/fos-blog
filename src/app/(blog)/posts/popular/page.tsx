@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { getRepositories } from "@/infra/db/repositories";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
@@ -15,6 +16,7 @@ export const metadata = {
   title: PAGES.popular.title,
   description: PAGES.popular.description,
   robots: { index: false, follow: true },
+  alternates: { canonical: `${env.NEXT_PUBLIC_SITE_URL}/posts/popular` },
 };
 
 export default async function PostsPopularPage() {

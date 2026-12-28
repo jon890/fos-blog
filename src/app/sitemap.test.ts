@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getCategories: vi.fn(),
   getReadmeLengths: vi.fn(),
   getAllPostsForSitemap: vi.fn(),
+  countTerms: vi.fn(),
   unstableCache: vi.fn((callback: () => Promise<unknown>) => callback),
 }));
 
@@ -18,6 +19,7 @@ vi.mock("@/infra/db/repositories", () => ({
     category: { getCategories: mocks.getCategories },
     folder: { getReadmeLengths: mocks.getReadmeLengths },
     post: { getAllPostsForSitemap: mocks.getAllPostsForSitemap },
+    glossary: { countTerms: mocks.countTerms },
   })),
 }));
 
@@ -55,6 +57,7 @@ describe("sitemap", () => {
     mocks.getCategories.mockResolvedValue([]);
     mocks.getReadmeLengths.mockResolvedValue(new Map());
     mocks.getAllPostsForSitemap.mockResolvedValue([]);
+    mocks.countTerms.mockResolvedValue(1);
   });
 
   afterEach(() => {
@@ -131,6 +134,14 @@ describe("sitemap", () => {
     expect(result.every(({ url }) => !url.includes("/posts/"))).toBe(true);
   });
 
+  it("등록된 용어가 없으면 용어 사전만 뺀다", async () => {
+    const before = [...(await getEntries()).keys()];
+    mocks.countTerms.mockResolvedValue(0);
+
+    expect([...(await getEntries()).keys()]).toEqual(before.filter((path) => path !== "/glossary"));
+    expect(before).toContain("/glossary");
+  });
+
   it("두 임계에 미달하는 얇은 카테고리를 제외한다", async () => {
     mocks.getCategories.mockResolvedValue([{ slug: "AI" }]);
     mocks.getAllPostsForSitemap.mockResolvedValue([
@@ -170,6 +181,7 @@ describe("sitemap", () => {
     ["카테고리", mocks.getCategories],
     ["폴더 README", mocks.getReadmeLengths],
     ["글", mocks.getAllPostsForSitemap],
+    ["용어 수", mocks.countTerms],
   ])(
     "%s 조회가 실패하면 글이 빠진 sitemap 을 돌려주지 않고 오류를 던진다",
     async (_name, query) => {
@@ -295,8 +307,6 @@ describe("sitemap", () => {
         "/",
         "/categories",
         ...datelessPages,
-        "/category/ai",
-        "/category/java",
       ]);
       for (const page of entries.values()) expect(page).not.toHaveProperty("lastModified");
     });
@@ -324,6 +334,20 @@ describe("sitemap", () => {
       mocks.getAllPostsForSitemap.mockResolvedValue([makePost("AI/a.md", { content })]);
 
       expect((await getEntries()).has("/posts/AI/a.md")).toBe(true);
+    });
+
+    it("보이는 글이 모두 색인에서 빠진 카테고리는 README 가 길어도 빼고, 다른 폴더의 색인하는 글을 보이면 남긴다", async () => {
+      mocks.getCategories.mockResolvedValue([{ slug: "AI" }, { slug: "java" }]);
+      mocks.getReadmeLengths.mockResolvedValue(new Map(["ai", "java", "database"].map((path) => [path, 800])));
+      mocks.getAllPostsForSitemap.mockResolvedValue([
+        makePost("AI/hidden.md", { content: hidden }),
+        makePost("java/hidden.md", { content: hidden }),
+        makePost("database/shown.md", { categories: ["database", "Java"] }),
+      ]);
+
+      const paths = [...(await getEntries()).keys()].filter((path) => path.startsWith("/category/"));
+
+      expect(paths.sort()).toEqual(["/category/database", "/category/java"]);
     });
 
     it("카테고리 화면에는 나오므로 카테고리의 주소와 날짜에는 넣는다", async () => {

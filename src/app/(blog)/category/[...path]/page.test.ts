@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getFolderContents: vi.fn(),
   getCrossCategoryPosts: vi.fn(),
   getAllPostsForList: vi.fn(),
+  getContentsByPaths: vi.fn(),
 }));
 
 vi.mock("react", async (importOriginal) => ({
@@ -19,6 +20,7 @@ vi.mock("@/infra/db/repositories", () => ({
     post: {
       getCrossCategoryPosts: mocks.getCrossCategoryPosts,
       getAllPostsForList: mocks.getAllPostsForList,
+      getContentsByPaths: mocks.getContentsByPaths,
     },
   })),
 }));
@@ -31,11 +33,6 @@ vi.mock("@/lib/logger", () => ({
   default: {
     child: vi.fn().mockReturnValue({ warn: vi.fn() }),
   },
-}));
-
-vi.mock("@/lib/markdown", () => ({
-  parseFrontMatter: vi.fn(),
-  stripLeadingH1: vi.fn(),
 }));
 
 vi.mock("@/services", () => ({
@@ -71,12 +68,14 @@ describe("category generateMetadata", () => {
     });
     mocks.getCrossCategoryPosts.mockResolvedValue([]);
     mocks.getAllPostsForList.mockResolvedValue([]);
+    mocks.getContentsByPaths.mockResolvedValue(["본문이다."]);
   });
 
-  it("내용이 전혀 없으면 기존 noindex·nofollow를 유지한다", async () => {
+  it("내용이 전혀 없으면 noindex, nofollow 를 유지하고 canonical 을 내지 않는다", async () => {
     const metadata = await generateMetadata({ params });
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates).toBeNull();
   });
 
   it("교차 글만 있는 얇은 카테고리는 noindex·follow를 반환한다", async () => {
@@ -113,6 +112,29 @@ describe("category generateMetadata", () => {
 
     expect(metadata.robots).toBeUndefined();
   });
+
+  it("보이는 글이 모두 색인에서 빠졌으면 README 가 길어도 noindex, follow 를 반환한다", async () => {
+    const createdAt = new Date("2026-01-01");
+    mocks.getFolderContents.mockResolvedValue({ folders: [], posts: [directPost], readme: "a".repeat(800) });
+    mocks.getAllPostsForList.mockResolvedValue([
+      { title: "하위", path: "ai/RAG/a.md", category: "ai", categories: ["ai"], createdAt },
+      { title: "교차", path: "java/b.md", category: "java", categories: ["java", "AI"], createdAt },
+      { title: "다른 폴더", path: "java/c.md", category: "java", categories: ["java"], createdAt },
+    ]);
+    mocks.getContentsByPaths.mockResolvedValue(["---\nindex: false\n---\n\n본문이다."]);
+
+    const metadata = await generateMetadata({ params });
+
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    expect(mocks.getContentsByPaths).toHaveBeenCalledWith(["ai/RAG/a.md", "java/b.md"]);
+  });
+
+  it("글 원문 조회가 실패하면 색인에서 빼지 않고 오류를 던진다", async () => {
+    mocks.getFolderContents.mockResolvedValue({ folders: [], posts: [directPost], readme: null });
+    mocks.getContentsByPaths.mockRejectedValue(new Error("db down"));
+
+    await expect(generateMetadata({ params })).rejects.toThrow("db down");
+  });
 });
 
 describe("소문자 주소로 연 폴더", () => {
@@ -125,6 +147,7 @@ describe("소문자 주소로 연 폴더", () => {
     mocks.getAllPostsForList.mockResolvedValue([
       { title: "글", path: "AI/RAG/a.md", category: "AI", categories: ["AI"], createdAt: new Date("2026-01-01") },
     ]);
+    mocks.getContentsByPaths.mockResolvedValue(["본문이다."]);
   });
 
   it("canonical 은 소문자로 두고 제목과 설명은 글 경로의 표기로 보인다", async () => {

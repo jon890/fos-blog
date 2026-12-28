@@ -42,7 +42,7 @@ import { GET as rssRoute } from "@/app/rss.xml/route";
 import AboutPage from "./about/page";
 import CategoriesPage from "./categories/page";
 import { generateStaticParams as categoryStaticParams } from "./category/[...path]/page";
-import GlossaryPage from "./glossary/page";
+import GlossaryPage, { generateMetadata as glossaryMetadata } from "./glossary/page";
 import HomePage from "./page";
 import { generateStaticParams as postStaticParams } from "./posts/[...slug]/page";
 import PostsLatestPage from "./posts/latest/page";
@@ -93,6 +93,12 @@ describe("DB 없이 이미지를 빌드할 때의 공개 화면", () => {
 
   it.each(screens)("%s: DB 를 조회하지 않아 빌드가 실패하지 않는다", async (_name, render) => {
     await render();
+
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it("용어 사전의 메타데이터도 DB 를 조회하지 않는다", async () => {
+    await glossaryMetadata();
 
     expect(mocks.query).not.toHaveBeenCalled();
   });

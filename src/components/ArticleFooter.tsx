@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTopic, topicKeyOf } from "@/lib/category-meta";
+import { tagHref } from "@/lib/path-utils";
 import { cn } from "@/lib/utils";
 import { folderHref, postHref } from "./lists/archive";
 
@@ -78,7 +79,11 @@ export function ArticleFooter({ categories, tags = [], prevInSeries, nextInSerie
             href: folderHref(category),
           }))}
         />
-        <LinkRow label="태그" links={tags.map((tag) => ({ text: `#${tag}`, href: `/tag/${encodeURIComponent(tag)}` }))} />
+        <LinkRow
+          label="태그"
+          // 대소문자만 다른 태그는 주소가 같으므로 하나만 보인다.
+          links={[...new Map(tags.map((tag) => [tagHref(tag), tag]))].map(([href, tag]) => ({ text: `#${tag}`, href }))}
+        />
       </dl>
     </footer>
   );

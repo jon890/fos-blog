@@ -226,6 +226,11 @@ export function isPostIndexable(frontMatter: FrontMatter): boolean {
   return frontMatter.index !== false;
 }
 
+/** 저장된 원문으로 판정한다. 원문이 없으면 넣는 것으로 본다. */
+export function isContentIndexable(content: string | null): boolean {
+  return content === null || isPostIndexable(parseFrontMatter(content).frontMatter);
+}
+
 // Extract title from markdown content
 export function extractTitle(
   content: string,

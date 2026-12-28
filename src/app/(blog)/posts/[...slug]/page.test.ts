@@ -2,19 +2,22 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MissingPage } from "@/app/missing-page";
+import { ArticleJsonLd } from "@/components/JsonLd";
 import { VisitReporter } from "@/components/VisitReporter";
+import { SITE } from "@/lib/site";
 
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
 }));
 
-/** 화면이 돌려준 맨 바깥 조각에서 방문을 알리는 컴포넌트가 받은 주소를 찾는다. */
-function findReportedPathname(page: ReactElement<{ children?: ReactNode }>): string | undefined {
-  const reporter = Children.toArray(page.props.children).find(
-    (child): child is ReactElement<{ pathname: string }> => isValidElement(child) && child.type === VisitReporter,
-  );
-  return reporter?.props.pathname;
+/** 화면이 돌려준 맨 바깥 조각에서 컴포넌트가 받은 값을 찾는다. */
+function findProps<P>(page: ReactElement<{ children?: ReactNode }>, component: (props: P) => ReactNode): P | undefined {
+  return Children.toArray(page.props.children).find(
+    (child): child is ReactElement<P> => isValidElement(child) && child.type === component,
+  )?.props;
 }
+
+const findReportedPathname = (page: ReactElement<{ children?: ReactNode }>) => findProps(page, VisitReporter)?.pathname;
 
 // vitest node 환경에서 server-only 가드 우회
 vi.mock("server-only", () => ({}));
@@ -38,6 +41,10 @@ vi.mock("@/lib/logger", () => ({
   default: { child: vi.fn().mockReturnValue({ warn: vi.fn(), error: vi.fn() }) },
 }));
 
+vi.mock("@/lib/moved-posts.json", () => ({
+  default: { "ai/옛 글.md": "AI/RAG/새 글.md", "java/a.md": "java/b.md" },
+}));
+
 // 테스트 안에서 불러오면 모듈을 읽는 시간이 테스트 제한 시간에 포함된다.
 import PostPage, { generateMetadata } from "./page";
 
@@ -48,12 +55,13 @@ describe("글 상세 generateMetadata", () => {
     vi.clearAllMocks();
   });
 
-  it("글이 없으면 색인을 막는다", async () => {
+  it("글이 없으면 색인을 막고 canonical 을 내지 않는다", async () => {
     mocks.getPost.mockResolvedValue(null);
 
     const metadata = await generateMetadata(params(["없는글.md"]));
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates).toBeNull();
   });
 
   // 조회 실패는 "없는 글"과 다르게 다뤄야 한다.
@@ -76,6 +84,17 @@ describe("글 상세 generateMetadata", () => {
     const metadata = await generateMetadata(params(["정상글.md"]));
 
     expect(metadata.robots).toBeUndefined();
+  });
+
+  it("공유 미리보기에 글 정보와 함께 사이트 이름과 언어를 넣는다", async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { title: "제목", createdAt: null, updatedAt: null, thumbnailUrl: null },
+    });
+
+    const metadata = await generateMetadata(params(["정상글.md"]));
+
+    expect(metadata.openGraph).toMatchObject({ type: "article", title: "제목", siteName: SITE.name, locale: "ko_KR" });
   });
 
   // frontmatter 로 색인을 끈 글은 follow 를 유지해야 한다. 크롤러가 글 안의 링크를 따라가는 길은 막지 않는다.
@@ -107,6 +126,60 @@ describe("글 상세 페이지의 없는 글과 조회 실패", () => {
     mocks.getPost.mockRejectedValue(new Error("db down"));
 
     await expect(PostPage(params(["살아있는글.md"]))).rejects.toThrow("db down");
+  });
+});
+
+describe("글의 공유 이미지", () => {
+  it.each([
+    ["대표 그림이 없으면 제목으로 그린 이미지", null, `https://example.com/api/og/posts/AI/${encodeURIComponent("한글.md")}`],
+    ["대표 그림이 있으면 그 그림", "https://example.com/thumb.jpg", "https://example.com/thumb.jpg"],
+  ])("%s를 공유 미리보기와 구조화 데이터에 똑같이 넣는다", async (_name, thumbnailUrl, expected) => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "AI/한글.md", title: "제목", category: "AI", thumbnailUrl, createdAt: null, updatedAt: null },
+    });
+    const slug = ["AI", encodeURIComponent("한글.md")];
+
+    const metadata = await generateMetadata(params(slug));
+    const page = await PostPage(params(slug));
+
+    expect(metadata.openGraph).toMatchObject({ images: [{ url: expected }] });
+    expect(findProps(page, ArticleJsonLd)?.imageUrl).toBe(expected);
+  });
+});
+
+describe("옮긴 글의 옛 주소", () => {
+  const newUrl = `/posts/AI/RAG/${encodeURIComponent("새 글.md")}`;
+  // Next 는 이동을 이 모양의 digest 로 알린다. 308 이 영구 이동이다.
+  const redirectTo = (url: string) => ({ digest: `NEXT_REDIRECT;replace;${url};308;` });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["인코딩된 한글 주소", ["AI", encodeURIComponent("옛 글.md")]],
+    ["대소문자가 다른 주소", ["ai", encodeURIComponent("옛 글.MD")]],
+  ])("%s로 열면 지금 주소로 영구 이동한다", async (_name, slug) => {
+    mocks.getPost.mockResolvedValue(null);
+
+    await expect(PostPage(params(slug))).rejects.toMatchObject(redirectTo(newUrl));
+  });
+
+  it("옛 주소에 글이 있으면 이동하지 않고 그 글을 보인다", async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "java/a.md", title: "제목", category: "java", createdAt: null, updatedAt: null },
+    });
+
+    expect(findReportedPathname(await PostPage(params(["java", "a.md"])))).toBe("/posts/java/a.md");
+  });
+
+  // 영구 이동은 브라우저와 검색엔진이 오래 기억하므로 일시 장애에 답으로 내면 되돌리기 어렵다.
+  it("DB 조회가 실패하면 표에 있는 주소라도 이동하지 않고 오류를 던진다", async () => {
+    mocks.getPost.mockRejectedValue(new Error("db down"));
+
+    await expect(PostPage(params(["java", "a.md"]))).rejects.toThrow("db down");
   });
 });
 

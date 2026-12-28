@@ -7,6 +7,7 @@ import {
 import { SectionTitle } from "@/components/ui/section-title";
 import { Wrap } from "@/components/ui/wrap";
 import { env } from "@/env";
+import { getRepositories } from "@/infra/db/repositories";
 import { PAGES, shareTitle } from "@/lib/site";
 import { isBuildPrerender } from "@/lib/build-prerender";
 import { createGlossaryService, type GlossaryPageTerm } from "@/services";
@@ -15,7 +16,7 @@ const siteUrl = env.NEXT_PUBLIC_SITE_URL;
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+const PAGE_METADATA: Metadata = {
   title: PAGES.glossary.title,
   description: PAGES.glossary.description,
   alternates: {
@@ -28,6 +29,14 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
+/** 용어가 없으면 안내 문구만 있는 화면이라 색인에서 뺀다. sitemap 도 같은 조회로 정한다. */
+export async function generateMetadata(): Promise<Metadata> {
+  if (isBuildPrerender()) return PAGE_METADATA;
+
+  const termCount = await getRepositories().glossary.countTerms();
+  return termCount > 0 ? PAGE_METADATA : { ...PAGE_METADATA, robots: { index: false, follow: true } };
+}
 
 export default async function GlossaryPage() {
   if (isBuildPrerender()) return null;

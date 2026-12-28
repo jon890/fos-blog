@@ -18,7 +18,7 @@
 
 - canonical URL은 인코딩된 시리즈명을 포함한다.
 - Open Graph 제목과 설명에 시리즈명을 사용한다.
-- 메타데이터 조회에 성공해 활성 글이 없음을 확인하면 `index: false, follow: false`를 지정한다.
+- 메타데이터 조회에 성공해 활성 글이 없음을 확인하면 `index: false, follow: false`를 지정하고 canonical을 내지 않는다.
 - 메타데이터 조회가 실패하면 robots를 명시하지 않는다. 일시 장애를 시리즈 부재로 단정하지 않는다.
 - `revalidate = 300`으로 최대 5분 간격으로 갱신한다.
 - `generateStaticParams`는 빈 목록을 반환한다. 처음 요청할 때 렌더링하고 결과를 캐시한다.

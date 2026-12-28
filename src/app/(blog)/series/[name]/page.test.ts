@@ -36,13 +36,14 @@ describe("시리즈 페이지 generateMetadata", () => {
 
   // 시리즈 이름은 임의 문자열이라, 존재 확인 없이 두면
   // 아무 값이나 넣은 URL 이 전부 색인 대상이 된다.
-  it("글이 없는 시리즈는 색인을 막는다", async () => {
+  it("글이 없는 시리즈는 색인을 막고 canonical 을 내지 않는다", async () => {
     mocks.getPostsBySeries.mockResolvedValue([]);
 
     const { generateMetadata } = await import("./page");
     const metadata = await generateMetadata(params("없는시리즈"));
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates).toBeNull();
   });
 
   // 글이 있는 시리즈가 DB 장애로 색인에서 빠지는 편이 더 나쁘다.

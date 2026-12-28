@@ -5,6 +5,7 @@ import type { PostData, SeriesInfo } from "../types";
 import { BaseRepository } from "./BaseRepository";
 import { env } from "@/env";
 import logger from "@/lib/logger";
+import { normalizeTag } from "@/lib/path-utils";
 
 const log = logger.child({ module: "infra/db/repositories/PostRepository" });
 
@@ -313,6 +314,16 @@ export class PostRepository extends BaseRepository {
       .orderBy(desc(posts.createdAt), desc(posts.id));
   }
 
+  /** 색인 여부를 판정할 원문을 읽는다. 순서는 보장하지 않는다. */
+  async getContentsByPaths(paths: string[]): Promise<(string | null)[]> {
+    if (paths.length === 0) return [];
+    const rows = await this.db
+      .select({ content: posts.content })
+      .from(posts)
+      .where(and(inArray(posts.path, paths), eq(posts.isActive, true)));
+    return rows.map(({ content }) => content);
+  }
+
   async getPostsByPaths(paths: string[]): Promise<PostData[]> {
     if (paths.length === 0) return [];
     const result = await this.db
@@ -422,7 +433,7 @@ export class PostRepository extends BaseRepository {
 
   /** 태그가 달린 모든 활성 글을 쓴 날짜의 역순으로 돌려준다. */
   async getPostsByTag(tag: string): Promise<PostListRow[]> {
-    const normalized = tag.trim().toLowerCase();
+    const normalized = normalizeTag(tag);
     return this.db
       .select({
         title: posts.title,
@@ -472,7 +483,7 @@ export class PostRepository extends BaseRepository {
   }
 
   async countPostsByTag(tag: string): Promise<number> {
-    const normalized = tag.trim().toLowerCase();
+    const normalized = normalizeTag(tag);
     const [{ count }] = await this.db
       .select({ count: sql<string>`count(*)` })
       .from(posts)

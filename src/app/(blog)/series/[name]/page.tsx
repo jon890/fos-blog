@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `시리즈: ${series}`,
     description,
-    alternates: { canonical: url },
+    alternates: empty ? null : { canonical: url },
     openGraph: {
       title: `시리즈: ${series}`,
       description,

@@ -6,6 +6,7 @@ import { resolveThumbnailUrl, rewriteImagePaths } from "@/infra/github/image-rew
 import type { ChangedFile } from "@/infra/github/api";
 import logger from "@/lib/logger";
 import { topicKeyOf } from "@/lib/category-meta";
+import { normalizeTag } from "@/lib/path-utils";
 import { shouldSyncFile } from "@/infra/github/file-filter";
 
 const log = logger.child({ module: "PostSyncService" });
@@ -100,7 +101,7 @@ export function normalizeTags(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const cleaned = raw
     .filter((t): t is string => typeof t === "string")
-    .map((t) => t.trim().toLowerCase())
+    .map(normalizeTag)
     .filter((t) => t.length > 0);
   return Array.from(new Set(cleaned));
 }

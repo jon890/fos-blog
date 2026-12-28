@@ -360,6 +360,19 @@ describe("PostRepository.getAllPostsForSitemap", () => {
   });
 });
 
+describe("PostRepository.getContentsByPaths", () => {
+  it("활성 글의 원문만 읽고, 경로가 없으면 조회하지 않는다", async () => {
+    const where = vi.fn().mockResolvedValue([{ content: "본문" }, { content: null }]);
+    const select = vi.fn((_fields: Record<string, unknown>) => ({ from: () => ({ where }) }));
+    const repo = new PostRepository({ select } as unknown as DbInstance);
+
+    await expect(repo.getContentsByPaths([])).resolves.toEqual([]);
+    expect(select).not.toHaveBeenCalled();
+    await expect(repo.getContentsByPaths(["a.md", "b.md"])).resolves.toEqual(["본문", null]);
+    expect(flattenSqlTokens(where.mock.calls[0][0])).toEqual(expect.arrayContaining(["path", "is_active"]));
+  });
+});
+
 describe("PostRepository.deactive", () => {
   it("이미 내려간 글을 다시 내렸다고 알리지 않도록 활성 글만 대상으로 한다", async () => {
     const where = vi.fn().mockResolvedValue([{ affectedRows: 0 }]);

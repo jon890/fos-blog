@@ -22,11 +22,13 @@ import { Wrap } from "@/components/ui/wrap";
 import { VisitReporter } from "@/components/VisitReporter";
 import { MissingPage } from "@/app/missing-page";
 import { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 import { env } from "@/env";
 import { createGlossaryService } from "@/services";
 import logger from "@/lib/logger";
+import { findMovedPost } from "@/lib/moved-posts";
 import { decodePathSegment, postHref } from "@/lib/path-utils";
-import { AUTHOR } from "@/lib/site";
+import { AUTHOR, OPEN_GRAPH_COMMON } from "@/lib/site";
 
 const log = logger.child({ module: "app/posts/[...slug]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -40,7 +42,14 @@ const RELATED_POST_COUNT = 3;
 const NOT_FOUND_METADATA: Metadata = {
   title: "글을 찾을 수 없습니다",
   robots: { index: false, follow: false },
+  // 비우지 않으면 레이아웃의 canonical 이 남아 없는 주소가 홈을 가리킨다.
+  alternates: null,
 };
+
+/** 공유 미리보기와 구조화 데이터가 함께 쓰는 대표 이미지의 절대 주소 */
+function shareImageUrl(slug: string, thumbnailUrl: string | null | undefined): string {
+  return thumbnailUrl || `${siteUrl}/api/og/posts/${slug.split("/").map(encodeURIComponent).join("/")}`;
+}
 
 interface PostPageProps {
   params: Promise<{
@@ -73,8 +82,7 @@ export async function generateMetadata({
     const publishedTime = data.post.createdAt?.toISOString();
     const modifiedTime = data.post.updatedAt?.toISOString();
 
-    const ogImageUrl = `${siteUrl}/api/og/posts/${slug.split("/").map(encodeURIComponent).join("/")}`;
-    const socialImageUrl = data.post.thumbnailUrl || ogImageUrl;
+    const socialImageUrl = shareImageUrl(slug, data.post.thumbnailUrl);
 
     return {
       title,
@@ -82,6 +90,7 @@ export async function generateMetadata({
       alternates: { canonical: postUrl },
       ...(!isPostIndexable(frontMatter) && { robots: { index: false, follow: true } }),
       openGraph: {
+        ...OPEN_GRAPH_COMMON,
         title,
         description,
         type: "article",
@@ -129,6 +138,8 @@ export default async function PostPage({ params }: PostPageProps) {
   const data = await postRepo.getPost(slug);
 
   if (!data) {
+    const movedTo = findMovedPost(slug);
+    if (movedTo) permanentRedirect(postHref(movedTo));
     return <MissingPage />;
   }
 
@@ -217,6 +228,7 @@ export default async function PostPage({ params }: PostPageProps) {
         dateModified={postData.updatedAt?.toISOString()}
         authorName={AUTHOR.name}
         authorUrl={AUTHOR.url}
+        imageUrl={shareImageUrl(slug, postData.thumbnailUrl)}
       />
       <BreadcrumbJsonLd items={breadcrumbJsonLdItems} />
 
@@ -226,6 +238,7 @@ export default async function PostPage({ params }: PostPageProps) {
           category={postData.category}
           title={title}
           createdAt={postData.createdAt ?? null}
+          updatedAt={postData.updatedAt ?? null}
           readTimeMinutes={readTime}
           viewCount={viewCount}
           series={seriesMeta}

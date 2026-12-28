@@ -34,7 +34,7 @@ interface ArticleJsonLdProps {
   dateModified?: string;
   authorName: string;
   authorUrl?: string;
-  images?: string[];
+  imageUrl: string;
 }
 
 export function ArticleJsonLd({
@@ -45,7 +45,7 @@ export function ArticleJsonLd({
   dateModified,
   authorName,
   authorUrl,
-  images = [],
+  imageUrl,
 }: ArticleJsonLdProps) {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -56,7 +56,7 @@ export function ArticleJsonLd({
     },
     headline: title,
     description,
-    image: images,
+    image: [imageUrl],
     ...(datePublished && { datePublished }),
     ...(dateModified
       ? { dateModified }

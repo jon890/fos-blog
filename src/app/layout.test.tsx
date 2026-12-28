@@ -7,6 +7,7 @@ const fixture = vi.hoisted(() => ({
   env: {
     NEXT_PUBLIC_SITE_URL: "https://example.test",
     NEXT_PUBLIC_GOOGLE_ADSENSE_ID: "ca-pub-layout-fixture" as string | undefined,
+    NEXT_PUBLIC_NAVER_SITE_VERIFICATION: undefined as string | undefined,
   },
 }));
 
@@ -116,5 +117,19 @@ describe("공개 레이아웃 분리", () => {
     expect(categoriesMetadata.openGraph).toMatchObject({
       images: [{ url: "https://example.test/categories/opengraph-image", width: 1200, height: 630 }],
     });
+  });
+});
+
+// 모듈을 다시 불러오므로 다른 테스트가 느려지지 않게 마지막에 둔다.
+describe("네이버 소유 확인", () => {
+  it.each([
+    ["값이 있으면 네이버 소유 확인 태그를 넣는다", "naver-fixture", { "naver-site-verification": "naver-fixture" }],
+    ["값이 없으면 네이버 소유 확인 태그를 넣지 않는다", undefined, undefined],
+  ])("%s", async (_name, value, expected) => {
+    fixture.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION = value;
+    vi.resetModules();
+    const { metadata } = await import("./(blog)/layout");
+
+    expect(metadata.verification?.other).toEqual(expected);
   });
 });

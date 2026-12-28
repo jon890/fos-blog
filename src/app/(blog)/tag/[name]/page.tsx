@@ -7,7 +7,8 @@ import { ListHeading } from "@/components/lists/ListHeading";
 import { MonthlyPosts } from "@/components/lists/MonthlyPosts";
 import { Wrap } from "@/components/ui/wrap";
 import logger from "@/lib/logger";
-import { decodePathSegment } from "@/lib/path-utils";
+import { isTagIndexable } from "@/lib/category-index-policy";
+import { decodePathSegment, tagHref } from "@/lib/path-utils";
 
 const log = logger.child({ module: "app/tag/[name]" });
 const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -45,8 +46,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `#${tag}`,
     description: `${tag} 태그가 달린 글 모음`,
-    alternates: { canonical: `${siteUrl}/tag/${encodeURIComponent(tag)}` },
-    ...(total === 0 && { robots: { index: false, follow: false } }),
+    alternates: total === 0 ? null : { canonical: `${siteUrl}${tagHref(tag)}` },
+    ...(total !== null && !isTagIndexable(total) && { robots: { index: false, follow: total > 0 } }),
   };
 }
 
