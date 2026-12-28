@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, like, ne, or, sql, type SQL } f
 import { comments, NewPost, posts, visitLogs, visitStats } from "../schema";
 import { UpdatePost } from "../schema/posts";
 import type { PostData, SeriesInfo } from "../types";
+import { isListed, isUnlistedPath } from "../unlisted-posts";
 import { BaseRepository } from "./BaseRepository";
 import { env } from "@/env";
 import logger from "@/lib/logger";
@@ -11,6 +12,9 @@ const log = logger.child({ module: "infra/db/repositories/PostRepository" });
 
 /** `updated_at` 은 ON UPDATE 컬럼이라 제 값을 다시 넣지 않으면 내린 시각으로 바뀐다. 되살릴 때 이 날짜를 쓴다. */
 const DEACTIVATED = { isActive: false, updatedAt: sql`${posts.updatedAt}` };
+
+/** 목록과 글 수에 넣는 글. 글 하나를 여는 조회, 검색, 동기화는 `isActive` 만 본다. */
+const LISTED = and(eq(posts.isActive, true), isListed(posts.path));
 
 function escapeLikePattern(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
@@ -53,7 +57,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(and(eq(posts.category, category), eq(posts.isActive, true)))
+      .where(and(eq(posts.category, category), LISTED))
       .orderBy(posts.title);
 
     return result.map((p) => ({
@@ -77,7 +81,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(eq(posts.isActive, true))
+      .where(LISTED)
       .orderBy(desc(posts.updatedAt))
       .limit(limit);
 
@@ -108,7 +112,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(eq(posts.isActive, true))
+      .where(LISTED)
       .orderBy(desc(posts.createdAt))
       .limit(limit);
 
@@ -135,7 +139,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(eq(posts.isActive, true))
+      .where(LISTED)
       .orderBy(desc(posts.createdAt))
       .limit(limit);
 
@@ -151,8 +155,8 @@ export class PostRepository extends BaseRepository {
   }): Promise<Array<PostData & { updatedAt: Date; id: number }>> {
     const { limit, cursor } = params;
     const whereExpr = cursor
-      ? and(eq(posts.isActive, true), sql`(${posts.updatedAt}, ${posts.id}) < (${cursor.updatedAt}, ${cursor.id})`)
-      : eq(posts.isActive, true);
+      ? and(LISTED, sql`(${posts.updatedAt}, ${posts.id}) < (${cursor.updatedAt}, ${cursor.id})`)
+      : LISTED;
 
     const result = await this.db
       .select({
@@ -271,7 +275,7 @@ export class PostRepository extends BaseRepository {
       .where(eq(posts.isActive, true));
   }
 
-  /** 모든 활성 글을 쓴 날짜의 역순으로 돌려준다. */
+  /** 목록에 보이는 모든 글을 쓴 날짜의 역순으로 돌려준다. */
   async getAllPostsForList(): Promise<PostListRow[]> {
     return this.db
       .select({
@@ -282,7 +286,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(eq(posts.isActive, true))
+      .where(LISTED)
       .orderBy(desc(posts.createdAt), desc(posts.id));
   }
 
@@ -444,7 +448,7 @@ export class PostRepository extends BaseRepository {
       .where(eq(comments.postSlug, fromPath));
   }
 
-  /** 태그가 달린 모든 활성 글을 쓴 날짜의 역순으로 돌려준다. */
+  /** 태그가 달린 글 가운데 목록에 보이는 글을 모두 쓴 날짜의 역순으로 돌려준다. */
   async getPostsByTag(tag: string): Promise<PostListRow[]> {
     const normalized = normalizeTag(tag);
     return this.db
@@ -456,7 +460,7 @@ export class PostRepository extends BaseRepository {
         createdAt: posts.createdAt,
       })
       .from(posts)
-      .where(and(eq(posts.isActive, true), sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`))
+      .where(and(LISTED, sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`))
       .orderBy(desc(posts.createdAt), desc(posts.id));
   }
 
@@ -479,7 +483,7 @@ export class PostRepository extends BaseRepository {
       .from(posts)
       .where(
         and(
-          eq(posts.isActive, true),
+          LISTED,
           sql`JSON_CONTAINS(LOWER(CAST(${posts.categories} AS CHAR)), JSON_QUOTE(${normalizedFolderPath}))`,
           // 위 JSON_CONTAINS 와 같이 양쪽을 소문자로 맞춘다.
           // collation 의 대소문자 무시 동작에 기대면 컬럼 collation 이 바뀔 때 이 조건만 조용히 회귀한다.
@@ -495,7 +499,7 @@ export class PostRepository extends BaseRepository {
     const [{ count }] = await this.db
       .select({ count: sql<string>`count(*)` })
       .from(posts)
-      .where(and(eq(posts.isActive, true), sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`));
+      .where(and(LISTED, sql`JSON_CONTAINS(${posts.tags}, JSON_QUOTE(${normalized}))`));
     return Number(count);
   }
 
@@ -531,7 +535,7 @@ export class PostRepository extends BaseRepository {
     const result = await this.db
       .select({ count: sql<string>`COUNT(DISTINCT ${posts.category})` })
       .from(posts)
-      .where(eq(posts.isActive, true));
+      .where(LISTED);
     return Number(result[0]?.count ?? 0);
   }
 
@@ -539,7 +543,7 @@ export class PostRepository extends BaseRepository {
     const result = await this.db
       .select({ maxUpdatedAt: sql<Date | null>`MAX(${posts.updatedAt})` })
       .from(posts)
-      .where(eq(posts.isActive, true));
+      .where(LISTED);
     return result[0]?.maxUpdatedAt ?? null;
   }
 
@@ -610,7 +614,7 @@ export class PostRepository extends BaseRepository {
         count: sql<number>`count(*)`.as("count"),
       })
       .from(posts)
-      .where(eq(posts.isActive, true))
+      .where(LISTED)
       .groupBy(posts.category);
 
     return result.map((r) => ({
@@ -623,11 +627,15 @@ export class PostRepository extends BaseRepository {
     const result = await this.db
       .select({ count: sql<string>`count(*)` })
       .from(posts)
-      .where(eq(posts.isActive, true));
+      .where(LISTED);
     return Number(result[0]?.count ?? 0);
   }
 
   async getPostsBySeries(series: string): Promise<PostData[]> {
+    return this.findSeriesPosts(series, LISTED);
+  }
+
+  private async findSeriesPosts(series: string, visible: SQL | undefined): Promise<PostData[]> {
     const result = await this.db
       .select({
         title: posts.title,
@@ -642,7 +650,7 @@ export class PostRepository extends BaseRepository {
         seriesOrder: posts.seriesOrder,
       })
       .from(posts)
-      .where(and(eq(posts.isActive, true), eq(posts.series, series)))
+      .where(and(visible, eq(posts.series, series)))
       .orderBy(asc(posts.seriesOrder));
 
     return result.map((p) => ({
@@ -655,7 +663,9 @@ export class PostRepository extends BaseRepository {
     if (!post.series || post.seriesOrder == null) {
       return { prev: null, next: null, total: 0 };
     }
-    const all = await this.getPostsBySeries(post.series);
+    // 목록에서 뺀 글을 직접 열었을 때는 자기 차례를 찾아야 하므로 뺀 글까지 읽는다.
+    const visible = isUnlistedPath(post.path) ? eq(posts.isActive, true) : LISTED;
+    const all = await this.findSeriesPosts(post.series, visible);
     const idx = all.findIndex((p) => p.path === post.path);
     if (idx === -1) return { prev: null, next: null, total: all.length };
     return {
@@ -697,7 +707,7 @@ export class PostRepository extends BaseRepository {
           tags: posts.tags,
         })
         .from(posts)
-        .where(and(eq(posts.isActive, true), eq(posts.category, cur.category), ne(posts.id, cur.id)))
+        .where(and(LISTED, eq(posts.category, cur.category), ne(posts.id, cur.id)))
         .orderBy(desc(posts.createdAt))
         .limit(limit * 4);
 
@@ -737,7 +747,7 @@ export class PostRepository extends BaseRepository {
         minSeriesOrder: sql<number>`min(${posts.seriesOrder})`,
       })
       .from(posts)
-      .where(and(eq(posts.isActive, true), isNotNull(posts.series)))
+      .where(and(LISTED, isNotNull(posts.series)))
       .groupBy(posts.series)
       .orderBy(sql`max(${posts.updatedAt}) desc`);
 
@@ -758,9 +768,7 @@ export class PostRepository extends BaseRepository {
         seriesOrder: posts.seriesOrder,
       })
       .from(posts)
-      .where(
-        and(eq(posts.isActive, true), sql`(${posts.series}, ${posts.seriesOrder}) IN (${sql.join(tuples, sql`, `)})`),
-      );
+      .where(and(LISTED, sql`(${posts.series}, ${posts.seriesOrder}) IN (${sql.join(tuples, sql`, `)})`));
 
     const firstPostByName = new Map(firstPosts.flatMap((p) => (p.series === null ? [] : [[p.series, p] as const])));
 
@@ -790,7 +798,7 @@ export class PostRepository extends BaseRepository {
     const [{ count }] = await this.db
       .select({ count: sql<string>`count(distinct ${posts.series})` })
       .from(posts)
-      .where(and(eq(posts.isActive, true), isNotNull(posts.series)));
+      .where(and(LISTED, isNotNull(posts.series)));
     return Number(count);
   }
 }

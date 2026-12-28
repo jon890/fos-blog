@@ -1,7 +1,9 @@
-import { eq, like } from "drizzle-orm";
+import { eq, like, type SQL } from "drizzle-orm";
+import { MySqlDialect } from "drizzle-orm/mysql-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { comments, posts, visitLogs, visitStats } from "../schema";
 import { createTestDatabase, migrateTestDatabase } from "../test-utils";
+import { isUnlistedPath } from "../unlisted-posts";
 import { PostRepository, tagIntersectionSize } from "./PostRepository";
 import type { DbInstance } from "./BaseRepository";
 
@@ -308,6 +310,70 @@ describe("PostRepository.getAllSeries", () => {
   });
 });
 
+describe("PostRepository 의 목록에서 뺀 폴더", () => {
+  const listedCondition = "LOWER(SUBSTRING_INDEX(`posts`.`path`, '/', 1)) not in";
+
+  /** 부른 조회의 조건을 SQL 로 모은다. */
+  async function readConditions(run: (repo: PostRepository) => Promise<unknown>): Promise<string[]> {
+    const conditions: string[] = [];
+    const rows = [{ ...baseRow, count: "1", series: "연재", seriesOrder: 1, minSeriesOrder: 1 }];
+    const query: Record<string, unknown> = {
+      where: (condition: SQL) => {
+        conditions.push(new MySqlDialect().sqlToQuery(condition).sql);
+        return query;
+      },
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve(rows).then(resolve),
+    };
+    for (const name of ["select", "from", "orderBy", "groupBy", "limit"]) query[name] = () => query;
+    await run(new PostRepository(query as unknown as DbInstance));
+    return conditions;
+  }
+
+  it.each<[string, (repo: PostRepository) => Promise<unknown>]>([
+    ["첫 화면, 모든 글, 주제의 목록", (repo) => repo.getAllPostsForList()],
+    ["이어 받는 최신 글의 첫 묶음", (repo) => repo.getRecentPostsCursor({ limit: 10 })],
+    [
+      "이어 받는 최신 글의 다음 묶음",
+      (repo) => repo.getRecentPostsCursor({ limit: 10, cursor: { updatedAt: now, id: 1 } }),
+    ],
+    ["RSS", (repo) => repo.getRecentActive()],
+    ["본문 없는 RSS", (repo) => repo.getRecentActiveLite()],
+    ["태그 목록", (repo) => repo.getPostsByTag("java")],
+    ["태그의 글 수", (repo) => repo.countPostsByTag("java")],
+    ["시리즈 목록", (repo) => repo.getAllSeries()],
+    ["시리즈의 글", (repo) => repo.getPostsBySeries("연재")],
+    ["시리즈 수", (repo) => repo.countSeries()],
+    ["다른 폴더에서 온 글", (repo) => repo.getCrossCategoryPosts("java")],
+    ["주제별 글 수", (repo) => repo.getCategoryStats()],
+    ["소개 화면의 글 수", (repo) => repo.getActivePostCount()],
+    ["소개 화면의 폴더 수", (repo) => repo.getDistinctActiveCategoryCount()],
+    ["소개 화면의 마지막으로 고친 날", (repo) => repo.getLastActiveUpdatedAt()],
+  ])("%s 조회는 뺀 폴더를 조건에서 거른다", async (_name, run) => {
+    const conditions = await readConditions(run);
+    expect(conditions).not.toHaveLength(0);
+    for (const condition of conditions) expect(condition).toContain(listedCondition);
+  });
+
+  it("관련 글 후보는 뺀 폴더를 조건에서 거르고, 지금 글은 뺀 폴더여도 찾는다", async () => {
+    const [current, candidates] = await readConditions((repo) => repo.getRelatedPosts("resume/sample.md"));
+    expect(current).not.toContain(listedCondition);
+    expect(candidates).toContain(listedCondition);
+  });
+
+  it.each<[string, (repo: PostRepository) => Promise<unknown>]>([
+    ["글 화면", (repo) => repo.getPost("resume/sample.md")],
+    ["검색 창", (repo) => repo.searchPosts("커넥션")],
+    ["동기화가 읽는 글 경로", (repo) => repo.getAllPostPaths()],
+  ])("%s 조회는 뺀 폴더의 글도 그대로 찾는다", async (_name, run) => {
+    for (const condition of await readConditions(run)) expect(condition).not.toContain(listedCondition);
+  });
+
+  it("첫 폴더의 이름이 같을 때만 대소문자 없이 뺀 글로 본다", () => {
+    expect(["resume/a.md", "Resume/2026/a.md"].map(isUnlistedPath)).toEqual([true, true]);
+    expect(["java/resume/a.md", "resume-tips/a.md"].map(isUnlistedPath)).toEqual([false, false]);
+  });
+});
+
 describe("tagIntersectionSize", () => {
   it("양쪽 빈 배열 → 0", () => {
     expect(tagIntersectionSize([], [])).toBe(0);
@@ -589,5 +655,101 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository.movePost MySQL
     expect(await readStats()).toEqual([{ pagePath: oldPath, visitCount: 30, updatedAt: early }]);
     expect(await db.select().from(visitLogs).where(eq(visitLogs.pagePath, oldPath))).toHaveLength(1);
     expect(await db.select().from(comments).where(eq(comments.postSlug, oldPath))).toHaveLength(1);
+  });
+});
+
+describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository 의 목록에서 뺀 폴더 MySQL", () => {
+  const tag = "test-fixtures-unlisted";
+  const series = "test-fixtures-unlisted";
+  const shown = [`java/${tag}-1.md`, `java/resume/${tag}-2.md`];
+  const hidden = [`resume/${tag}-3.md`, `Resume/${tag}-4.md`];
+  // 다른 글보다 앞에 오도록 먼 날짜를 쓴다. 뺀 글이 가장 새 글이다.
+  const dateOf = (index: number) => new Date(Date.UTC(2037, 0, index + 1));
+  let fixture: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+  let repo: PostRepository;
+
+  const deleteFixtures = () => fixture!.db.delete(posts).where(like(posts.path, `%${tag}%`));
+  const paths = (rows: { path: string }[]) => rows.map(({ path }) => path).filter((path) => path.includes(tag));
+
+  beforeAll(async () => {
+    fixture = await createTestDatabase();
+    await migrateTestDatabase(fixture);
+    repo = new PostRepository(fixture.db);
+    await deleteFixtures();
+  }, 30_000);
+  beforeEach(async () => {
+    await deleteFixtures();
+  });
+  afterAll(async () => {
+    if (!fixture) return;
+    try {
+      await deleteFixtures();
+    } finally {
+      await fixture.connection.end();
+    }
+  });
+
+  const createAll = async () => {
+    for (const [index, path] of [...shown, ...hidden].entries()) {
+      await repo.create({
+        title: `글 ${index + 1}`,
+        path,
+        slug: path,
+        category: path.split("/")[0],
+        categories: [path.split("/")[0], tag],
+        tags: [tag],
+        series,
+        seriesOrder: index + 1,
+        content: "본문",
+        createdAt: dateOf(index),
+        updatedAt: dateOf(index),
+      });
+    }
+  };
+
+  it("뺀 글이 가장 새 글이어도 개수를 정한 목록이 보이는 글로 모두 채워진다", async () => {
+    await createAll();
+    const newestFirst = [...shown].reverse();
+
+    expect(paths(await repo.getRecentPostsCursor({ limit: 2 }))).toEqual(newestFirst);
+    expect(paths(await repo.getRecentActive({ limit: 2 }))).toEqual(newestFirst);
+    expect(paths(await repo.getAllPostsForList())).toEqual(newestFirst);
+  });
+
+  it("태그, 시리즈, 다른 폴더에서 온 글의 목록과 글 수에 뺀 글이 들지 않는다", async () => {
+    await createAll();
+
+    expect(paths(await repo.getPostsByTag(tag))).toHaveLength(2);
+    expect(await repo.countPostsByTag(tag)).toBe(2);
+    expect(paths(await repo.getPostsBySeries(series))).toEqual(shown);
+    expect((await repo.getAllSeries()).find(({ name }) => name === series)?.postCount).toBe(2);
+    expect(paths(await repo.getCrossCategoryPosts(tag))).toHaveLength(2);
+  });
+
+  it("글 수와 주제별 글 수는 보이는 글만큼만 늘어난다", async () => {
+    const before = await repo.getActivePostCount();
+    await createAll();
+
+    expect(await repo.getActivePostCount()).toBe(before + 2);
+    expect(await repo.getActivePostCount()).toBe((await repo.getAllPostsForList()).length);
+    expect((await repo.getCategoryStats()).map(({ category }) => category.toLowerCase())).not.toContain("resume");
+  });
+
+  it("뺀 글도 주소로 열면 본문과 시리즈의 차례가 그대로 나온다", async () => {
+    await createAll();
+
+    const opened = await repo.getPost(hidden[0]);
+    expect(opened?.content).toBe("본문");
+    const neighbors = await repo.getSeriesNeighbors(opened!.post);
+    expect([neighbors.prev?.path, neighbors.next?.path, neighbors.total]).toEqual([shown[1], hidden[1], 4]);
+  });
+
+  it("보이는 글에서는 시리즈의 다음 글과 관련 글로 뺀 글을 권하지 않는다", async () => {
+    await createAll();
+
+    const last = await repo.getPost(shown[1]);
+    expect(await repo.getSeriesNeighbors(last!.post)).toMatchObject({ next: null, total: 2 });
+    expect(paths(await repo.getRelatedPosts(shown[1]))).toEqual([shown[0]]);
+    expect(await repo.getRelatedPosts(hidden[0])).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import { eq, and, sql, inArray, desc, asc } from "drizzle-orm";
 import { posts, visitLogs, visitStats } from "../schema";
+import { isListed } from "../unlisted-posts";
 import { BaseRepository } from "./BaseRepository";
 import logger from "@/lib/logger";
 
@@ -129,7 +130,7 @@ export class VisitRepository extends BaseRepository {
   }
 
   /**
-   * 많이 본 순서의 경로. 글이 있으면 글의 경로로 돌려준다.
+   * 많이 본 순서의 경로. 목록에서 뺀 글은 넣지 않는다. 글이 있으면 글의 경로로 돌려준다.
    * 방문 기록에는 처음 열린 주소의 대소문자가 남아, 그대로 돌려주면 호출한 쪽이 글을 찾지 못해 목록에서 빠진다.
    */
   async getPopularPostPathsOffset(params: {
@@ -146,6 +147,7 @@ export class VisitRepository extends BaseRepository {
         })
         .from(visitStats)
         .leftJoin(posts, eq(posts.path, visitStats.pagePath))
+        .where(isListed(visitStats.pagePath))
         .orderBy(desc(visitStats.visitCount), asc(visitStats.pagePath))
         .limit(limit)
         .offset(offset);
@@ -165,7 +167,10 @@ export class VisitRepository extends BaseRepository {
 
   async getPopularPostPathsTotal(): Promise<number> {
     try {
-      const result = await this.db.select({ total: sql<number>`COUNT(*)` }).from(visitStats);
+      const result = await this.db
+        .select({ total: sql<number>`COUNT(*)` })
+        .from(visitStats)
+        .where(isListed(visitStats.pagePath));
       return Number(result[0]?.total ?? 0);
     } catch (error) {
       log.error(

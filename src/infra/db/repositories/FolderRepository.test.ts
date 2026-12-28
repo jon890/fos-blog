@@ -1,3 +1,4 @@
+import { MySqlDialect } from "drizzle-orm/mysql-core";
 import { describe, expect, it, vi } from "vitest";
 import type { DbInstance } from "./BaseRepository";
 import { FolderRepository } from "./FolderRepository";
@@ -28,7 +29,7 @@ function makeRepository(postRows: unknown[]) {
     select: vi.fn().mockReturnValueOnce(postQuery).mockReturnValueOnce(folderQuery),
   };
 
-  return new FolderRepository(db as unknown as DbInstance);
+  return Object.assign(new FolderRepository(db as unknown as DbInstance), { postWhere: postQuery.where });
 }
 
 describe("FolderRepository.getFolderContents", () => {
@@ -50,6 +51,16 @@ describe("FolderRepository.getFolderContents", () => {
     const result = await repository.getFolderContents("AI");
 
     expect(result.posts.map(({ path }) => path)).toEqual(["ai/intro.md"]);
+  });
+
+  it("목록에서 뺀 폴더의 글은 폴더의 글과 글 수에 들지 않게 조건에서 거른다", async () => {
+    const repository = makeRepository([]);
+
+    await repository.getFolderContents("ai");
+
+    expect(new MySqlDialect().sqlToQuery(repository.postWhere.mock.calls[0][0]).sql).toContain(
+      "LOWER(SUBSTRING_INDEX(`posts`.`path`, '/', 1)) not in",
+    );
   });
 });
 

@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { posts, folders } from "../schema";
 import type { PostData, FolderItemData, FolderContentsResult } from "../types";
+import { isListed } from "../unlisted-posts";
 import { BaseRepository } from "./BaseRepository";
 
 export class FolderRepository extends BaseRepository {
@@ -32,7 +33,7 @@ export class FolderRepository extends BaseRepository {
         thumbnailUrl: posts.thumbnailUrl,
       })
       .from(posts)
-      .where(eq(posts.isActive, true));
+      .where(and(eq(posts.isActive, true), isListed(posts.path)));
 
     const normalizedFolderPrefix = `${folderPath.toLowerCase()}/`;
     const matchingPosts = allPosts.filter((post) => {
