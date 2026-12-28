@@ -1,5 +1,7 @@
 ## ADR-011. catch-all OG 이미지 — API Route 우회
 
+> 후속: 이미지를 그리는 코드는 `src/lib/og/` 로 옮겼다. 캐시와 조회 실패의 규칙은 [캐시와 갱신](../development-rules.md#캐시와-갱신)을 따른다.
+
 **Context**: Next.js metadata file `opengraph-image.tsx` 는 폴더 뒤에 `/opengraph-image` 세그먼트를 자동 부여. catch-all (`[...x]`) 내부에 두면 빌드 실패: `Catch-all must be the last part of the URL`.
 
 **Decision**: catch-all 경로는 **API Route** 로 OG 이미지 생성, `generateMetadata` 가 `openGraph.images` 에 URL 직접 주입.

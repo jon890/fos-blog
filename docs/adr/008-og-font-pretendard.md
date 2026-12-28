@@ -7,7 +7,7 @@
 
 OG 이미지의 한글 표현을 당시의 [사이트 디자인](017-design-system.md)과 맞추고 홈서버의 외부 네트워크 의존을 줄인다.
 Pretendard Bold subset WOFF를 로컬 자산으로 제공한다.
-로딩 방식과 실제 자산 경로는 [OG 공용 모듈](../../src/lib/og.ts)을 따른다.
+로딩 방식과 실제 자산 경로는 [글꼴 로딩 모듈](../../src/lib/og/fonts.ts)을 따른다.
 
 ## 선택 이유
 
