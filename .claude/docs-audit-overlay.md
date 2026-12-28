@@ -1,8 +1,6 @@
 # fos-blog docs-audit 오버레이
 
-공용 `docs-audit`에 fos-blog의 문서 범위와 코드 대조 기준을 주입한다.
-문서별 책임은 설치된 `plan` 스킬을 따른다.
-이 파일은 fos-blog의 검사 범위와 코드 대조 기준만 추가한다.
+공용 `docs-audit`에 fos-blog의 검사 범위와 코드 대조 기준만 더한다.
 
 ## 검사 범위
 
@@ -27,7 +25,6 @@ ADR 본문은 `docs/adr/[0-9]*.md`, 인덱스는 `docs/adr/README.md`다.
 
 공용 검사기는 `INDEX.md`가 없으면 ADR 인덱스 대조를 건너뛴다.
 따라서 아래 `README.md` 번호 대조도 실행한다.
-편집한 파일은 `git diff --check`와 사용자 전역 지침의 한국어·가독성 검사기로 확인한다.
 
 ## 검증 위임
 
@@ -74,7 +71,6 @@ diff <(printf '%s\n' "$SCHEMA_FILES") <(printf '%s\n' "$DOC_FILES")
 문서 이름은 라우트 경로에서 유추되지 않는다.
 `(blog)/page.tsx`는 `home.md`, `(blog)/series/page.tsx`는 `series-index.md`이고,
 catch-all 라우트는 `-detail` 접미사를 쓴다.
-`docs/pages/*.md` 중 `**File:**`로 대응 라우트를 밝힌 것은 일부뿐이라 코드에서 역추적할 수도 없다.
 그래서 아래 표가 이 대응의 단일 소스다.
 
 | 페이지 파일 | 페이지 문서 |
@@ -111,17 +107,8 @@ diff <(printf '%s\n' "$ROUTES") <(printf '%s\n' "$TABLE")
 ```
 
 차이가 있으면 표와 대응 문서를 함께 갱신한다.
-`docs/pages/*.md`의 `Related Files` 또는 `File` 경로는 실제로 존재해야 한다.
 
 ### 레이어 경계
 
 `AGENTS.md`의 “아키텍처 경계”를 판정 기준의 단일 소스로 삼는다.
 경계 자체를 여기에 옮겨 적지 않는다.
-
-## 판정
-
-- `VIOLATION`: 코드 또는 운영 정책을 어기는 지침
-- `UPDATE_NEEDED`: 오래됐거나 빠졌거나 중복된 문서
-- `PASS`: 검사 범위와 근거를 제시하고 불일치가 없음
-
-전체 점검은 부패, 과대화, 추론성, 중복, 자명성, 가독성의 6축을 모두 보고한다.
