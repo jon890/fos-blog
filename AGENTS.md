@@ -64,7 +64,7 @@ pnpm install
 
 구현과 리뷰는 [코드 작성과 테스트](docs/development-rules.md#코드-작성과-테스트),
 [로깅과 오류](docs/development-rules.md#로깅과-오류)를 기준으로 한다.
-명시적 승인 없이 새 의존성, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`를 추가하지 않는다.
+명시적 승인 없이 새 의존성, lint 규칙을 끄는 주석(`oxlint-disable`, `eslint-disable`), `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`를 추가하지 않는다.
 
 ## Code Review Rules
 
@@ -118,5 +118,5 @@ PR 제목은 커밋 제목과 같은 형식으로, 본문은 한국어로 쓴다
 
 ## 검증
 
-CI는 `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`를 이 순서로 돌린다. PR을 올리기 전에 같은 명령을 통과시킨다.
+CI는 `pnpm lint`, `pnpm format:check`, `pnpm type-check`, `pnpm test`, `pnpm build`를 이 순서로 돌린다. PR을 올리기 전에 같은 명령을 통과시킨다.
 문서만 바꿨으면 링크, 경로, 명령이 실제와 맞는지 확인한다.

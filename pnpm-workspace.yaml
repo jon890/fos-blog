@@ -8,7 +8,6 @@ allowBuilds:
   esbuild: true
   msw: false
   sharp: true
-  unrs-resolver: true
 
 # Vitest가 사용하는 Vite와 Tailwind 플러그인의 같은 메이저 보안 패치.
 overrides:

@@ -6,7 +6,7 @@
 ## 코드 작성과 테스트
 
 TypeScript strict와 `@/*` 경로 별칭을 유지한다.
-컴파일 설정은 [tsconfig.json](../tsconfig.json), lint 규칙과 적용 파일은 [eslint.config.mjs](../eslint.config.mjs)를 따른다.
+컴파일 설정은 [tsconfig.json](../tsconfig.json), lint 규칙과 적용 파일은 [oxlint.config.mts](../oxlint.config.mts), 포맷과 제외 파일은 [.oxfmtrc.json](../.oxfmtrc.json)을 따른다.
 
 설정 변경도 리뷰 대상으로 삼으며, 현재 검사가 통과했다는 이유만으로 규칙 유지가 보장되지는 않는다.
 

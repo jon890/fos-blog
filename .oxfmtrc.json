@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/*.md",
+    "pnpm-lock.yaml",
+    "tasks/**",
+    ".claude/**",
+    "worktrees/**",
+    // 아래는 도구와 스크립트가 만드는 파일이다.
+    "drizzle/**",
+    "src/app/fonts/fonts.css",
+    "src/app/fonts/preload.ts",
+    "src/lib/moved-posts.json",
+    "src/lib/og/font-widths.json"
+  ]
+}
