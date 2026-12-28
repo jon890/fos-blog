@@ -6,7 +6,7 @@
 
 - 제품 문서: `README.md`, `docs/**/*.md`
 
-`AGENTS.md`, rules, roles, overlays와 skills는 `harness-cleanup`의 감사 대상이다.
+`AGENTS.md`, rules, overlays와 skills는 `harness-cleanup`의 감사 대상이다.
 제품 문서와 연결된 지침은 판단 근거로 읽되 이 감사에서 수정하지 않는다.
 
 `tasks/`는 검사 대상이 아니다.
@@ -25,11 +25,6 @@ ADR 본문은 `docs/adr/[0-9]*.md`, 인덱스는 `docs/adr/README.md`다.
 
 공용 검사기는 `INDEX.md`가 없으면 ADR 인덱스 대조를 건너뛴다.
 따라서 아래 `README.md` 번호 대조도 실행한다.
-
-## 검증 위임
-
-의미 검증은 읽기 전용 `fos-blog-docs-verifier`에 맡긴다.
-판정과 보고 방식은 [역할 계약](../.agents/roles/fos-blog-docs-verifier.md)을 따른다.
 
 ## fos-blog 전용 대조
 

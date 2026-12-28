@@ -10,10 +10,6 @@
 각 파일의 `paths` 조건에 맞는 작업에서 Claude Code가 자동으로 읽는다.
 다른 하네스는 이 디렉터리를 모르므로 작업 전에 직접 확인한다.
 
-역할 계약은 `.agents/roles/`가 단일 소스다.
-`.claude/agents/*.md`와 `.codex/agents/*.toml`은 그 파일을 가리키는 얇은 래퍼이므로
-역할을 고칠 때는 `.agents/roles/`를 고치고 래퍼는 건드리지 않는다.
-
 작업에서 발견한 재발 사례는 [회고 목록](docs/retrospectives/INDEX.md)에서 찾아 해당 개별 문서에 기록한다.
 현재 제품 계약은 기존 `docs/` 책임 문서에 반영하고, 회고는 그 문서를 링크한다.
 
