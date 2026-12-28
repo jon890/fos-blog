@@ -45,6 +45,23 @@ function drawnBounds(svg: string) {
 const orderOf = (svg: string, color: string) => shapesOf(svg).findIndex(({ fill }) => fill === color);
 
 describe("대표 이미지의 장면 그리기", () => {
+  it("받침대 위에 놓은 서버는 그 높이에 그려지고 바닥에 그림자가 없다", () => {
+    const onStand = (z: number) =>
+      renderSceneSvg(
+        scene((kit) => {
+          kit.box([0, 0], [4, 4, 2]);
+          kit.rack([1, 1, z], [2, 2, 2], ["blue"], "red");
+        }),
+      ).svg;
+    const shadow = "rgba(4,10,30,.24)";
+    const shadows = (svg: string) => shapesOf(svg).filter(({ fill }) => fill === shadow).length;
+    expect(shadows(onStand(0))).toBe(2);
+    expect(shadows(onStand(2))).toBe(1);
+    // 받침대의 윗면보다 나중에 그려져 가려지지 않는다.
+    expect(orderOf(onStand(2), MATERIALS.red.top)).toBeGreaterThan(orderOf(onStand(2), MATERIALS.ivory.top));
+    expect(drawnBounds(onStand(2))).not.toEqual(drawnBounds(onStand(0)));
+  });
+
   it.each([
     ["모든 도우미를 쓴 장면", everyHelper],
     ["아주 작은 상자 하나", scene((kit) => kit.box([50, -20], [0.1, 0.1, 0.1]))],

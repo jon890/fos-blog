@@ -8,7 +8,7 @@ import {
   white,
   type MaterialName,
 } from "../../src/components/hall/drawing/colors";
-import type { IsometricPen, SpacePoint } from "../../src/components/hall/drawing/isometric";
+import { IsometricPen, type SpacePoint } from "../../src/components/hall/drawing/isometric";
 import type { At, Draw, Extent, Stage } from "./stage";
 
 type Axis = "x" | "y";
@@ -163,11 +163,16 @@ export function createKit(stage: Stage, background: string) {
     },
 
     /** 서버나 일하는 주체. 불빛은 아래 서랍부터 적는다. */
-    rack([x, y]: At, [width, depth, height]: Extent, lamps: readonly Lamp[], color: MaterialName = "ivory") {
+    rack([x, y, z = 0]: At, [width, depth, height]: Extent, lamps: readonly Lamp[], color: MaterialName = "ivory") {
       pick(MATERIALS, color, "색");
       const drawers = lamps.map((lamp) => pick(LAMPS, lamp, "불빛"));
-      stage.addSolid([x, y], [width, depth, height], (pen) => pen.rack(x, y, width, depth, height, drawers, color));
-      stage.castShadow([x, y], [width, depth, height]);
+      stage.addSolid([x, y, z], [width, depth, height], (pen) => {
+        // 랙을 그리는 코드는 바닥에서 시작하므로, 높은 자리의 랙은 원점을 올려 그린다.
+        const { scale, originX, originY } = pen.placement;
+        const raised = new IsometricPen(pen.painter, { scale, originX, originY: originY - z * scale });
+        raised.rack(x, y, width, depth, height, drawers, color);
+      });
+      stage.castShadow([x, y, z], [width, depth, height]);
     },
 
     /** 바닥에 놓인 문서. count 를 늘리면 쌓인다. 줄은 글자 대신 막대로 그린다. */
