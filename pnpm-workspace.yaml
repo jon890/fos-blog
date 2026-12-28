@@ -1,3 +1,7 @@
+# pnpm 의 버전은 corepack, CI, 개발 도구가 package.json 의 packageManager 를 읽어 맞춘다.
+# pnpm 이 스스로 또 확인하면 잠금 파일에 pnpm 실행 파일의 기록이 필요하고, 없으면 --frozen-lockfile 이 실패한다.
+pmOnFail: ignore
+
 strictDepBuilds: true
 
 allowBuilds:
