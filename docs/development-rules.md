@@ -28,7 +28,15 @@ Tailwind 탐색 범위는 [globals.css](../src/app/globals.css)의 `@source`가 
 실행 설정은 [vitest.config.ts](../vitest.config.ts)를 따른다.
 DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 기본 Node 환경과 격리한다.
 
-실제 MySQL을 쓰는 테스트의 조건은 [관리자 인증 설계](./features/admin-auth/design.md#검증-전략)에 있다.
+### 실제 MySQL을 쓰는 테스트
+
+기본 `pnpm test`는 실제 DB 테스트를 건너뛴다. DB 동작을 바꾸면 `RUN_DB_TESTS=1`로 실행한다.
+명령은 [README](../README.md#유용한-명령어)에 있다.
+
+- `TEST_DATABASE_URL`에 검증용 DB를 지정한다. 일반 `DATABASE_URL`을 대신 쓰지 않는다.
+  허용하는 호스트와 DB 이름은 [test-utils](../src/infra/db/test-utils.ts)가 검사한다.
+- 테스트는 자기가 만든 데이터만 정리한다.
+- 접속 설정이 없어 실행하지 못했으면 통과가 아니라 검증하지 못한 것으로 보고한다.
 
 ## 로깅과 오류
 
@@ -39,8 +47,8 @@ DOM 테스트는 파일 상단에 `// @vitest-environment jsdom`을 선언해 �
   실패는 UI로 알리고 catch 블록의 개발 진단에는 `console.error`만 사용한다.
 - 본문 조회 실패와 관련 글 같은 보조 기능 실패를 구분한다.
 
-학습자료와 관리자 인증은 개인 정보를 다루므로 로그에 남길 수 있는 값이 더 좁다.
-기준은 [학습자료 설계](./features/study-library/design.md#실패와-일관성)를 따른다.
+오류 응답과 로그에 토큰, 비밀번호, DB 연결 문자열을 넣지 않는다.
+DB 연결의 SQL 로그는 꺼 둔다. SQL의 값에 댓글 비밀번호와 방문자 IP의 해시가 들어 있다.
 
 ## 요청 보호
 

@@ -14,8 +14,6 @@ GitHub 저장소의 마크다운 파일을 자동으로 동기화하여 렌더�
 - **방문자 통계** — 포스트 조회수 추적
 - **다크/라이트 모드**
 - **구조화 로깅**: pino JSON과 개발 환경의 pino-pretty
-- **공통 관리자**: 허용한 GitHub 계정의 로그인·로그아웃과 비공개 관리자 홈
-- **개인 학습자료**: 별도 수집기가 보낸 자료와 추천 이력 저장, 관리자 전용 공부·추천 이력·이력 가져오기 화면
 
 ## 기술 스택
 
@@ -26,7 +24,6 @@ GitHub 저장소의 마크다운 파일을 자동으로 동기화하여 렌더�
 | 스타일링      | Tailwind CSS v4                                |
 | 데이터베이스  | MySQL 8.4 + Drizzle ORM                        |
 | GitHub 연동   | @octokit/rest                                  |
-| 관리자 인증 | Better Auth, GitHub OAuth와 MySQL 세션 |
 | 마크다운      | `unified` 기반 변환<br>GFM·KaTeX·Mermaid·Shiki |
 | 로깅          | pino                                           |
 | 패키지 매니저 | pnpm                                           |
@@ -55,10 +52,6 @@ DATABASE_URL=mysql://fos_user:fos_password@localhost:13307/fos_blog
 SYNC_API_KEY=your_random_key       # /api/sync 엔드포인트 보호용
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
-
-관리자 인증 설정은 [.env.example](./.env.example)과 [관리자 환경 설정](./docs/features/admin-auth/design.md#환경-설정과-자격증명-부재)을 따른다.
-설정이 없으면 공개 블로그는 계속 동작하고 관리자 로그인에 설정 안내를 표시한다.
-로그인하면 관리자 홈에서 공부·추천 이력·이력 가져오기 화면으로 이동한다.
 
 ### 3. 데이터베이스 시작 및 스키마 적용
 

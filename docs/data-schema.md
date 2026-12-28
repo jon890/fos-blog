@@ -9,8 +9,6 @@
 
 - 글은 GitHub 파일 경로로 식별한다. slug나 제목으로 같은 글인지 판단하지 않는다.
 - 사용자에게 보이는 글 조회는 활성 글로 제한한다.
-- 인증 테이블도 Drizzle 마이그레이션으로 만든다. Better Auth의 직접 DB migrate는 사용하지 않는다.
-- 학습자료 테이블은 공개 글, 인증 테이블과 FK로 연결하지 않는다.
 
 ### 스키마 변경과 마이그레이션
 
@@ -18,6 +16,8 @@ DB 스키마를 바꿀 때는 다음 순서를 따른다.
 
 1. 스키마 소스를 수정하고 `pnpm db:generate`로 `drizzle/` 산출물을 생성한다.
 2. 생성 SQL과 metadata를 직접 편집하지 않고, 데이터 삭제와 파괴적 변경 여부를 검토한다.
+   테이블을 지우는 SQL만 예외다. 생성된 `DROP TABLE`은 이름순이라 외래 키가 있으면 실패할 수 있다.
+   외래 키가 있는 자식 테이블부터 지우도록 순서를 고치고 `IF EXISTS`를 붙인다.
 3. 스키마와 생성된 마이그레이션을 같은 커밋에 포함한다.
 4. 격리된 로컬 MySQL에서 운영과 같은 실행기인 `pnpm db:migrate:runtime`으로 적용을 검증한다.
 
@@ -64,9 +64,5 @@ DB 서버가 UTC가 아니면 그 댓글은 어긋난 시각으로 보이고, �
 | 용어 정의 | [glossary_terms](../src/infra/db/schema/glossaryTerms.ts) |
 | 용어가 언급된 글과 README | [glossary_mentions](../src/infra/db/schema/glossaryMentions.ts) |
 | 동기화 실행 결과 | [sync_logs](../src/infra/db/schema/syncLogs.ts) |
-| 관리자 계정, 세션, 연결된 GitHub 계정, 인증 확인값 | [auth 테이블](../src/infra/db/schema/auth.ts) |
-| 학습자료의 소스, 자료, 개인 상태, 추천과 게시 이력, 재시도 영수증 | [study 테이블](../src/infra/db/schema/study.ts) |
-
-여러 테이블에 걸친 저장 규칙은 [학습자료 설계](./features/study-library/design.md#실패와-일관성)와 [관리자 인증 설계](./features/admin-auth/design.md#저장-계약)에 있다.
 
 <!-- 문서 양식: data-schema -->
