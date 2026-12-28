@@ -106,7 +106,7 @@ DB 연결의 SQL 로그는 꺼 둔다. SQL의 값에 댓글 비밀번호와 방�
 | 화면 | `lastModified` |
 | --- | --- |
 | 글 | 그 글의 `updated_at` |
-| 카테고리와 하위 폴더 | 그 화면이 보여 주는 글 가운데 가장 늦은 `updated_at`. 하위 폴더의 글과, frontmatter `categories`에 그 폴더를 적은 다른 폴더의 글을 포함한다 |
+| 카테고리와 하위 폴더 | 그 화면이 보여 주는 글 가운데 가장 늦은 `updated_at`. 하위 폴더의 글과, frontmatter `categories`에 그 폴더를 적은 다른 폴더의 글을 포함하고, [목록에서 빼는 글](./features/post-list-browsing/design.md#목록에서-빼는-글)은 뺀다 |
 | 홈, 전체 카테고리 | 모든 활성 글 가운데 가장 늦은 `updated_at` |
 | 소개, 개인정보 처리방침, 문의, 용어 사전 | 넣지 않는다 |
 
