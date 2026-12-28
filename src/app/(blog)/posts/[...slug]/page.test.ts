@@ -2,12 +2,14 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from "rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MissingPage } from "@/app/missing-page";
+import { ArticleHeader } from "@/components/ArticleHeader";
 import { ArticleJsonLd } from "@/components/JsonLd";
 import { VisitReporter } from "@/components/VisitReporter";
 import { SITE } from "@/lib/site";
 
 const mocks = vi.hoisted(() => ({
   getPost: vi.fn(),
+  getSeriesNeighbors: vi.fn(),
 }));
 
 /** 화면이 돌려준 맨 바깥 조각에서 컴포넌트가 받은 값을 찾는다. */
@@ -24,7 +26,11 @@ vi.mock("server-only", () => ({}));
 
 vi.mock("@/infra/db/repositories", () => ({
   getRepositories: vi.fn(() => ({
-    post: { getPost: mocks.getPost, getRelatedPosts: async () => [] },
+    post: {
+      getPost: mocks.getPost,
+      getSeriesNeighbors: mocks.getSeriesNeighbors,
+      getRelatedPosts: async () => [],
+    },
     visit: { getVisitCount: async () => 0 },
   })),
 }));
@@ -149,6 +155,32 @@ describe("글의 공유 이미지", () => {
 
     expect(metadata.openGraph).toMatchObject({ images: [{ url: expected }] });
     expect(findProps(page, ArticleJsonLd)?.imageUrl).toBe(expected);
+  });
+});
+
+describe("글 머리의 시리즈 차례", () => {
+  const readSeries = async () => {
+    mocks.getPost.mockResolvedValue({
+      content: "# 제목\n\n본문이다.",
+      post: { path: "java/c.md", title: "제목", category: "java", series: "연재", seriesOrder: 3 },
+    });
+    const page = await PostPage(params(["java", "c.md"]));
+    const article = Children.toArray(page.props.children).find(
+      (child): child is ReactElement<{ children?: ReactNode }> => isValidElement(child) && child.type === "article",
+    );
+    return findProps(article!, ArticleHeader)?.series;
+  };
+
+  it("앞표지의 순서가 3이어도 보이는 두 편 가운데 둘째면 2/2 로 보인다", async () => {
+    mocks.getSeriesNeighbors.mockResolvedValue({ prev: null, next: null, order: 2, total: 2 });
+
+    expect(await readSeries()).toEqual({ name: "연재", order: 2, total: 2 });
+  });
+
+  it("시리즈에서 글의 차례를 찾지 못하면 맞지 않는 숫자 대신 시리즈 줄을 뺀다", async () => {
+    mocks.getSeriesNeighbors.mockResolvedValue({ prev: null, next: null, order: null, total: 2 });
+
+    expect(await readSeries()).toBeNull();
   });
 });
 

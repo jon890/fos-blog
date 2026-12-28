@@ -368,6 +368,24 @@ describe("PostRepository 의 목록에서 뺀 폴더", () => {
     for (const condition of await readConditions(run)) expect(condition).not.toContain(listedCondition);
   });
 
+  it.each([
+    ["보이는 글은 뺀 글을 거른 목록", "java/c.md", true],
+    ["뺀 글은 뺀 글까지 든 목록", "resume/c.md", false],
+  ])("%s에서 시리즈의 차례와 전체 수를 함께 센다", async (_name, path, filtered) => {
+    const rows = [
+      { ...baseRow, path: "java/a.md" },
+      { ...baseRow, path },
+    ];
+    const { repo, db } = makeRepo();
+    db.orderBy.mockResolvedValue(rows);
+
+    const result = await repo.getSeriesNeighbors({ ...baseRow, path, series: "연재", seriesOrder: 3 });
+
+    expect([result.prev?.path, result.order, result.total]).toEqual(["java/a.md", 2, 2]);
+    const condition = new MySqlDialect().sqlToQuery(db.where.mock.calls[0][0]).sql;
+    expect(condition.includes(listedCondition)).toBe(filtered);
+  });
+
   it("첫 폴더의 이름이 같을 때만 대소문자 없이 뺀 글로 본다", () => {
     expect(["resume/a.md", "Resume/2026/a.md"].map(isUnlistedPath)).toEqual([true, true]);
     expect(["java/resume/a.md", "resume-tips/a.md"].map(isUnlistedPath)).toEqual([false, false]);
@@ -741,7 +759,18 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1")("PostRepository 의 목록에�
     const opened = await repo.getPost(hidden[0]);
     expect(opened?.content).toBe("본문");
     const neighbors = await repo.getSeriesNeighbors(opened!.post);
-    expect([neighbors.prev?.path, neighbors.next?.path, neighbors.total]).toEqual([shown[1], hidden[1], 4]);
+    expect([neighbors.prev?.path, neighbors.next?.path]).toEqual([shown[1], hidden[1]]);
+    expect([neighbors.order, neighbors.total]).toEqual([3, 4]);
+  });
+
+  it("시리즈의 가운데 글이 목록에서 빠지면 차례도 보이는 글 안에서 센다", async () => {
+    await createAll();
+    const { db } = fixture!;
+    await db.update(posts).set({ seriesOrder: 9 }).where(eq(posts.path, shown[1]));
+
+    const last = await repo.getPost(shown[1]);
+    const neighbors = await repo.getSeriesNeighbors(last!.post);
+    expect([neighbors.prev?.path, neighbors.next, neighbors.order, neighbors.total]).toEqual([shown[0], null, 2, 2]);
   });
 
   it("보이는 글에서는 시리즈의 다음 글과 관련 글로 뺀 글을 권하지 않는다", async () => {

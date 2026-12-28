@@ -143,19 +143,15 @@ export default async function PostPage({ params }: PostPageProps) {
   const readTime = getReadingTime(stripped);
   const tocItems = generateTableOfContents(stripped).filter((i) => i.level === 2 || i.level === 3);
 
+  // seriesOrder == 0 이 valid 한 경우를 위해 != null 사용
   const seriesNeighbors =
     postData.series && postData.seriesOrder != null
       ? await postRepo.getSeriesNeighbors(postData)
-      : { prev: null, next: null, total: 0 };
+      : { prev: null, next: null, order: null, total: 0 };
 
-  // seriesOrder == 0 이 valid 한 경우를 위해 != null 사용
   const seriesMeta =
-    postData.series && postData.seriesOrder != null && seriesNeighbors.total > 0
-      ? {
-          name: postData.series,
-          order: postData.seriesOrder,
-          total: seriesNeighbors.total,
-        }
+    postData.series && seriesNeighbors.order !== null
+      ? { name: postData.series, order: seriesNeighbors.order, total: seriesNeighbors.total }
       : null;
 
   const prevInSeries = seriesNeighbors.prev

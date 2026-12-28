@@ -659,18 +659,22 @@ export class PostRepository extends BaseRepository {
     }));
   }
 
-  async getSeriesNeighbors(post: PostData): Promise<{ prev: PostData | null; next: PostData | null; total: number }> {
+  /** `order` 는 앞표지의 순서가 아니라 `total` 편 안에서의 차례다. 1 부터 세고, 글을 찾지 못하면 null 이다. */
+  async getSeriesNeighbors(
+    post: PostData,
+  ): Promise<{ prev: PostData | null; next: PostData | null; order: number | null; total: number }> {
     if (!post.series || post.seriesOrder == null) {
-      return { prev: null, next: null, total: 0 };
+      return { prev: null, next: null, order: null, total: 0 };
     }
     // 목록에서 뺀 글을 직접 열었을 때는 자기 차례를 찾아야 하므로 뺀 글까지 읽는다.
     const visible = isUnlistedPath(post.path) ? eq(posts.isActive, true) : LISTED;
     const all = await this.findSeriesPosts(post.series, visible);
     const idx = all.findIndex((p) => p.path === post.path);
-    if (idx === -1) return { prev: null, next: null, total: all.length };
+    if (idx === -1) return { prev: null, next: null, order: null, total: all.length };
     return {
       prev: idx > 0 ? all[idx - 1] : null,
       next: idx < all.length - 1 ? all[idx + 1] : null,
+      order: idx + 1,
       total: all.length,
     };
   }
