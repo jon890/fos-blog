@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { getTopic } from "@/lib/category-meta";
 import { cn } from "@/lib/utils";
 import { PostDate } from "./post-date";
 
@@ -30,18 +29,18 @@ interface PostLineProps {
   /** 첫 칸. 비우면 날짜의 일을 보인다. 시리즈 화면은 차례 번호를 넘긴다 */
   lead?: ReactNode;
   date?: Date | string | null;
-  /** 넘기면 끝 칸에 주제 이름을 보인다. 휴대폰에서는 숨긴다 */
-  category?: string;
+  /** 끝 칸에 보일 주제나 폴더 이름. 휴대폰에서는 숨긴다 */
+  label?: string;
   className?: string;
 }
 
 /** 글 한 편을 한 줄로 보인다. */
-export function PostLine({ href, title, lead, date, category, className }: PostLineProps) {
+export function PostLine({ href, title, lead, date, label, className }: PostLineProps) {
   return (
     <Link
       href={href}
       className={cn(
-        "group grid grid-cols-[62px_minmax(0,1fr)_116px] items-baseline gap-[18px] border-b border-line py-3.5 phone:grid-cols-[52px_minmax(0,1fr)] phone:gap-3",
+        "group grid grid-cols-[62px_minmax(0,1fr)_160px] items-baseline gap-[18px] border-b border-line py-3.5 phone:grid-cols-[52px_minmax(0,1fr)] phone:gap-3",
         className,
       )}
     >
@@ -49,9 +48,7 @@ export function PostLine({ href, title, lead, date, category, className }: PostL
       <span className="font-serif text-[18.5px] leading-[1.52] font-bold tracking-[-0.022em] decoration-amber decoration-2 underline-offset-[6px] group-hover:underline phone:text-[17.5px]">
         {title}
       </span>
-      {category !== undefined && (
-        <span className="text-right text-[14.5px] text-mut phone:hidden">{getTopic(category).name}</span>
-      )}
+      {label && <span className="text-right text-[14.5px] text-mut phone:hidden">{label}</span>}
     </Link>
   );
 }

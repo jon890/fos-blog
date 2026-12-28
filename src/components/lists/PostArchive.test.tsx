@@ -212,3 +212,62 @@ describe("주소에 남는 낱말", () => {
     expect(screen.getByRole("link", { name: /^Java/ }).getAttribute("href")).toBe("/category/java");
   });
 });
+
+describe("주제별 보기와 날짜순 보기", () => {
+  function renderFolder() {
+    return render(
+      <PostArchive
+        heading={<h1>Java</h1>}
+        posts={postsInFolder(rows, "java").map(toArchivePost)}
+        topics={listTopics(rows)}
+        total={rows.length}
+        current="java"
+        topicFolders={[{ name: "스프링", href: "/category/java/spring", count: 1 }]}
+        currentHref="/category/java/spring/tx"
+        guide={<p>주제별 소개</p>}
+      />,
+    );
+  }
+  const monthly = () => screen.getByText("2026년 12월").closest("section")!.parentElement!.parentElement!;
+
+  it("소개 글이 있으면 날짜순 목록을 감춰 같은 글이 두 번 보이지 않게 한다", () => {
+    renderFolder();
+    expect(screen.getByText("주제별 소개")).toBeTruthy();
+    expect(monthly().className).toContain("hidden");
+    // 자바스크립트를 끈 방문자는 단추를 누를 수 없으므로 목록을 본다.
+    expect(monthly().className).toContain("noscript:block");
+  });
+
+  it("날짜순을 고르면 소개 글 대신 모든 글을 보이고 고른 보기를 주소에 남긴다", () => {
+    renderFolder();
+    fireEvent.click(screen.getByRole("button", { name: "날짜순으로 모두 보기 2편" }));
+    expect(screen.queryByText("주제별 소개")).toBeNull();
+    expect(monthly().className).not.toContain("hidden");
+    expect(window.location.search).toBe("?view=date");
+
+    fireEvent.click(screen.getByRole("button", { name: "주제별로 보기" }));
+    expect(screen.getByText("주제별 소개")).toBeTruthy();
+    expect(window.location.search).toBe("");
+  });
+
+  it("날짜순으로 보다가 글을 읽고 돌아오면 날짜순 목록을 다시 보인다", () => {
+    window.history.replaceState(null, "", "/category/java?view=date");
+    renderFolder();
+    expect(screen.queryByText("주제별 소개")).toBeNull();
+  });
+
+  it("낱말로 찾으면 보기를 고르는 단추를 숨기고 찾은 글을 보인다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(["java/gc.md"])));
+    renderFolder();
+    await search("가비지");
+    expect(screen.queryByRole("group", { name: "글 목록 보기" })).toBeNull();
+    expect(monthly().className).not.toContain("hidden");
+    expect(listedPaths()).toEqual(["java/gc.md"]);
+  });
+
+  it("옆 단의 지금 주제 아래에 폴더를 펴고, 더 안쪽 폴더의 화면에서도 든 폴더를 표시한다", () => {
+    renderFolder();
+    const folders = screen.getByRole("list", { name: "Java 폴더" });
+    expect(within(folders).getByRole("link", { name: /스프링/ }).getAttribute("aria-current")).toBe("true");
+  });
+});

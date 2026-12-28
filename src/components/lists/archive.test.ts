@@ -8,8 +8,10 @@ import {
   postHref,
   postsInFolder,
   toArchivePost,
+  toFolderPost,
   topicHref,
 } from "./archive";
+import { folderTitle, readFolderMetas, readmeBody } from "@/lib/folder-meta";
 
 function post(path: string, categories: string[] = []) {
   const category = path.split("/")[0];
@@ -32,6 +34,12 @@ const posts = [
   post("network/tcp.md", ["linux"]),
   post("linux/io.md"),
 ];
+
+const metas = readFolderMetas([
+  { path: "AI/RAG", readme: "---\ntitle: 문서 검색\ndescription: 답의 근거를 찾는 방법\n---\n\n# RAG\n" },
+  { path: "ai/rag/eval", readme: "---\ntitle: 평가\n---\n" },
+  { path: "java", readme: "# Java\n" },
+]);
 
 const pathsOf = (folder: string) => postsInFolder(posts, folder).map(({ path }) => path);
 
@@ -100,28 +108,59 @@ describe("주제", () => {
 
 describe("하위 폴더", () => {
   it("바로 아래 폴더만 고르고, 글 수가 그 폴더 화면의 글 수와 같다", () => {
-    expect(listSubfolders(posts, "ai")).toEqual([
+    expect(listSubfolders(posts, "ai", metas)).toEqual([
       {
-        name: "RAG",
+        name: "문서 검색",
+        description: "답의 근거를 찾는 방법",
         href: "/category/ai/rag",
         count: pathsOf("AI/RAG").length,
-        folders: ["eval"],
+        folders: ["평가"],
         latestTitle: "AI/RAG/chunk.md 제목",
       },
     ]);
-    expect(listSubfolders(posts, "AI/RAG").map(({ name }) => name)).toEqual(["eval"]);
+    expect(listSubfolders(posts, "AI/RAG", metas).map(({ name }) => name)).toEqual(["평가"]);
   });
 
   it("폴더마다 안에 든 폴더의 글까지 견줘 가장 최근 글의 제목을 보인다", () => {
     const older = { ...post("AI/RAG/chunk.md"), createdAt: new Date("2026-01-01") };
     const newer = { ...post("AI/RAG/eval/recall.md"), createdAt: new Date("2026-03-01") };
-    expect(listSubfolders([older, newer], "AI")[0].latestTitle).toBe(newer.title);
+    expect(listSubfolders([older, newer], "AI", metas)[0].latestTitle).toBe(newer.title);
   });
 
   it("주소에 쓸 수 없는 글자가 든 폴더 이름을 인코딩한다", () => {
-    expect(listSubfolders([post("java/C# 비교/a.md")], "java")[0].href).toBe(
+    expect(listSubfolders([post("java/C# 비교/a.md")], "java", metas)[0].href).toBe(
       `/category/java/${encodeURIComponent("c# 비교")}`,
     );
+  });
+});
+
+describe("폴더의 이름과 설명", () => {
+  it("README 앞표지에 이름이 없으면 폴더 이름을 그대로 보인다", () => {
+    expect(folderTitle("java", metas)).toBe("java");
+    expect(folderTitle("java/spring", metas)).toBe("spring");
+  });
+
+  it("README 에 앞표지와 제목만 있으면 보일 본문이 없다고 본다", () => {
+    expect(readmeBody("---\ntitle: 평가\n---\n\n# 평가\n")).toBe("");
+    expect(readmeBody(null)).toBe("");
+    expect(readmeBody("# 평가\n\n- [글](./a.md)\n")).toBe("- [글](./a.md)");
+  });
+
+  it("폴더를 글이 많은 순서로 보인다", () => {
+    const rows = [post("java/a/1.md"), post("java/b/1.md"), post("java/b/2.md")];
+    expect(listSubfolders(rows, "java", metas).map(({ name }) => name)).toEqual(["b", "a"]);
+  });
+});
+
+describe("폴더 화면의 글 한 줄", () => {
+  it("하위 폴더의 글에는 그 폴더 이름을 붙이고, 바로 든 글은 비워 둔다", () => {
+    expect(toFolderPost(post("AI/RAG/eval/recall.md"), "ai", metas).folder).toBe("문서 검색");
+    expect(toFolderPost(post("AI/RAG/eval/recall.md"), "AI/RAG", metas).folder).toBe("평가");
+    expect(toFolderPost(post("AI/intro.md"), "AI", metas).folder).toBe("");
+  });
+
+  it("다른 폴더에서 온 글은 주제 이름을 보이도록 비우지 않고 뺀다", () => {
+    expect(toFolderPost(post("database/mysql/index.md", ["AI"]), "AI", metas)).not.toHaveProperty("folder");
   });
 });
 

@@ -6,6 +6,7 @@ import { postHref } from "@/components/lists/archive";
 import { ListHeading } from "@/components/lists/ListHeading";
 import { PostLine } from "@/components/ui/post-line";
 import { Wrap } from "@/components/ui/wrap";
+import { getTopic } from "@/lib/category-meta";
 import logger from "@/lib/logger";
 import { decodePathSegment } from "@/lib/path-utils";
 import { getSeriesDescription } from "@/lib/site";
@@ -76,7 +77,7 @@ export default async function SeriesPage({ params }: Props) {
       <ol className="border-t-2 border-ink">
         {seriesPosts.map((p, i) => (
           <li key={p.path}>
-            <PostLine href={postHref(p.path)} title={p.title} lead={i + 1} category={p.category} />
+            <PostLine href={postHref(p.path)} title={p.title} lead={i + 1} label={getTopic(p.category).name} />
           </li>
         ))}
       </ol>

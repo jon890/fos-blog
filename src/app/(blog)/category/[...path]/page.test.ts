@@ -4,6 +4,7 @@ import { MissingPage } from "@/app/missing-page";
 
 const mocks = vi.hoisted(() => ({
   getFolderContents: vi.fn(),
+  getReadmeMentionSources: vi.fn(),
   getCrossCategoryPosts: vi.fn(),
   getAllPostsForList: vi.fn(),
   getContentsByPaths: vi.fn(),
@@ -16,7 +17,10 @@ vi.mock("react", async (importOriginal) => ({
 
 vi.mock("@/infra/db/repositories", () => ({
   getRepositories: vi.fn(() => ({
-    folder: { getFolderContents: mocks.getFolderContents },
+    folder: {
+      getFolderContents: mocks.getFolderContents,
+      getReadmeMentionSources: mocks.getReadmeMentionSources,
+    },
     post: {
       getCrossCategoryPosts: mocks.getCrossCategoryPosts,
       getAllPostsForList: mocks.getAllPostsForList,
@@ -61,6 +65,7 @@ const params = Promise.resolve({ path: ["AI"] });
 describe("category generateMetadata", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getReadmeMentionSources.mockResolvedValue([]);
     mocks.getFolderContents.mockResolvedValue({
       folders: [],
       posts: [],
@@ -142,6 +147,7 @@ describe("소문자 주소로 연 폴더", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getReadmeMentionSources.mockResolvedValue([]);
     mocks.getFolderContents.mockResolvedValue({ folders: [], posts: [directPost], readme: "[글](./a.md)" });
     mocks.getCrossCategoryPosts.mockResolvedValue([]);
     mocks.getAllPostsForList.mockResolvedValue([
@@ -158,6 +164,16 @@ describe("소문자 주소로 연 폴더", () => {
       openGraph: { images: [{ url: "https://example.com/api/og/category/AI/RAG" }] },
     });
   });
+
+  it("README 앞표지에 이름과 설명이 있으면 검색 결과와 공유 제목에 그 값을 쓴다", async () => {
+    mocks.getReadmeMentionSources.mockResolvedValue([
+      { path: "AI/RAG", readme: "---\ntitle: 문서 검색\ndescription: 답의 근거를 찾는 방법\n---\n" },
+    ]);
+    expect(await generateMetadata(lowercase)).toMatchObject({
+      title: "문서 검색",
+      description: "답의 근거를 찾는 방법",
+    });
+  });
 });
 
 describe("카테고리 페이지의 없는 폴더와 조회 실패", () => {
@@ -165,6 +181,7 @@ describe("카테고리 페이지의 없는 폴더와 조회 실패", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getReadmeMentionSources.mockResolvedValue([]);
     mocks.getFolderContents.mockResolvedValue(emptyFolder);
     mocks.getCrossCategoryPosts.mockResolvedValue([]);
     mocks.getAllPostsForList.mockResolvedValue([]);

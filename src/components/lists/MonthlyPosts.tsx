@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { monthKeyOf } from "@/components/ui/post-date";
 import { MonthTitle, PostLine } from "@/components/ui/post-line";
+import { getTopic } from "@/lib/category-meta";
 import { postHref, type ArchivePost } from "./archive";
 
 const NO_WORDS: readonly string[] = [];
@@ -47,7 +48,7 @@ export function MonthlyPosts({ posts, words = NO_WORDS }: MonthlyPostsProps) {
                   href={postHref(post.path)}
                   title={highlight(post.title, words)}
                   date={post.date}
-                  category={post.path}
+                  label={post.folder ?? getTopic(post.path).name}
                 />
               </li>
             ))}
