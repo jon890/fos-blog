@@ -74,6 +74,9 @@ export const metadata: Metadata = {
   },
   verification: {
     google: env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    ...(env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION && {
+      other: { "naver-site-verification": env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION },
+    }),
   },
   alternates: {
     canonical: siteUrl,
